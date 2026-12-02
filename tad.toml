@@ -1,0 +1,2 @@
+# Where this repository's tad knowledge base is (tad 0.8.0 finds it from anywhere in the repository).
+base = "knowledge-base"

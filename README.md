@@ -14,11 +14,8 @@ that led to them are this repository's tad base; ask it (`tad q about`), never r
 
 ## Map
 
-- `data/` - the base: one JSON object per line per table, the source of every record
-- `records/` - the named records `ikb` writes through, one SQL file each
-- `queries/` - the named queries `tad q` answers, one SQL file each
-- `docs/` - the pages rendered from `data/` by `tad render`; never edited by hand
-- `bin/` - idealkb's generic tools for a base (`install-tad.sh`, `install-ikb.sh`, `check-licences.sh`)
+- `knowledge-base/` - the tad base: its tables, data, records, queries, pages, research and tools ([its README](knowledge-base/README.md)); `tad.toml` names it, `idealkb.toml` pins the idealkb release it follows
+- `.github/` - CI: `make verify` and the licence check
 - `LICENSE`, `REUSE.toml` - 0BSD for everything written here; what comes from Zed stays GPL/AGPL in grenudi/zed
 
 Never at the top: worktrees, build output, logs or notes - they live in the worktree home, `$AGENT_BUILD` and
