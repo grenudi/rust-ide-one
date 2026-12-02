@@ -16,3 +16,5 @@ jobs:
         run: TAD_DEST="$HOME/.local/bin" ./bin/install-tad.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Data valid, canonical, pages fresh
         run: make verify
+      - name: Every tracked file has a licence (REUSE.toml), its text present
+        run: sh bin/check-licences.sh
