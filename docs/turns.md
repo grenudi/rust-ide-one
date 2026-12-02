@@ -73,3 +73,19 @@ About
 
 After
 : 2026-12-02-zed-through-our-rhizcut
+
+
+<a id="2026-12-02-133109"></a>
+### 2026-12-02-133109
+
+At
+: 2026-12-02T13:31:09+00:00
+
+By
+: author
+
+Text
+: on rust-ide-one's licence, after the Top Coordinator explained 0BSD vs MIT OR Apache-2.0 vs GPL-3.0 (relayed by the Top Coordinator; the moment is when it was relayed): "yes, and its more prefferable for our work than what we chose before. and in future i would like to change our licenses to that(low priority)."
+
+About
+: rust-ide-one-licence

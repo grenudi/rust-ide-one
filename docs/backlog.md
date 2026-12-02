@@ -2,25 +2,6 @@
 
 # Backlog
 
-<a id="rust-ide-one-licence"></a>
-### The repository's licence: the author's choice, recorded as a decision (the commons' default is MIT OR Apache-2.0; Zed's own code is GPL/AGPL)
-
-Status
-: open
-
-Note
-: The steward's review, 2026-12-02: a public repository with no licence. Then LICENSE files, REUSE.toml and a licence check in CI (idealkb's bin/check-licences.sh, once idealkb lays it for every base).
-
-Waits
-: the author
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-
 <a id="rust-ide-repository"></a>
 ### The composed Rust IDE in grenudi/rust-ide-one: Zed's settings, rust-analyzer and the bridge pinned by nix (rustnix's way, project-independent), and a Claude Code plugin (lspServers, .mcp.json server rust) agents install
 
@@ -179,3 +160,19 @@ Needs
 
 Proof
 : a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
+
+
+<a id="rust-ide-one-licence"></a>
+### The repository's licence: the author's choice, recorded as a decision
+
+Status
+: done
+
+Note
+: 0BSD (decision 2026-12-02-licence-0bsd, turn 2026-12-02-133109): LICENSE, REUSE.toml. idealkb's generic check-licences.sh does not know 0BSD's text file yet (asked of its owner).
+
+About
+: composition
+
+Opened
+: 2026-12-02
