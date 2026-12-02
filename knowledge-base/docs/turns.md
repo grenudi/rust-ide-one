@@ -89,3 +89,19 @@ Text
 
 About
 : rust-ide-one-licence
+
+
+<a id="2026-12-02-141941"></a>
+### 2026-12-02-141941
+
+At
+: 2026-12-02T14:19:41+00:00
+
+By
+: author
+
+Text
+: on moving rust-ide-one's base into a folder (relayed by the Top Coordinator; the moment is when it was relayed): "yes, that makes sense ... maybe it will be more informative to keep the ful name - knowledge-base for the folder"
+
+About
+: composition

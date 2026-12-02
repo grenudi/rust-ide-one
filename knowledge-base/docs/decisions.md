@@ -165,3 +165,25 @@ About
 
 Tracked by
 : rust-ide-one-licence
+
+
+<a id="2026-12-02-the-base-in-knowledge-base"></a>
+### 2026-12-02-the-base-in-knowledge-base
+
+Date
+: 2026-12-02
+
+Brief
+: The base lives in knowledge-base/, named by the root tad.toml; the repository's root is left for the IDE's own files
+
+Decision
+: git mv of tables.toml, data/, records/, queries/, docs/, research/ and bin/ into knowledge-base/; tad.toml at the root with base = "knowledge-base"; idealkb.toml (the pin), AGENTS.md (pointing in), CLAUDE.md (@AGENTS.md, @knowledge-base/AGENTS.md), README, Makefile, LICENSE, REUSE.toml and .github/ stay at the root; knowledge-base/AGENTS.md holds idealkb's part and knowledge-base/README.md its map. tad 0.8.0 pinned (knowledge-base/bin/install-tad.sh); ikb 0.8.0 is needed to find the base from the root (idealkb's install-ikb.sh still pins 0.6.1: asked of its owner). Followed idealkb 0.31.0 in the same change.
+
+Why
+: The author, 2026-12-02 (turn 2026-12-02-141941): 'yes, that makes sense ... maybe it will be more informative to keep the ful name - knowledge-base for the folder'. idealkb decisions 2026-12-02-a-base-may-live-in-a-folder and 2026-12-02-the-base-key-is-tads (v0.31.0, tad 0.8.0). Checked: tad check and make verify from the root and from inside knowledge-base/; tad 0.8.0 checks ideal-agent, docs and walleye's base unchanged.
+
+Rejected
+: tad init knowledge-base: it writes .github/workflows and bin/install-tad.sh inside the folder (tad-engine item init-in-a-folder); tad.toml written by hand, the workflow kept at the root. Two bin/ folders (install-tad at the root, idealkb's tools in the base): one bin/, in the base, where follow.sh lays idealkb's tools.
+
+About
+: composition
