@@ -1,0 +1,4 @@
+{"id":"editor","name":"The editor (Zed, through our rhizcut)","what":"Zed as the IDE's face, forked as grenudi/zed and kept by a rhizoid cutting: upstream followed, our patches carried"}
+{"id":"agent-bridge","name":"The agent bridge","what":"How a session reaches the engines: the editor's agent protocol (ACP) and its language-server proxy, and the interim ways (mcp-language-server, Claude Code's LSP tool)"}
+{"id":"language-server","name":"rust-analyzer","what":"rust-analyzer itself: its version and the one set of settings the editor and the bridge both read"}
+{"id":"composition","name":"The composition","what":"rust-ide-one as one declared whole: which editor, language server and bridges, at which versions, built how, where it runs and how the author opens it"}
