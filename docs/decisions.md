@@ -140,3 +140,28 @@ Rejected
 
 About
 : composition
+
+
+<a id="2026-12-02-licence-0bsd"></a>
+### 2026-12-02-licence-0bsd
+
+Date
+: 2026-12-02
+
+Brief
+: rust-ide-one is 0BSD: LICENSE holds its text, REUSE.toml covers every path; what comes from Zed keeps GPL/AGPL in grenudi/zed's topics
+
+Decision
+: Everything written here is 0BSD (LICENSE, REUSE.toml with SPDX-License-Identifier 0BSD, copyright 2026 grenudi). Code taken from Zed is not placed here: it keeps Zed's GPL/AGPL and lives in grenudi/zed's topics.
+
+Why
+: The author, 2026-12-02 (turn 2026-12-02-133109), after the three were explained: yes to 0BSD, 'more prefferable for our work than what we chose before'.
+
+Rejected
+: MIT OR Apache-2.0 (the commons' choice so far): the author prefers 0BSD. GPL-3.0, to match Zed: the composition's own files need not carry Zed's terms; Zed's code stays in its fork under its own.
+
+About
+: composition
+
+Tracked by
+: rust-ide-one-licence
