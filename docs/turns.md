@@ -1,0 +1,75 @@
+<!-- Generated from data/ by tad. Do not edit by hand. -->
+
+# Turns
+
+<a id="2026-12-02-one-rust-ide-for-agents-and-author"></a>
+### 2026-12-02-one-rust-ide-for-agents-and-author
+
+At
+: 2026-12-02T11:53:03+00:00
+
+By
+: author
+
+Text
+: on agents writing Rust, and one IDE for agents and himself (relayed by the Top Coordinator; the moment is when its brief was written); he said, in order: "am i correct to assume that currently agents work with rust in a very misurable and cumbersome way, treating it as text and then running it, seing errors and fixing the text again ? will it be beneficial if they could use real ide ... with real rust-analyzer working in the background, get realtime info while they code, get real refactorings (as i understand, even when they need to rename all occurences of something they use misurable greps or rename things in files by hand) ... (visual sudio for c# being ethalon of ide). i have a project rust-boilerplate somewhere in my repos, just for inspiration and considaration (it was amed to be backed into projects, but i think it should be more general, like a real ide, project independent). and that way they could use what humans use, and i could actually see how they work, and use the same ide myself." / "by composing all we need in one ide we have one home for all the toolset, that serves both humans and agents, and when agent can see that something cant be done in the ide but toolings lsp, analyzer and so on allow it, and ethalon ide like visual studio for c# has it, they can perfect the ide for humans, and for themselves." / "if they use whats underneath views they will not notice drift by default unless asked to, and will not perfect ide as part of the dayly working flow ... because they will not really depend on the top layer of the whole composition. if its not too much of an overhead, would it be usefull ?" / "will it be possible for a user to connect to the same code-server with a view, and actually see what an agent is doing ... would it be possible in the future that we could work side by side that way ... all actors ... could be informed of what other actors are doing ... multiple agents (and humans, on their own pace) could work productivly on the same code base, sharing current intelligence without colliding" / "maybe we could use [Zed] as the composition base instead of vscode, as it is itself rust, sounds more prefferable, not to mention that it is more efficient than the actual web-browser named code-editor which vscode actually is underneath"; and, on when to run the research: "lets start it without interrupting any of the working slots, in parallel as a one time exception"
+
+About
+: 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server
+
+
+<a id="2026-12-02-claims-state-intent-not-files"></a>
+### 2026-12-02-claims-state-intent-not-files
+
+At
+: 2026-12-02T11:53:03+00:00
+
+By
+: author
+
+Text
+: on claims for actors working on one code base (relayed by the Top Coordinator; the moment is when its brief was written): "i think claims should be more general more ideal, i mean, others need to understand what you are actually trying to make in the idea, not the files you touch, and understanding it they can work on another idea or communicate with you how this idea could be paralleled and so on"
+
+About
+: rust-ide-presence-later
+
+After
+: 2026-12-02-one-rust-ide-for-agents-and-author
+
+
+<a id="2026-12-02-zed-through-our-rhizcut"></a>
+### 2026-12-02-zed-through-our-rhizcut
+
+At
+: 2026-12-02T12:18:50+00:00
+
+By
+: author
+
+Text
+: on the IDE research, if it chooses Zed (relayed by the Top Coordinator; the moment is when it was relayed): "and if the research choses zed, we make a rhizcut from it and use our rhizcut. so that we could keepup with upstream automatically, and improve zed properly if needed, with our changes not preventing automatic updates from upstream and proper composition of patches to upstream, and if they get rejected the same system allows us to have them in a non colliding way to still be able to keepup with upstream updates and having our changes at the same time."
+
+About
+: 2026-12-02-zed-through-our-rhizcut
+
+After
+: 2026-12-02-claims-state-intent-not-files
+
+
+<a id="2026-12-02-rust-ide-one-fork-and-user-build"></a>
+### 2026-12-02-rust-ide-one-fork-and-user-build
+
+At
+: 2026-12-02T12:31:12+00:00
+
+By
+: author
+
+Text
+: on the IDE research's three questions - forking Zed, the composition's repository, a user build of Zed on the lab (relayed by the Top Coordinator, which made the fork grenudi/zed and the repository grenudi/rust-ide-one; the moment is when it was relayed): "1 yes. 2 start a new one under grenudi, how about rust-ide-one ? ("one" will come up much later, but we can already see that everything that we are working on slowly crawling into one system, hence, when its time it all will become part of "one") 3 yes"
+
+About
+: 2026-12-02-composition-is-rust-ide-one
+
+After
+: 2026-12-02-zed-through-our-rhizcut
