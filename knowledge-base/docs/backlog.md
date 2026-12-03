@@ -791,10 +791,13 @@ Needs
 ### Settle first: does a Claude thread in stock Zed 1.30.2 (claude-agent-acp) load the user's settings, the ideal-agent plugin's start and guard, skills and subagents, and which permission modes and session id it has
 
 Status
-: open
+: in-progress
 
 Note
-: Needs nothing built; read-only on the repositories, one thread in a throwaway folder. Decision 2026-12-03-agents-as-threads-in-one-zed step 2. If hooks do not load, the start goes into the first prompt and the guard becomes the first gap (for ideal-agent).
+: Half settled 2026-12-03 (research ide-threads-adapter-trial): plugins, skills and ideal-agent's start load in a thread; modes include bypassPermissions; resume is offered; the thread is not signed in. Next, after the author signs in once (in rust-ide-zed: agent panel, New Thread, Claude Agent, follow its login): a model turn that tries a push to main (the guard), session/load after a restart (resume), and whether CLAUDE_CODE_SESSION_ID reaches the thread's commands.
+
+Waits
+: the author's one sign-in of Claude for threads on the lab (the desktop app's login does not reach an adapter Zed starts)
 
 About
 : ide-threads

@@ -549,3 +549,22 @@ About
 
 After
 : 2026-12-03-143020
+
+
+<a id="2026-12-03-160142"></a>
+### 2026-12-03-160142
+
+At
+: 2026-12-03T16:01:42+01:00
+
+By
+: author
+
+Text
+: Approve, try it
+
+About
+: 2026-12-03-agents-as-threads-in-one-zed
+
+After
+: 2026-12-03-143021

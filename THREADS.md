@@ -86,13 +86,17 @@ THE THINGS IT MAKES, each answering the questions (know-the-thing; detail in the
 
 </details>
 
+**The author approved the threads design; its three open questions take the design's proposals as defaults until he says otherwise; step 1, the trial, goes first** (`2026-12-03-threads-design-accepted-with-defaults`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only proposed; the author approved it. Its open questions take the design's proposals as defaults, each standing until he says otherwise: threads live in his own Zed and their windows never take his focus (question ide-threads-in-his-zed); a warm Zed's idle limit is 20 minutes (ide-threads-idle-limit); the roles that become threads are builders, programmers and code keepers (ide-threads-who-is-a-thread). Work begins with step 1 alone, the trial of one Claude thread in stock Zed (ide-threads-adapter-loads-our-start); no topic is built and no rhizoid cutting changed until its result is reported.
+
+*Why.* The author, relayed by the Top 2026-12-03: "Approve, try it" (turn of today); the Top set the three defaults to the design's own proposals, to stand until he says otherwise.
+
+</details>
+
 ## Open questions
-
-### For the author to decide
-
-- **How long should a project's warm window stay after its last hold ends - 20 minutes, as for bridges?** Your word; the broker's setting, measured by the patrol afterwards. (`ide-threads-idle-limit`)
-- **Should agents' project windows and threads live in your own Zed (one process: they appear in your window list and threads sidebar), rather than a second Zed of their own?** Your word. The design assumes yes ('one home'); a second Zed would cost a Zed and a rust-analyzer per project again. (`ide-threads-in-his-zed`)
-- **Builders, programmers and code keepers become threads; the Top, coordinators, research, patrol, stewards and hardware keepers stay desktop sessions - is that the line you want?** Your word. (`ide-threads-who-is-a-thread`)
 
 ### For the build to measure first
 
@@ -130,6 +134,7 @@ First, needing nothing built: one Claude thread in stock Zed, to see what of our
 - 2026-12-03T14:30:19+01:00: (relayed by the Top, not verbatim) He agreed with the ACP route, and with the Top's point that agents as threads inside one Zed share Zed's single rust-analyzer per project, which is lighter than per-session bridges and is his "one home for humans and agents".
 - 2026-12-03T14:30:20+01:00: did it makes sense to be qued after changes from consultation party land and come into power ?
 - 2026-12-03T14:30:21+01:00: yes and those session of zed could stay up in the back while the project is in focus, so that it all doesnt have to coldstart between short builder, agent sessions
+- 2026-12-03T16:01:42+01:00: Approve, try it
 
-*Research behind it: `ide-threads-looked-around` (`tad q row --id ID`).*
+*Research behind it: `ide-threads-adapter-trial`, `ide-threads-looked-around` (`tad q row --id ID`).*
 
