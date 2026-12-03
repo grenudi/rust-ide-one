@@ -200,3 +200,28 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="bridge-memory"></a>
+### bridge-memory
+
+Proves
+: A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace)
+
+State
+: passing
+
+Backlog
+: rust-ide-composition-limits
+
+Day
+: 2026-12-03
