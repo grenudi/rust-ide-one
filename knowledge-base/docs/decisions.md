@@ -1000,3 +1000,99 @@ Scope
 
 Tracked by
 : rust-ide-agent-windows
+
+
+<a id="2026-12-03-the-language-table"></a>
+### 2026-12-03-the-language-table
+
+Date
+: 2026-12-03
+
+Brief
+: One table of file kinds (settings/languages.json) that Zed's settings, the lazy front and the plugin's .lsp.json all come from; every kind served lazily per project
+
+Decision
+: The lazy front serves every file kind of the features table, from one table (settings/languages.json) that Zed and the agents both read. The table lists the kinds (rust, toml, nix, json, yaml, markdown, shell, make) with their files, the project each is worked in (a Cargo workspace for Rust, the repository for the others), and the server that answers or, for Make, the lint that stands in; each server is built from the pin and installed as one wrapper (rust-ide-ls-NAME) that runs it with its own arguments. The flake composes Zed's settings from the table (binary, language-server order, extension) and gives the front its resolved paths; the front has the table compiled in and starts a bridge for the (project, server) pair a tool call's file belongs to, under the same limits (idle stop, at most 4, ended with the session, memory logged with the server's name); Claude Code's LSP tool reads plugin/.lsp.json, rendered from the table and held equal by a proof, through the plugin's launcher. A third carried patch makes the bridge send `initialized` once (nil exits on two). Schemas stay with the format's owner: a TOML file pins its owner's with a #:schema line and Tombi reads it; the composition writes none. Make: checkmake's output as its diagnostics, no server; formatting (mbake) is not wired. Servers needing client settings for their schemas (JSON, YAML) answer syntax errors only through the front until the bridge can send settings.
+
+Why
+: The author (2026-12-03): the setup that starts a project's rust-analyzer when an agent touches a file 'can work not only for rust ... especially for toml ... real time corrections from schemas, and for other files like make file'. Measured: research rust-ide-language-table-measured.
+
+Rejected
+: A table per client (Zed's settings by hand, the front's own list, a hand-kept .lsp.json): three places that name the same servers and drift. One bridge per project for all kinds: a server per kind is what the bridge speaks. A Make language server: none exists (the research); the lint stands in. Schemas written here for others' files: the owners publish theirs. Skipping nil until the bridge is fixed: the fix is one line.
+
+About
+: agent-bridge
+
+Research
+: rust-ide-language-table-measured
+
+Amends
+: 2026-12-03-each-kind-gets-its-pinned-server
+
+Scope
+: every agent session with the plugin; Zed's settings; the format owners (schemas)
+
+Tracked by
+: rust-ide-bridge-lazy-per-call
+
+
+<a id="2026-12-03-bridges-have-one-owner"></a>
+### 2026-12-03-bridges-have-one-owner
+
+Date
+: 2026-12-03
+
+Brief
+: One broker owns every bridge on the machine: shared per project, one machine-wide memory budget, idle-longest ended first, measured for the patrol
+
+Decision
+: Every bridge on the machine has one owner: the broker (rust-ide-broker), one per user, started by the first front that needs it and in no session's group. Sessions' fronts no longer start bridges; they route a tool call (by file kind and project, from the language table) and ask the broker, which starts one bridge per (project, server) and shares it with every session that asks for the same. One machine-wide budget (RUST_IDE_BROKER_MEMORY_MIB, 8192 MiB by default - the lab keeper's number to set, with the author's word) is counted by what each bridge holds (proportional set size) and, while a bridge loads (120 s), at least its declared estimate; to start one that does not fit, the idle bridge idle longest is ended first, never one in use, and with nothing idle to end the asker is told in words that the budget is used. A bridge ends after 20 idle minutes (RUST_IDE_BROKER_IDLE_SECONDS); a bridge outlives the session that asked for it until then; the broker ends after 300 s with no bridge and nobody asking. The measure is the patrol's: the memory log (a line per start, stop and the 20 s mark, with the server) and bridges.json (the budget, what is used and each bridge, every 5 s) and `rust-ide-broker --status`. The front keeps no pool, no idle timer and no per-session cap.
+
+Why
+: The author, 2026-12-03: 'linux terminated claude because of memmory shortage. that what we are working on right now really shows to be essensial.' Evidence: systemd-oomd killed the whole Claude app cgroup at RAM and swap both over 90 percent (research rust-ide-memory-kill-and-broker). Practice 48: every limit has an owner and an end. Before this, each session's front could start up to 4 bridges of about 2 GB, so the limit was per session and the sum across sessions was nobody's.
+
+Rejected
+: A per-session cap (the front's own 4): a limit per session, so N sessions hold N times it. A shared rust-analyzer started by whichever session came first, owned by it: it would end with that session and take the others' answers with it. A systemd user service for the broker: a standing unit to install and keep, for what a socket and an on-demand start do; its lifetime is the work's. Killing idle bridges by a timer outside the owner: a measure acting for an owner nobody named. Counting bridges instead of memory: a rust-analyzer on lab-tools and a nil hold very different amounts.
+
+About
+: agent-bridge
+
+Research
+: rust-ide-memory-kill-and-broker
+
+Amends
+: 2026-12-03-the-lazy-front
+
+Scope
+: every agent session with the plugin; the lab's keeper (the budget); the patrol (the measure)
+
+Tracked by
+: rust-ide-composition-limits
+
+
+<a id="2026-12-03-a-runs-window-is-its-own"></a>
+### 2026-12-03-a-runs-window-is-its-own
+
+Date
+: 2026-12-03
+
+Brief
+: A window a run opens is a new one, recorded under its run and closed by it: rust-ide-zed --close-mine, through the desktop adapter
+
+Decision
+: A window a run opens is its own and is closed by its own run. rust-ide-zed, when its caller has an owner (the session id the harness puts in CLAUDE_CODE_SESSION_ID), opens the window with Zed's --new (never the folder added to a window already open, never the author's window reused), and the desktop adapter reports the window that appears: owner, the path opened, the window's id. The adapter is the one behind the declared interface (settings/desktop.json: kwin-windows for KDE; the KWin script reports through the user's journal). The launcher keeps the record in ~/.local/state/rust-ide-one/windows.json. rust-ide-zed --close-mine closes the caller's windows through the adapter and no others, and says how many of other runs it left; rust-ide-zed --windows lists the windows runs left open, for the patrol. The author's own opening has no owner and is never recorded or closed. The rust-ide skill tells agents to close their windows when done and at the end of the run.
+
+Why
+: The author: windows of agents must be closed by the run that opened them (practice 48: a run that starts a thing ends it or hands it on by name); the Top coordinator relayed it with the design (owner, record, --close-mine through the adapter, tests that close their own windows). Measured 2026-12-03 by hand on the lab: two runs opened two windows behind the author's, --windows listed each with its owner, a stranger's --close-mine closed none and said 2 were left alone, each run closed only its own. Found on the way: without --new, a second launch into a running Zed took over the first window (one window, caption of the second folder), so the first run's window was swallowed.
+
+Rejected
+: One Zed instance per owner (its own data folder, ended by killing it): costs a Zed's memory for each run and a trust database that does not exist before an instance's first start, so --trust cannot precede it. Matching windows by pid: every window of one Zed instance has the same pid. Matching by window caption: two runs can open the same folder, and a caption is only a name. Keeping the record only in the journal: it rotates; the launcher merges what it reads into its own file at each call. Closing by Zed's own quit: ends the author's windows too.
+
+About
+: editor
+
+Scope
+: rust-ide-zed, the desktop adapter, the rust-ide skill, every agent that opens Zed
+
+Tracked by
+: rust-ide-windows-owned

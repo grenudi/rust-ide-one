@@ -12,9 +12,9 @@
 
 | Status | How many | What it means |
 |---|---|---|
-| have | 12 | works, for the author and as far as it matters for agents |
-| partial | 13 | works for some of the people or kinds of file; the gap is named |
-| GAP | 8 | missing; an owner and an item exist |
+| have | 16 | works, for the author and as far as it matters for agents |
+| partial | 12 | works for some of the people or kinds of file; the gap is named |
+| GAP | 5 | missing; an owner and an item exist |
 | later | 5 | wanted, after the gaps |
 | not known yet | 2 | not looked at yet - the work is to look |
 | not wanted | 2 | does not apply to Rust or to our files |
@@ -54,14 +54,14 @@
 | Agents | The author watches an agent's work | partial | composition | `rust-ide-show-in-the-ide` |
 | Agents | Zed's own agent works through the language server | GAP | the composition (topics on grenudi/zed and a claude-agent-acp fork) | `rust-ide-zed-lsp-topic` |
 | Agents | Every agent that works on code uses the IDE | GAP | the bridge | `rust-ide-bridge-lazy-per-call` |
+| Languages | Markdown (34 files in this repository alone) | have | - | `rust-ide-json-yaml-markdown-shell-support` |
+| Languages | Nix (flake.nix, shell.nix, nixpkgs.nix) | have | - | `rust-ide-nix-make-toml-support` |
 | Languages | Rust (9 files here, 282 in lab-tools) | have | - | - |
+| Languages | Shell (sh scripts: 30 in lab-tools, 3 here) | have | - | `rust-ide-json-yaml-markdown-shell-support` |
+| Languages | TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | have | - | `rust-ide-toml-schemas-in-zed` |
 | Languages | JSON (the base's data/, workflows' schema files, plugin manifests) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
-| Languages | Markdown (34 files in this repository alone) | partial | a language server, wired by the composition | `rust-ide-json-yaml-markdown-shell-support` |
-| Languages | Shell (sh scripts: 30 in lab-tools, 3 here) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
+| Languages | Makefile (Makefile in every repository) | partial | the composition (no upstream server) | `rust-ide-nix-make-toml-support` |
 | Languages | YAML (.github/workflows/*.yml) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
-| Languages | Makefile (Makefile in every repository) | GAP | the composition (no upstream server) | `rust-ide-nix-make-toml-support` |
-| Languages | Nix (flake.nix, shell.nix, nixpkgs.nix) | GAP | a language server, wired by the composition | `rust-ide-nix-make-toml-support` |
-| Languages | TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | GAP | the composition wires, the format owners publish | `rust-ide-toml-schemas-in-zed` |
 | Languages | Spelling in code and prose | later | the composition pins | - |
 | Languages | SQL (37 files here: records/ and queries/, DuckDB's dialect) | not known yet | a language server | - |
 | Languages | KDL | not wanted | - | - |
@@ -576,14 +576,14 @@ Zed can host a coding agent in its own panel, and the author can follow that age
 
 | Language | Stands | Best free server | In Zed today | Gap |
 |---|---|---|---|---|
+| Markdown (34 files in this repository alone) | have | marksman (MIT, nixpkgs 2026-02-08): links, headings, completion, diagnostics; markdown-oxide (Apache-2.0) the note-taking variant | Native: tree-sitter, Prettier, preview; language server N/A until one is added | none |
+| Nix (flake.nix, shell.nix, nixpkgs.nix) | have | nil (MIT, nixpkgs 2026-07-23): diagnostics, completion, go to definition, rename, format by nixfmt; nixd (LGPL-3.0, 2.9.4): completion of nixpkgs and option attributes by evaluation; statix and deadnix lint | The nix extension (unverified id): highlighting and a language server from PATH; not set up here | nixd (option completion by evaluation) not wired; format by nixfmt is Zed's |
 | Rust (9 files here, 282 in lab-tools) | have | rust-analyzer, pinned by flake.lock, one settings file | Native, with the composition's rust-analyzer | none |
-| JSON (the base's data/, workflows' schema files, plugin manifests) | partial | vscode-json-languageserver from vscode-langservers-extracted 1.143 (MIT), schemas from SchemaStore or a $schema key | Native; Zed fetches the server itself with npm (unverified detail) | Works if the author's machine reaches npm; not pinned |
-| Markdown (34 files in this repository alone) | partial | marksman (MIT, nixpkgs 2026-02-08): links, headings, completion, diagnostics; markdown-oxide (Apache-2.0) the note-taking variant | Native: tree-sitter, Prettier, preview; language server N/A until one is added | No server: broken links are not marked |
-| Shell (sh scripts: 30 in lab-tools, 3 here) | partial | bash-language-server 5.8.1 (MIT) with shellcheck 0.11.0 (GPL-3.0, run as a program) and shfmt 3.14.1 (BSD-3) | Native bash; server fetched with npm (unverified detail) | Not pinned; shellcheck found only if on PATH |
-| YAML (.github/workflows/*.yml) | partial | yaml-language-server 2.0.0 (MIT): schemas from SchemaStore by file name, so workflows get theirs; actionlint 1.7.12 (MIT) checks the logic | Native with redhat yaml-language-server; Prettier formats (zed docs) | Works as Zed fetches it; not pinned; actionlint not wired |
-| Makefile (Makefile in every repository) | GAP | No full language server exists: checkmake 0.3.2 (MIT) lints; mbake 1.4.6 (MIT) formats and lints | The community Make extension (caius/zed-make): tree-sitter only, no server | Colours only; lint and format would run as tasks or an external formatter |
-| Nix (flake.nix, shell.nix, nixpkgs.nix) | GAP | nil (MIT, nixpkgs 2026-07-23): diagnostics, completion, go to definition, rename, format by nixfmt; nixd (LGPL-3.0, 2.9.4): completion of nixpkgs and option attributes by evaluation; statix and deadnix lint | The nix extension (unverified id): highlighting and a language server from PATH; not set up here | No Nix server pinned; Zed's Nix extension not enabled in the composition |
-| TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | GAP | Tombi 1.11.3 (MIT): lint, format, hover, completion from schemas; Taplo 0.10.0 (MIT) older and quiet | TOML extension: colours only; Tombi extension adds the server | Tombi not pinned or enabled; schemas see config-schemas |
+| Shell (sh scripts: 30 in lab-tools, 3 here) | have | bash-language-server 5.8.1 (MIT) with shellcheck 0.11.0 (GPL-3.0, run as a program) and shfmt 3.14.1 (BSD-3) | Native bash; server fetched with npm (unverified detail) | shfmt formatting not wired |
+| TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | have | Tombi 1.11.3 pinned by flake.lock, one wrapper | TOML extension: colours only; Tombi extension adds the server | Schemas stay with their owners: tad's and idealkb's files have none yet and some osfact-family files lack the #:schema line |
+| JSON (the base's data/, workflows' schema files, plugin manifests) | partial | vscode-json-languageserver from vscode-langservers-extracted 1.143 (MIT), schemas from SchemaStore or a $schema key | Native; Zed fetches the server itself with npm (unverified detail) | Schemas from SchemaStore need settings the bridge cannot send (issue #41); a $schema key in the file works |
+| Makefile (Makefile in every repository) | partial | No full language server exists: checkmake 0.3.2 (MIT) lints; mbake 1.4.6 (MIT) formats and lints | The community Make extension (caius/zed-make): tree-sitter only, no server | No language server exists; mbake formatting not wired |
+| YAML (.github/workflows/*.yml) | partial | yaml-language-server 2.0.0 (MIT): schemas from SchemaStore by file name, so workflows get theirs; actionlint 1.7.12 (MIT) checks the logic | Native with redhat yaml-language-server; Prettier formats (zed docs) | Workflow schemas from SchemaStore need settings the bridge cannot send; a modeline pins one; actionlint not wired |
 | Spelling in code and prose | later | typos-lsp 0.1.56 (MIT) marks misspelled words in any file | Via an extension (unverified) | A cheap fix for the author's typos worry, after the named languages |
 | SQL (37 files here: records/ and queries/, DuckDB's dialect) | not known yet | sqruff 0.40.0 (Rust; licence to check) lints and formats several dialects, DuckDB among them (to confirm); postgres-language-server 0.28.2 is Postgres only; sqls 0.2.48 is quiet | SQL extension: colours only | Whether sqruff understands our queries (they use DuckDB features) is not tried |
 | KDL | not wanted | kdlfmt 0.1.7 formats | A KDL extension exists | No file of this kind in rust-ide-one, ideal-agent, ideal-knowledge-base or lab-tools; one .kdl in all of ~/Projects |

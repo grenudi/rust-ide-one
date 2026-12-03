@@ -53,6 +53,18 @@ flowchart LR
 
 ## The decisions
 
+**A window a run opens is a new one, recorded under its run and closed by it: rust-ide-zed --close-mine, through the desktop adapter** (`2026-12-03-a-runs-window-is-its-own`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+A window a run opens is its own and is closed by its own run. rust-ide-zed, when its caller has an owner (the session id the harness puts in CLAUDE_CODE_SESSION_ID), opens the window with Zed's --new (never the folder added to a window already open, never the author's window reused), and the desktop adapter reports the window that appears: owner, the path opened, the window's id. The adapter is the one behind the declared interface (settings/desktop.json: kwin-windows for KDE; the KWin script reports through the user's journal). The launcher keeps the record in ~/.local/state/rust-ide-one/windows.json. rust-ide-zed --close-mine closes the caller's windows through the adapter and no others, and says how many of other runs it left; rust-ide-zed --windows lists the windows runs left open, for the patrol. The author's own opening has no owner and is never recorded or closed. The rust-ide skill tells agents to close their windows when done and at the end of the run.
+
+*Why.* The author: windows of agents must be closed by the run that opened them (practice 48: a run that starts a thing ends it or hands it on by name); the Top coordinator relayed it with the design (owner, record, --close-mine through the adapter, tests that close their own windows). Measured 2026-12-03 by hand on the lab: two runs opened two windows behind the author's, --windows listed each with its owner, a stranger's --close-mine closed none and said 2 were left alone, each run closed only its own. Found on the way: without --new, a second launch into a running Zed took over the first window (one window, caption of the second folder), so the first run's window was swallowed.
+
+*Rejected.* One Zed instance per owner (its own data folder, ended by killing it): costs a Zed's memory for each run and a trust database that does not exist before an instance's first start, so --trust cannot precede it. Matching windows by pid: every window of one Zed instance has the same pid. Matching by window caption: two runs can open the same folder, and a caption is only a name. Keeping the record only in the journal: it rotates; the launcher merges what it reads into its own file at each call. Closing by Zed's own quit: ends the author's windows too.
+
+</details>
+
 **No trust-all: the author keeps Zed's popup; an agent records trust for the one folder it works in (rust-ide-zed --trust FOLDER)** (`2026-12-03-agent-trusts-only-its-folder`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -74,6 +86,18 @@ The focus guard also keeps the new window behind the one he works in: after givi
 *Why.* The author's own look (2026-12-03): the window 'stayed top visible window on top of already opened one'. Measured by the stacking order (research rust-ide-window-behind-and-witness).
 
 *Rejected.* keepBelow toggled on the new window and slotWindowLower on it: measured, the window stayed above. Minimizing the new window or putting it on another desktop: he wants it visible, only not in front.
+
+</details>
+
+**One broker owns every bridge on the machine: shared per project, one machine-wide memory budget, idle-longest ended first, measured for the patrol** (`2026-12-03-bridges-have-one-owner`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Every bridge on the machine has one owner: the broker (rust-ide-broker), one per user, started by the first front that needs it and in no session's group. Sessions' fronts no longer start bridges; they route a tool call (by file kind and project, from the language table) and ask the broker, which starts one bridge per (project, server) and shares it with every session that asks for the same. One machine-wide budget (RUST_IDE_BROKER_MEMORY_MIB, 8192 MiB by default - the lab keeper's number to set, with the author's word) is counted by what each bridge holds (proportional set size) and, while a bridge loads (120 s), at least its declared estimate; to start one that does not fit, the idle bridge idle longest is ended first, never one in use, and with nothing idle to end the asker is told in words that the budget is used. A bridge ends after 20 idle minutes (RUST_IDE_BROKER_IDLE_SECONDS); a bridge outlives the session that asked for it until then; the broker ends after 300 s with no bridge and nobody asking. The measure is the patrol's: the memory log (a line per start, stop and the 20 s mark, with the server) and bridges.json (the budget, what is used and each bridge, every 5 s) and `rust-ide-broker --status`. The front keeps no pool, no idle timer and no per-session cap.
+
+*Why.* The author, 2026-12-03: 'linux terminated claude because of memmory shortage. that what we are working on right now really shows to be essensial.' Evidence: systemd-oomd killed the whole Claude app cgroup at RAM and swap both over 90 percent (research rust-ide-memory-kill-and-broker). Practice 48: every limit has an owner and an end. Before this, each session's front could start up to 4 bridges of about 2 GB, so the limit was per session and the sum across sessions was nobody's.
+
+*Rejected.* A per-session cap (the front's own 4): a limit per session, so N sessions hold N times it. A shared rust-analyzer started by whichever session came first, owned by it: it would end with that session and take the others' answers with it. A systemd user service for the broker: a standing unit to install and keep, for what a socket and an on-demand start do; its lifetime is the work's. Killing idle bridges by a timer outside the owner: a measure acting for an owner nobody named. Counting bridges instead of memory: a rust-analyzer on lab-tools and a nil hold very different amounts.
 
 </details>
 
@@ -244,6 +268,18 @@ The composition's design is the rows of this base: its parts (parts), how each a
 *Why.* The author, 2026-12-03 (turn 2026-12-03-013001): the design goes into rust-ide-one's base, and a render into .md from it. one-research F3: state is a record, text a rendering of it.
 
 *Rejected.* The design as one long decision, as the draft was: places, versions, states and figures in prose, which go stale unseen (one-research F3). A hand-written DESIGN.md: a second copy of the rows. tad render's one page per table alone: no summary first, no plain words, no diagrams. one-research's answers table referred to across bases: tad cannot refer into another base yet (one-research backlog tad-joins-another-owners-answer); the question ids are copied here and named a copy, with no mover until it can. DESIGN.md under knowledge-base/docs/: that folder is tad render's; the document is the repository's entry for people, at the root, like one-research's OVERVIEW.md.
+
+</details>
+
+**One table of file kinds (settings/languages.json) that Zed's settings, the lazy front and the plugin's .lsp.json all come from; every kind served lazily per project** (`2026-12-03-the-language-table`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The lazy front serves every file kind of the features table, from one table (settings/languages.json) that Zed and the agents both read. The table lists the kinds (rust, toml, nix, json, yaml, markdown, shell, make) with their files, the project each is worked in (a Cargo workspace for Rust, the repository for the others), and the server that answers or, for Make, the lint that stands in; each server is built from the pin and installed as one wrapper (rust-ide-ls-NAME) that runs it with its own arguments. The flake composes Zed's settings from the table (binary, language-server order, extension) and gives the front its resolved paths; the front has the table compiled in and starts a bridge for the (project, server) pair a tool call's file belongs to, under the same limits (idle stop, at most 4, ended with the session, memory logged with the server's name); Claude Code's LSP tool reads plugin/.lsp.json, rendered from the table and held equal by a proof, through the plugin's launcher. A third carried patch makes the bridge send `initialized` once (nil exits on two). Schemas stay with the format's owner: a TOML file pins its owner's with a #:schema line and Tombi reads it; the composition writes none. Make: checkmake's output as its diagnostics, no server; formatting (mbake) is not wired. Servers needing client settings for their schemas (JSON, YAML) answer syntax errors only through the front until the bridge can send settings.
+
+*Why.* The author (2026-12-03): the setup that starts a project's rust-analyzer when an agent touches a file 'can work not only for rust ... especially for toml ... real time corrections from schemas, and for other files like make file'. Measured: research rust-ide-language-table-measured.
+
+*Rejected.* A table per client (Zed's settings by hand, the front's own list, a hand-kept .lsp.json): three places that name the same servers and drift. One bridge per project for all kinds: a server per kind is what the bridge speaks. A Make language server: none exists (the research); the lint stands in. Schemas written here for others' files: the owners publish theirs. Skipping nil until the bridge is fixed: the fix is one line.
 
 </details>
 
@@ -659,10 +695,12 @@ Anything the composition makes that is finite or temporary - a process, memory, 
 | What is finite | Part | Owner | Ends | Measured by | Known |
 |---|---|---|---|---|---|
 | Nix store space held by the gc root; each pin move adds a closure | The built composition on a machine | The install app on that machine (one gc root per user) | Replaced at each pin move; the old closure freed at the lab keeper's next garbage collection | nix path-info -S of the gc root's closure | not known yet |
+| Cargo build folders of the bridges, one per project, under ~/.cache/rust-ide-one/bridges | The agent bridge | the broker | not decided yet: backlog rust-ide-bridge-build-folders-end | du on the folder; not measured yet | not known yet |
 | A bridge process and its rust-analyzer, one per working session | The agent bridge | The agent session that started it | When the session's input to it closes - the carried patch (PR #140) makes it exit then | Bridges whose parent session is gone, counted from the process table | A bridge stayed after its input closed (2026-12-02, rust-ide-rename-measured) |
-| Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds | The agent bridge | The composition owns the per-bridge figure; the front caps one session at 4 bridges (RUST_IDE_FRONT_MAX_BRIDGES); how many sessions run at once is orchestration's, no budget set - the author: 'we'll see in practice' (2026-12-03) | With each bridge (idle 20 minutes, or its session) | The front records each bridge's memory itself: a line at 20 s after start, at an idle stop and at the session's end in ~/.local/state/rust-ide-one/bridge-memory.jsonl; proof bridge-memory measures on demand | lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB (2026-12-03, rust-ide-bridge-memory-measured) |
+| Memory: every bridge with its server, on the lab's 31 GB (and 31 GB of zram) shared with the lanes' builds; systemd-oomd ends the whole app's cgroup past 90 percent | The agent bridge | The bridge broker (src/broker.rs): one machine-wide budget, RUST_IDE_BROKER_MEMORY_MIB (8192 MiB by default; the lab keeper's number to set, with the author's word) | Each bridge: after 20 idle minutes, or when the budget needs its room (the idle longest first), or with the broker; the broker after 5 minutes of holding nothing | bridges.json (budget, used, each bridge's memory, idle and age, every 5 s) and rust-ide-broker --status; the memory log, a line per start, stop and the 20 s mark, with the server's name | lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB; the declared estimates for a bridge about to start: rust-analyzer 2000 MiB, the others 150-300 (2026-12-03, rust-ide-memory-kill-and-broker) |
 | Time: Claude Code waits 30 s by default (MCP_TIMEOUT) for an MCP server to start | The Claude Code plugin | Claude Code owns the limit; the composition keeps under it by never building at start | - | Proof plugin-starts: time from launch to the bridge's answer to initialize, from the installed build | 6.6 s for the whole rename test, warm (2026-12-02, rust-ide-composition-looked-around) |
 | Disk: one cargo build folder per worktree | A worktree's build folder | The worktree's session; the place is the build home ideal-agent declares | With its worktree - by whoever removes the worktree (question target-dir-ends) | Size of the build home per worktree, and folders whose worktree is gone | not known yet |
+| Zed windows open on the author's screen: one per run that opened one and did not close it | Zed, the author's window | the run that opened it (recorded in ~/.local/state/rust-ide-one/windows.json) | its run's rust-ide-zed --close-mine, at the latest at the end of the run; the patrol shows what an ended run left (rust-ide-zed --windows) | rust-ide-zed --windows: each open window with owner, path and age | not known yet |
 | Disk: one Zed remote server per client version, in the lab user's ~/.zed_server | Zed's remote server on the lab | Nobody yet: Zed adds them and removes none | Not known yet - a limit nobody owns | Size and count of ~/.zed_server's servers | not known yet |
 | A branch from nix flake update | A pin move | rust-ide-one-builder | Lands when the proofs pass on it; else closed within a week, its failing proof recorded | Open pin-move branches older than a week (gh pr list) | not known yet |
 
@@ -680,14 +718,23 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `bridge-memory` | A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day | the live process | grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace) | passing (2026-12-03) | `rust-ide-composition-limits` |
+| `broker-budget` | The machine-wide budget ends the bridge idle longest to start another, never one in use | the live process | grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-budget` |
+| `broker-measure` | The broker records each bridge's memory by server and keeps its status (budget, used, bridges) for the patrol | the live process | grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-budget` |
+| `broker-one-socket-owner` | Two brokers started together leave one owner of the socket; a stale socket file is replaced; a silent client blocks nobody and is closed; the status answers while a bridge starts; a killed broker leaves no bridge | the live process | grenudi/rust-ide-one tests/front.rs | passing (2026-12-03) | - |
+| `broker-shares-per-project` | Two sessions asking for one project share one bridge (the broker owns it), and a bridge outlives the session that asked until it is idle | the live process | grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-budget` |
 | `front-ends-with-the-session` | The session's end ends every bridge and records what each held; an idle bridge is stopped | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `front-serves-a-project` | A tool call that works in a project elsewhere starts a bridge for it and renames; a call by name goes to the project last worked in | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `front-starts-nothing` | A session in a folder with no Rust project starts no bridge and no rust-analyzer; the front answers at once | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `front-tools-are-the-bridges` | The front's tool list is the bridge's own answer | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `kinds-served-lazily` | Markdown, shell, JSON, YAML and Make are served (Make linted) through the front, each kind starting its own server for its project only when touched | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `language-table-one-owner` | Zed's settings and the plugin's .lsp.json come from the one language table: every server's installed wrapper in Zed, the .lsp.json equal to its rendering | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `nix-diagnostics` | A Nix file gets nil's diagnostics through the front | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
+| `toml-schema-error` | A TOML part of osfact with a misspelled key gets the owner's schema error through the front, in real time | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `agent-trust` | An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent | in place on the machine | grenudi/rust-ide-one tests/agent_trust.rs, Rust | passing (2026-12-03) | `rust-ide-agent-trust` |
 | `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | passing (2026-12-03) | `rust-ide-on-the-lab` |
+| `window-owners` | Two runs open two windows (--new), each is listed with its owner, a stranger's --close-mine closes none, each run closes only its own (by hand on the lab 2026-12-03; the scripts, parsing, record and arguments by unit proofs) | an agent's session | grenudi/rust-ide-one src/desktop.rs, src/owners.rs, src/launch.rs (unit); the live sequence by hand, backlog rust-ide-live-zed-under-cargo-test | passing (2026-12-03) | `rust-ide-windows-owned` |
 
 ## Where the research is thin
 
@@ -720,8 +767,11 @@ flowchart TD
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
+  rust_ide_bridge_build_folders_end["rust-ide-bridge-build-folders-end"]
+  rust_ide_live_zed_under_cargo_test["rust-ide-live-zed-under-cargo-test"]
   rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
+  rust_ide_zed_trust_upstream["rust-ide-zed-trust-upstream"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
@@ -743,11 +793,16 @@ flowchart TD
 9. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
-10. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+10. **rust-ide-bridge-build-folders-end** - The bridges' build folders have an owner (the broker) and no end yet
+11. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
+   *Proof:* window-owners
+12. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
    *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
-11. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+13. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
+14. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
+   *Proof:* an upstream item recorded; sent only on the author's word
 
 ## Sources
 
@@ -794,5 +849,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-lazy-front-built`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
 

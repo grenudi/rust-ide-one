@@ -1,0 +1,13 @@
+--- a/internal/lsp/client.go	2026-12-03 13:48:36.197995716 +0100
++++ b/internal/lsp/client.go	2026-12-03 13:48:42.086661995 +0100
+@@ -229,10 +229,6 @@
+ 		return nil, fmt.Errorf("initialize failed: %w", err)
+ 	}
+ 
+-	if err := c.Notify(ctx, "initialized", struct{}{}); err != nil {
+-		return nil, fmt.Errorf("initialized notification failed: %w", err)
+-	}
+-
+ 	// Register handlers
+ 	c.RegisterServerRequestHandler("workspace/applyEdit", HandleApplyEdit)
+ 	c.RegisterServerRequestHandler("workspace/configuration", HandleWorkspaceConfiguration)

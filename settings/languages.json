@@ -1,0 +1,24 @@
+{
+  "kinds": [
+    { "id": "rust", "language_id": "rust", "extensions": [".rs"], "root": "cargo", "server": "rust-analyzer" },
+    { "id": "toml", "language_id": "toml", "extensions": [".toml"], "root": "git", "server": "tombi" },
+    { "id": "nix", "language_id": "nix", "extensions": [".nix"], "root": "git", "server": "nil" },
+    { "id": "json", "language_id": "json", "extensions": [".json", ".jsonc"], "root": "git", "server": "json" },
+    { "id": "yaml", "language_id": "yaml", "extensions": [".yml", ".yaml"], "root": "git", "server": "yaml" },
+    { "id": "markdown", "language_id": "markdown", "extensions": [".md", ".markdown"], "root": "git", "server": "marksman" },
+    { "id": "shell", "language_id": "shellscript", "extensions": [".sh", ".bash"], "root": "git", "server": "bash" },
+    { "id": "make", "language_id": "makefile", "extensions": [".mk"], "file_names": ["Makefile", "makefile", "GNUmakefile"], "root": "git", "lint": "checkmake" }
+  ],
+  "servers": {
+    "rust-analyzer": { "memory_mib": 2000, "package": "rust-analyzer-wrapper", "binary": "rust-ide-analyzer", "args": [], "zed": { "name": "rust-analyzer" } },
+    "tombi": { "memory_mib": 150, "package": "tombi", "binary": "tombi", "args": ["lsp"], "zed": { "name": "tombi", "language": "TOML", "language_servers": ["tombi", "!taplo", "..."], "extension": "tombi" } },
+    "nil": { "memory_mib": 150, "package": "nil", "binary": "nil", "args": [], "zed": { "name": "nil", "language": "Nix", "language_servers": ["nil", "!nixd", "..."], "extension": "nix" } },
+    "json": { "memory_mib": 200, "package": "vscode-langservers-extracted", "binary": "vscode-json-language-server", "args": ["--stdio"], "zed": { "name": "json-language-server" } },
+    "yaml": { "memory_mib": 250, "package": "yaml-language-server", "binary": "yaml-language-server", "args": ["--stdio"], "zed": { "name": "yaml-language-server" } },
+    "marksman": { "memory_mib": 300, "package": "marksman", "binary": "marksman", "args": ["server"], "zed": { "name": "marksman", "language": "Markdown", "language_servers": ["marksman", "..."], "extension": "marksman" } },
+    "bash": { "memory_mib": 250, "package": "bash-language-server", "binary": "bash-language-server", "args": ["start"], "needs": ["shellcheck"], "zed": { "name": "bash-language-server" } }
+  },
+  "lints": {
+    "checkmake": { "package": "checkmake", "binary": "checkmake", "args": [] }
+  }
+}

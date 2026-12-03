@@ -385,3 +385,102 @@ pub fn bridge(workspace: &Path) -> Command {
     command.arg("--workspace").arg(workspace);
     command
 }
+
+/// A process's name (comm), as /proc has it.
+pub fn name_of(pid: u32) -> Option<String> {
+    Some(
+        std::fs::read_to_string(format!("/proc/{pid}/comm"))
+            .ok()?
+            .trim()
+            .to_string(),
+    )
+}
+
+/// A bridge broker of its own for one test (its own socket, log and short times), ended with the test: the front a test
+/// starts finds it through the same environment and starts it if none runs.
+pub struct BrokerEnv {
+    pub socket: PathBuf,
+    pub log: PathBuf,
+    pub extra: Vec<(String, String)>,
+}
+
+impl BrokerEnv {
+    pub fn new(project: &Path) -> BrokerEnv {
+        BrokerEnv {
+            socket: project.join("broker.sock"),
+            log: project.join("mem.jsonl"),
+            extra: Vec::new(),
+        }
+    }
+
+    pub fn with(mut self, name: &str, value: &str) -> BrokerEnv {
+        self.extra.push((name.to_string(), value.to_string()));
+        self
+    }
+
+    pub fn apply_to(&self, command: &mut Command) {
+        self.apply(command);
+    }
+
+    fn apply(&self, command: &mut Command) {
+        command
+            .env("RUST_IDE_BROKER_SOCKET", &self.socket)
+            .env("RUST_IDE_BROKER_MEMORY_LOG", &self.log)
+            .env(
+                "RUST_IDE_BROKER_STATUS_FILE",
+                self.socket.with_file_name("bridges.json"),
+            )
+            .env(
+                "RUST_IDE_BROKER_BUILD",
+                self.socket.with_file_name("bridge-build"),
+            )
+            .env("RUST_IDE_BROKER_LINGER_SECONDS", "20")
+            .env("XDG_STATE_HOME", self.socket.parent().expect("a folder"));
+        for (name, value) in &self.extra {
+            command.env(name, value);
+        }
+    }
+
+    /// The installed front, set to this broker.
+    pub fn front(&self) -> Command {
+        let mut command = Command::new(installed().join("bin/rust-ide-front"));
+        self.apply(&mut command);
+        command
+    }
+
+    /// What the broker holds: its `--status`.
+    pub fn status(&self) -> Value {
+        let mut command = Command::new(installed().join("bin/rust-ide-broker"));
+        self.apply(&mut command);
+        let out = command
+            .arg("--status")
+            .output()
+            .expect("the broker answers its status");
+        serde_json::from_slice(&out.stdout).expect("status is JSON")
+    }
+
+    /// The bridges the broker holds: (project, server).
+    pub fn bridges(&self) -> Vec<(String, String)> {
+        let mut found: Vec<(String, String)> = self.status()["bridges"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|b| {
+                (
+                    b["root"].as_str().unwrap_or_default().to_string(),
+                    b["server"].as_str().unwrap_or_default().to_string(),
+                )
+            })
+            .collect();
+        found.sort();
+        found
+    }
+}
+
+impl Drop for BrokerEnv {
+    fn drop(&mut self) {
+        let mut command = Command::new(installed().join("bin/rust-ide-broker"));
+        self.apply(&mut command);
+        let _ = command.arg("--shutdown").status();
+    }
+}

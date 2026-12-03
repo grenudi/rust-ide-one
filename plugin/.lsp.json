@@ -1,6 +1,69 @@
 {
+  "json": {
+    "args": [
+      "json"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".json": "json",
+      ".jsonc": "json"
+    }
+  },
+  "markdown": {
+    "args": [
+      "marksman"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".markdown": "markdown",
+      ".md": "markdown"
+    }
+  },
+  "nix": {
+    "args": [
+      "nil"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".nix": "nix"
+    }
+  },
   "rust": {
-    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-analyzer",
-    "extensionToLanguage": { ".rs": "rust" }
+    "args": [
+      "rust-analyzer"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".rs": "rust"
+    }
+  },
+  "shell": {
+    "args": [
+      "bash"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".bash": "shellscript",
+      ".sh": "shellscript"
+    }
+  },
+  "toml": {
+    "args": [
+      "tombi"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".toml": "toml"
+    }
+  },
+  "yaml": {
+    "args": [
+      "yaml"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".yaml": "yaml",
+      ".yml": "yaml"
+    }
   }
 }

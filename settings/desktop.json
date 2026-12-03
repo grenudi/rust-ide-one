@@ -1,5 +1,5 @@
 {
   "zed_window_class": "dev.zed.Zed",
-  "adapters": { "KDE": "kwin-focus-guard" },
-  "kwin": { "qdbus": "qdbus6", "guard_seconds": 40 }
+  "adapters": { "KDE": "kwin-windows" },
+  "kwin": { "qdbus": "qdbus6", "guard_seconds": 40, "journalctl": "journalctl" }
 }

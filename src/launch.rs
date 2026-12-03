@@ -113,7 +113,14 @@ pub fn prepare(dir: &Path, config: &Config, settings: &str) -> Result<()> {
 }
 
 /// Replaces this process with Zed, on the host GPU (the software driver listed after it as the fallback).
-pub fn exec_zed(dir: &Path, config: &Config, folder: Option<&Path>) -> std::io::Error {
+/// `new_window`: a window of its own (Zed's `--new`), never the folder added to a window that is open - the window of a run
+/// is then its own, and the one the author works in is left as it is.
+pub fn exec_zed(
+    dir: &Path,
+    config: &Config,
+    folder: Option<&Path>,
+    new_window: bool,
+) -> std::io::Error {
     let mut library_path = format!("{}:{}", dir.join("gpu").display(), config.support_libs);
     if let Some(old) = std::env::var_os("LD_LIBRARY_PATH").filter(|v| !v.is_empty()) {
         library_path = format!("{library_path}:{}", old.to_string_lossy());
@@ -125,12 +132,25 @@ pub fn exec_zed(dir: &Path, config: &Config, folder: Option<&Path>) -> std::io::
             format!("{}:{}", config.host_icd, config.software_icd),
         )
         .env("LD_LIBRARY_PATH", library_path)
-        .arg("--user-data-dir")
-        .arg(dir);
-    if let Some(folder) = folder {
-        command.arg(folder);
-    }
+        .args(zed_arguments(dir, folder, new_window))
+        // Zed's command reads its standard input when that is a pipe (it opens what it reads as a buffer): an agent's
+        // launch, with a pipe there, would wait for an end that never comes. It is given none.
+        .stdin(std::process::Stdio::null());
     command.exec()
+}
+
+/// What Zed is given: its data folder, then (for a run's window) `--new`, then what to open.
+pub fn zed_arguments(
+    dir: &Path,
+    folder: Option<&Path>,
+    new_window: bool,
+) -> Vec<std::ffi::OsString> {
+    let mut arguments = vec!["--user-data-dir".into(), dir.into()];
+    if new_window {
+        arguments.push("--new".into());
+    }
+    arguments.extend(folder.map(Into::into));
+    arguments
 }
 
 /// Zed's databases under its data folder: every release channel's db.sqlite (not the global one) that has the
@@ -171,19 +191,19 @@ fn sql_text(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }
 
-/// Records one folder as trusted in Zed's own database - the row Zed writes when the author clicks Trust - so that no
-/// popup waits for an agent that works in that folder. Only that folder, never its parents or all folders; a folder
-/// already recorded is not recorded twice; waits up to 5 s for a running Zed's write lock. Returns the folder's
+/// WORKAROUND(rust-ide-zed-trust-upstream): Zed offers no supported way to trust a path from outside (no flag, no setting but
+/// trust-all); this writes the row its own Trust button writes (crates/project/src/trusted_worktrees.rs, Zed 1.30.2), which
+/// depends on its internal schema and is read only when Zed starts. It ends when Zed offers a way.
+///
+/// Records exactly the path Zed will open - a folder, or a single file (Zed makes a file its own worktree, named by the
+/// file, and asks about it as such: "Trust all single files") - as trusted in Zed's own database: the row Zed writes when
+/// the author clicks Trust, so that no popup waits for an agent. Only that path, never its parents, never all folders or
+/// all single files; a path already recorded is not recorded twice; waits up to 5 s for a running Zed's write lock. Returns the folder's
 /// canonical path: the one to open, so that what is trusted is what Zed is given.
 pub fn trust(sqlite3: &Path, data: &Path, folder: &Path) -> Result<PathBuf> {
     let folder = folder
         .canonicalize()
         .with_context(|| format!("{}", folder.display()))?;
-    anyhow::ensure!(
-        folder.is_dir(),
-        "{} is not a folder: an agent trusts the folder it works in",
-        folder.display()
-    );
     let text = folder
         .to_str()
         .with_context(|| format!("{} is not UTF-8", folder.display()))?;
@@ -212,6 +232,20 @@ pub fn trust(sqlite3: &Path, data: &Path, folder: &Path) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_runs_window_is_a_new_one_and_the_authors_opening_is_as_zed_does_it() {
+        let (dir, folder) = (Path::new("/d"), Path::new("/p"));
+        assert_eq!(
+            zed_arguments(dir, Some(folder), true),
+            ["--user-data-dir", "/d", "--new", "/p"]
+        );
+        assert_eq!(
+            zed_arguments(dir, Some(folder), false),
+            ["--user-data-dir", "/d", "/p"]
+        );
+        assert_eq!(zed_arguments(dir, None, false), ["--user-data-dir", "/d"]);
+    }
 
     #[test]
     fn sizes_and_family_are_laid_over_the_composition_settings() {

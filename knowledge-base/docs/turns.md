@@ -463,3 +463,35 @@ Text
 
 About
 : rust-ide-on-the-lab
+
+
+<a id="2026-12-03-144200"></a>
+### 2026-12-03-144200
+
+At
+: 2026-12-03T14:42:00+01:00
+
+By
+: author
+
+Text
+: nice, currently new windows dont pop up infront of others but there is still trust popup in them . i dont know, maybe the change isnt landed yet or not used by agents
+
+About
+: rust-ide-agent-trust
+
+
+<a id="2026-12-03-144201"></a>
+### 2026-12-03-144201
+
+At
+: 2026-12-03T14:42:01+01:00
+
+By
+: author
+
+Text
+: linux terminated claude because of memmory shortage. that what we are working on right now really shows to be essensial.
+
+About
+: rust-ide-composition-limits

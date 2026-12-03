@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "name": "zed-trust-by-path",
+    "does": "A `zed --trust PATH` option, or a setting listing trusted paths, that marks exactly the path Zed is opened with as trusted, with no popup",
+    "why_not_settings": "Zed's settings have no list of trusted paths: trust lives in its database (table trusted_worktrees), written only when the author clicks Trust in the popup",
+    "why_not_extension": "an extension runs inside a worktree that is already open and restricted; it cannot decide trust before that, and the trust API is not exposed to extensions",
+    "upstream_item": "rust-ide-zed-trust-upstream"
+  }
+]

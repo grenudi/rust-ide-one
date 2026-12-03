@@ -65,6 +65,9 @@
               url = "https://github.com/isaacphi/mcp-language-server/commit/e212948bcbb7baab2e686f5e0ad4243efca5016c.patch";
               hash = "sha256-UkO12n9mKtrG84wFrk1piJzFTFvqTD+n/b8/RS24/Iw=";
             })
+            # Ours, not upstream's yet: the bridge sends `initialized` twice, which strict servers (nil) take for a protocol
+            # error and exit on; a later send, after its handlers are registered, is the one kept (item rust-ide-bridge-gaps).
+            ./patches/mcp-language-server-one-initialized.patch
           ];
           # The patches carry integration tests that need a language server; dropped with the patches.
           doCheck = false;
@@ -78,10 +81,46 @@
           '';
         };
 
+        # The one table of file kinds (settings/languages.json): Zed's settings below are composed from it, the front
+        # reads the same file (compiled into it) and the plugin's .lsp.json is rendered from it. Each server gets one
+        # installed wrapper, rust-ide-ls-NAME, that runs the pinned package with its own arguments, so every client starts
+        # it the same way and sends it no arguments or options of its own.
+        languages = builtins.fromJSON (builtins.readFile ./settings/languages.json);
+        serverPackage = s: if s.package == "rust-analyzer-wrapper" then rust-analyzer else pkgs.${s.package};
+        serverWrappers = pkgs.lib.mapAttrs (name: s: pkgs.writeShellApplication {
+          name = "rust-ide-ls-${name}";
+          runtimeInputs = map (n: pkgs.${n}) (s.needs or [ ]);
+          text = ''
+            exec ${serverPackage s}/bin/${s.binary} ${pkgs.lib.escapeShellArgs s.args} "$@"
+          '';
+        }) languages.servers;
+        lintPrograms = pkgs.lib.mapAttrs (_: l: "${pkgs.${l.package}}/bin/${l.binary}") languages.lints;
+
+        # What the front is told: the bridge, each server's wrapper, each lint's program.
+        front-config = pkgs.writeText "rust-ide-front.json" (builtins.toJSON {
+          mcp_language_server = "${mcp-language-server}/bin/mcp-language-server";
+          servers = pkgs.lib.mapAttrs (name: w: "${w}/bin/rust-ide-ls-${name}") serverWrappers;
+          lints = lintPrograms;
+        });
+
+        # Zed's side of the table: each server's wrapper as its binary (no arguments of Zed's own), the language-server
+        # order and the extension where the table names them. rust-analyzer keeps its own entry below.
+        zedFromTable = {
+          lsp = pkgs.lib.mapAttrs' (name: s: pkgs.lib.nameValuePair s.zed.name {
+            binary = { path = "${serverWrappers.${name}}/bin/rust-ide-ls-${name}"; arguments = [ ]; };
+          }) (pkgs.lib.filterAttrs (name: _: name != "rust-analyzer") languages.servers);
+          languages = pkgs.lib.mapAttrs' (_: s: pkgs.lib.nameValuePair s.zed.language { language_servers = s.zed.language_servers; })
+            (pkgs.lib.filterAttrs (_: s: s.zed ? language) languages.servers);
+          auto_install_extensions = pkgs.lib.mapAttrs' (_: s: pkgs.lib.nameValuePair s.zed.extension true)
+            (pkgs.lib.filterAttrs (_: s: s.zed ? extension) languages.servers);
+        };
+
         # Zed's settings for the lab host: the wrapper's path, and no rust-analyzer option.
         zed-settings = pkgs.writeText "zed-settings.json" (builtins.toJSON (
-          pkgs.lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./settings/zed.json))
+          pkgs.lib.foldl' pkgs.lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./settings/zed.json)) [
+            zedFromTable
             { lsp.rust-analyzer.binary.path = "${rust-analyzer}/bin/rust-ide-analyzer"; }
+          ]
         ));
 
         # Zed, as nixpkgs builds it at the locked revision (an upstream stable release until the rhizcut, decision
@@ -126,14 +165,15 @@
           version = "0.0.0";
           src = pkgs.lib.fileset.toSource {
             root = ./.;
-            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./settings/scale.json ./settings/desktop.json ./tests/fixtures ];
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./settings/scale.json ./settings/desktop.json ./settings/languages.json ./tests/fixtures ];
           };
           cargoLock.lockFile = ./Cargo.lock;
           nativeBuildInputs = [ pkgs.makeWrapper ];
           # The unit tests read settings/scale.json and a captured EDID, both in the source above.
           postInstall = ''
             wrapProgram $out/bin/rust-ide-zed --set-default RUST_IDE_ZED_CONFIG ${rust-ide-zed-config}
-            wrapProgram $out/bin/rust-ide-front --set-default RUST_IDE_BRIDGE ${bridge}/bin/rust-ide-bridge
+            wrapProgram $out/bin/rust-ide-front --set-default RUST_IDE_FRONT_CONFIG ${front-config}
+            wrapProgram $out/bin/rust-ide-broker --set-default RUST_IDE_FRONT_CONFIG ${front-config}
           '';
         };
 
@@ -187,7 +227,7 @@
         # What the install app puts in the gc root: the binaries every client starts.
         composition = pkgs.symlinkJoin {
           name = "rust-ide-one";
-          paths = [ rust-analyzer bridge rust-ide-zed fonts pin-move ];
+          paths = [ rust-analyzer bridge rust-ide-zed fonts pin-move ] ++ pkgs.lib.attrValues serverWrappers ++ map (l: pkgs.${l.package}) (pkgs.lib.attrValues languages.lints);
           postBuild = ''
             ln -s ${zed-settings} $out/zed-settings.json
             mkdir -p $out/share/systemd/user

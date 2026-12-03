@@ -22,3 +22,7 @@ anyhow = "1"
 [[bin]]
 name = "rust-ide-front"
 path = "src/front_main.rs"
+
+[[bin]]
+name = "rust-ide-broker"
+path = "src/broker_main.rs"

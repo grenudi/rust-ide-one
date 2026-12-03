@@ -678,3 +678,110 @@ Proof
 
 Rank
 : 4
+
+
+<a id="rust-ide-bridge-budget"></a>
+### The bridges' memory has one owner: the broker, with one machine-wide budget, shared bridges per project, idle-longest ended first, measured for the patrol
+
+Status
+: done
+
+Note
+: Done 2026-12-03 (decision 2026-12-03-bridges-have-one-owner). The budget's number (8192 MiB by default) is the lab keeper's to set; Zed windows are the next owner to name.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: tests/front.rs: two sessions share one bridge, the budget ends the idle bridge, an idle bridge ends, the broker's end ends every bridge, a bridge outlives its session; src/broker.rs: the eviction plan
+
+
+<a id="rust-ide-zed-trust-upstream"></a>
+### Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
+
+Status
+: open
+
+Note
+: The workaround (rust-ide-zed --trust writes the trusted_worktrees row) stands until Zed has it; the rung-3 topic zed-trust-by-path is declared in settings/zed-topics.json, queued behind rhizoid's Zed cutting. Nothing is sent upstream from here.
+
+Waits
+: the author's word before anything goes upstream
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: an upstream item recorded; sent only on the author's word
+
+
+<a id="rust-ide-windows-owned"></a>
+### Windows runs open are recorded under their run and closed by it (rust-ide-zed --close-mine)
+
+Status
+: done
+
+Note
+: Done in the branch builder/languages: --new for a run's window, the adapter reports the window (guard script), records in windows.json, --close-mine and --windows, the skill tells agents. Proved by hand on the lab (decision a-runs-window-is-its-own) and by unit proofs of the scripts, the parsing and the record. Open: the live proof as a test (backlog rust-ide-live-zed-under-cargo-test).
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Proof
+: window-owners
+
+
+<a id="rust-ide-live-zed-under-cargo-test"></a>
+### A test that opens real Zed windows must start Zed under cargo test
+
+Status
+: open
+
+Note
+: Zed's app does not finish starting when rust-ide-zed is launched from a cargo test (its log stops after the database migrations; the zeditor command waits for it) while the same command from a shell starts it in seconds; the same was seen with the trust test earlier. The env cargo adds (CARGO_*, LD_LIBRARY_PATH to the rust sysroot, SSL_CERT_*) is the difference found, not yet the cause. Until then the live sequence is proved by hand (proof window-owners) and recorded; read Zed's startup for what it waits on before trying again.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: window-owners
+
+
+<a id="rust-ide-bridge-build-folders-end"></a>
+### The bridges' build folders have an owner (the broker) and no end yet
+
+Status
+: open
+
+Note
+: The broker keeps each bridge's cargo build folder (rust-analyzer's check output) under ~/.cache/rust-ide-one/bridges, one per project, and nothing ends them: they grow with every project worked in (a run's AGENT_BUILD ends with its run; this is the broker's now). Decide an end (by age of last use, or a size budget like the memory one) and give it an owner.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-03
+
+Needs
+: build

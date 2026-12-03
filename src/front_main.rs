@@ -1,43 +1,64 @@
 //! rust-ide-front: the MCP server an agent's session loads (plugin/.mcp.json). Its whole invocation surface is the
-//! declaration below. It answers at once and starts a bridge only for a Rust project the session works in.
+//! declaration below. It answers at once and starts nothing itself: a tool call for a server goes to the bridge broker
+//! (rust-ide-broker), which owns every bridge on the machine under one budget.
 use anyhow::{anyhow, Result};
 use argenv_resolve::*;
-use rust_ide_one::front::Front;
+use rust_ide_one::broker::default_socket;
+use rust_ide_one::front::{target_dir, Front, Installed};
+use rust_ide_one::languages::Table;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
-use std::time::Duration;
 
 contract! {
-    BRIDGE: String = Input {
-        key: "bridge",
+    CONFIG: String = Input {
+        key: "config",
         ty: Type::Path,
-        env: Some(Env::new("RUST_IDE_BRIDGE")),
-        summary: "The bridge to start for a project: rust-ide-bridge from the installed composition (the installed command sets it)",
+        env: Some(Env::new("RUST_IDE_FRONT_CONFIG")),
+        summary: "The JSON file the flake writes for the front: the broker's and the bridge's binaries, each server's installed wrapper, each lint's program (the installed command sets it)",
         ..Input::EMPTY
     };
-    IDLE_MINUTES: i64 = Input {
-        key: "idle_minutes",
-        ty: Type::Int,
-        default: Some(20),
-        env: Some(Env::new("RUST_IDE_FRONT_IDLE_MINUTES")),
-        summary: "Minutes a project's bridge may stand unused before it is stopped",
-        ..Input::EMPTY
-    };
-    MAX_BRIDGES: i64 = Input {
-        key: "max_bridges",
-        ty: Type::Int,
-        default: Some(4),
-        env: Some(Env::new("RUST_IDE_FRONT_MAX_BRIDGES")),
-        summary: "Most bridges one session may hold at once (each is up to about 2 GB on a big workspace); at the limit the one unused longest is stopped",
-        ..Input::EMPTY
-    };
-    MEMORY_LOG: String = Input {
-        key: "memory_log",
+    SOCKET: String = Input {
+        key: "socket",
         ty: Type::Path,
-        env: Some(Env::new("RUST_IDE_FRONT_MEMORY_LOG")),
-        summary: "Where each bridge's memory is recorded, a line per start and per stop (default: rust-ide-one/bridge-memory.jsonl under XDG_STATE_HOME)",
+        env: Some(Env::new("RUST_IDE_BROKER_SOCKET")),
+        summary: "The socket of the bridge broker (default: rust-ide-one/broker.sock in the user's runtime directory)",
+        ..Input::EMPTY
+    };
+    RUNTIME_DIR: String = Input {
+        key: "runtime_dir",
+        ty: Type::Path,
+        env: Some(Env::new("XDG_RUNTIME_DIR")),
+        summary: "The user's runtime directory, where the broker's socket is when none is given",
+        ..Input::EMPTY
+    };
+    AGENT_BUILD: String = Input {
+        key: "agent_build",
+        ty: Type::Path,
+        env: Some(Env::new("AGENT_BUILD")),
+        summary: "The build home of an agent's run, where a server started for the LSP tool keeps its cargo build folder (else TMPDIR, else /tmp)",
+        ..Input::EMPTY
+    };
+    TMPDIR: String = Input {
+        key: "tmpdir",
+        ty: Type::Path,
+        env: Some(Env::new("TMPDIR")),
+        summary: "The temporary folder, the build home when AGENT_BUILD is not set",
+        ..Input::EMPTY
+    };
+    RUN_SERVER: String = Input {
+        key: "run_server",
+        ty: Type::String,
+        arg: Some(Arg { value_name: "NAME", ..Arg::long("run-server") }),
+        summary: "Run the named server of the language table (its installed wrapper) in place of this program, with the working folder's own cargo build folder in the build home: what the plugin's .lsp.json starts for Claude Code's LSP tool",
+        ..Input::EMPTY
+    };
+    PRINT_LSP_JSON: bool = Input {
+        key: "print_lsp_json",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("print-lsp-json")),
+        summary: "Print the plugin's .lsp.json rendered from the language table (settings/languages.json) and stop",
         ..Input::EMPTY
     };
 }
@@ -49,8 +70,7 @@ fn main() {
     }
 }
 
-/// One session: what was asked, then its messages answered one by one until its input ends, the bridges recorded and
-/// ended with it.
+/// One run: a server started for the LSP tool, the rendering of the table, or a session answered until its input ends.
 fn run() -> Result<()> {
     assert!(
         Contract::problems().is_empty(),
@@ -58,93 +78,83 @@ fn run() -> Result<()> {
         Contract::problems()
     );
     let asked = Contract::parse_and_lint(OnProblems::FailOnError);
-    let mut front = front_from(&asked)?;
-    let messages = read_input();
-    let served = serve(&mut front, &messages);
-    front.finish();
-    served
-}
-
-fn front_from(asked: &Resolution) -> Result<Front> {
-    let bridge = Contract::BRIDGE
-        .get_from_or_default(asked)
-        .filter(|b| !b.is_empty())
-        .map(PathBuf::from)
-        .ok_or_else(|| {
-            anyhow!("RUST_IDE_BRIDGE is not set: run the installed command (nix run .#install)")
-        })?;
-    let minutes = Contract::IDLE_MINUTES
-        .get_from_or_default(asked)
-        .filter(|m| *m >= 1)
-        .ok_or_else(|| {
-            anyhow!("RUST_IDE_FRONT_IDLE_MINUTES is a whole number of minutes, at least 1")
-        })?;
-    let most = Contract::MAX_BRIDGES
-        .get_from_or_default(asked)
-        .filter(|m| *m >= 1)
-        .ok_or_else(|| anyhow!("RUST_IDE_FRONT_MAX_BRIDGES is a whole number, at least 1"))?;
-    let log = Contract::MEMORY_LOG
-        .get_from_or_default(asked)
-        .filter(|l| !l.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(default_log);
-    Ok(Front::new(
-        bridge,
-        Duration::from_secs(minutes.unsigned_abs().saturating_mul(60)),
-        most.unsigned_abs() as usize,
-        log,
+    if let Some(name) = Contract::RUN_SERVER.get_from_or_default(&asked) {
+        if name.is_empty() {
+            return Err(anyhow!(
+                "--run-server takes the name of a server of the language table"
+            ));
+        }
+        return run_server(&asked, &name);
+    }
+    if Contract::PRINT_LSP_JSON.get_from_or_default(&asked) == Some(true) {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&Table::declared().lsp_json())?
+        );
+        return Ok(());
+    }
+    let socket = default_socket(
+        Contract::SOCKET.get_from_or_default(&asked).as_deref(),
+        Contract::RUNTIME_DIR.get_from_or_default(&asked).as_deref(),
+    )?;
+    serve(&mut Front::new(
+        config_file(&asked)?,
+        socket,
         std::env::current_dir()?,
     ))
 }
 
-/// The session's lines, read on a thread so that the loop can keep house while it waits. A line that is not UTF-8 is
-/// passed on as lossy text (and answered as a parse error), never taken for the session's end.
-fn read_input() -> Receiver<String> {
-    let (tell, messages) = channel();
-    std::thread::spawn(move || {
-        for line in std::io::stdin().lock().split(b'\n').map_while(Result::ok) {
-            if tell
-                .send(String::from_utf8_lossy(&line).into_owned())
-                .is_err()
-            {
-                break;
-            }
-        }
-    });
-    messages
-}
-
-/// Answers each message; between them, and every 5 s, the front keeps house. Ends when the input does.
-fn serve(front: &mut Front, messages: &Receiver<String>) -> Result<()> {
+/// Answers each message of the session, one line each, until its input ends.
+fn serve(front: &mut Front) -> Result<()> {
     let mut out = std::io::stdout();
-    loop {
-        match messages.recv_timeout(Duration::from_secs(5)) {
-            Ok(line) if line.trim().is_empty() => {}
-            Ok(line) => {
-                let answer = match serde_json::from_str::<Value>(&line) {
-                    Ok(message) => front.handle(&message),
-                    Err(_) => Some(
-                        json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "a message is one line of JSON"}}),
-                    ),
-                };
-                if let Some(answer) = answer {
-                    writeln!(out, "{answer}")?;
-                    out.flush()?;
-                }
-                front.tick();
-            }
-            Err(RecvTimeoutError::Timeout) => front.tick(),
-            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+    for line in std::io::stdin().lock().split(b'\n') {
+        let line = String::from_utf8_lossy(&line?).into_owned();
+        if line.trim().is_empty() {
+            continue;
+        }
+        let answer = match serde_json::from_str::<Value>(&line) {
+            Ok(message) => front.handle(&message),
+            Err(_) => Some(
+                json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "a message is one line of JSON"}}),
+            ),
+        };
+        if let Some(answer) = answer {
+            writeln!(out, "{answer}")?;
+            out.flush()?;
         }
     }
+    Ok(())
 }
 
-fn default_log() -> PathBuf {
-    let state = std::env::var_os("XDG_STATE_HOME")
-        .filter(|s| !s.is_empty())
+/// Replaces this program with the named server's installed wrapper, its cargo build folder the working folder's own
+/// (keyed by its whole path, in the build home) so that two servers never share one.
+fn run_server(asked: &Resolution, name: &str) -> Result<()> {
+    use std::os::unix::process::CommandExt;
+    let config = config_file(asked)?;
+    let wrapper = config
+        .servers
+        .get(name)
+        .ok_or_else(|| anyhow!("the table has no server '{name}' installed"))?;
+    let build = [&Contract::AGENT_BUILD, &Contract::TMPDIR]
+        .iter()
+        .find_map(|input| input.get_from_or_default(asked).filter(|p| !p.is_empty()))
+        .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from);
+    let target = target_dir(&build, "lsp", &std::env::current_dir()?);
+    Err(anyhow!(std::process::Command::new(wrapper)
+        .env("CARGO_TARGET_DIR", target)
+        .exec()))
+}
+
+/// What the flake resolved for the front, from the file RUST_IDE_FRONT_CONFIG names.
+fn config_file(asked: &Resolution) -> Result<Installed> {
+    let path = Contract::CONFIG
+        .get_from_or_default(asked)
+        .filter(|c| !c.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state")
-        });
-    state.join("rust-ide-one/bridge-memory.jsonl")
+        .ok_or_else(|| {
+            anyhow!(
+                "RUST_IDE_FRONT_CONFIG is not set: run the installed command (nix run .#install)"
+            )
+        })?;
+    Ok(serde_json::from_str(&std::fs::read_to_string(&path)?)?)
 }
