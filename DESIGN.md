@@ -85,6 +85,18 @@ DECLARED SHAPES (one-research F2): the bridge's tools are what MCP tools/list an
 
 </details>
 
+**rust-ide-zed is a Rust program: font and size options, the size from the display's EDID and KDE's scale by the CSS reference pixel's angle, one declared constant** (`2026-12-03-launcher-is-rust-size-from-the-display`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The launcher is a Rust program (src/: display, scale, launch; rust-ide-zed), not shell, because it now has logic: options (--font, --size, --explain, a folder), the display read from the kernel and KDE, a rule, settings composed fresh at each start and the host GPU's libraries linked. Its invocation surface is declared once with argenv (practice 43); the flake builds it (rustPlatform, a fileset source) and wraps it with RUST_IDE_ZED_CONFIG, one JSON the flake writes (Zed's path, the composition's settings, the host GPU, the scale rule from settings/scale.json, the font names). The text size follows from the display by the CSS reference pixel's visual angle: the panel's millimetres (EDID) and pixels give the pixel pitch, the desktop's scale (kscreen-doctor) divides in, the display's class by diagonal gives a default viewing distance, and the one declared constant is how many reference pixels tall comfortable buffer text is (settings/scale.json; 18 to start, fitted by the author's try-out of 16, 17 and 18 px, recorded with his witness). The interface is one pixel more than the buffer. --size N overrides, --explain shows the derivation and the constant that would make N the default. Settings.json is a file written at each start (no symlink to the store), so Zed may rewrite it and the next start restores the composition's. The fonts of the try-out (Lilex, Iosevka, JetBrains Mono) are installed for the user by the install app, a link under ~/.local/share/fonts.
+
+*Why.* The author (2026-12-03): 'isnt there a default comfortable size dynamically derived from the panel physical size, pixel density and default comfortable position of sitting in front of a panel?' and 'i need to see what works best for me'. Practice 21: logic is Rust; practice 43: the surface is declared with argenv. Measured: research rust-ide-scale-measured.
+
+*Rejected.* A shell wrapper with option parsing and the rule: logic in shell. The author's chosen px as the default: right on one monitor only (his earlier rejection of a hand-picked number). GPUI_X11_SCALE_FACTOR or Xft.dpi: not the Wayland path. Reading the scale from KWin's own heuristic: it is integer steps from dpi, not a viewing-distance rule. A symlink to the store settings: Zed cannot write its own changes there.
+
+</details>
+
 **The plugin is enabled per Rust repository by its own .claude/settings.json, not for every session; the plugin lives in plugin/** (`2026-12-03-plugin-enabled-per-rust-repository`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -578,11 +590,6 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 
 Plainly: the parts that were measured (rust-analyzer's rename against text search, one bridge's cost) rest on one rename in one crate on one day. The rest was read from sources, not run: whether one settings file reaches every client, how the bridge behaves with its patches, Claude Code's LSP tool against this composition, several bridges at once, and whether the author can watch an agent's edit land live. Each is a question with the cheapest way to settle it, and most are settled by the build's first proofs.
 
-### For the author to decide
-
-- **May a weekly timer on the lab open a pin-move branch by itself?** Yes or no; without it the builder moves the pin by hand when a proof or a release asks. (`pin-move-timer`)
-- **Does the author want folders trusted without asking (session.trust_all_worktrees)?** Zed waits for trust before starting rust-analyzer in a folder; one yes or no from him (`zed-trust`)
-
 ### For the build to measure first
 
 - **Does rust-analyzer ignore the gopls codelens options mcp-language-server sends it?** Same one-time look at initialize through the bridge; proof one-settings shows whether settings still hold. (`gopls-keys`)
@@ -612,6 +619,9 @@ flowchart TD
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
+  rust_ide_agent_trust["rust-ide-agent-trust"]
+  rust_ide_pin_timer["rust-ide-pin-timer"]
+  rust_ide_scale_rule["rust-ide-scale-rule"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_agent_bridge --> rust_ide_composition_limits
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
@@ -638,7 +648,13 @@ flowchart TD
 10. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
-11. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+11. **rust-ide-agent-trust** - An agent trusts only the folder it works in: opening Zed or the bridge on a worktree records Zed's per-folder trust for that one folder, so no popup blocks it; the author's own opening keeps Zed's popup
+   *Proof:* an agent-opened folder is trusted without a popup; a folder the author opens still asks; no folder is trusted that the agent did not work in
+12. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+   *Proof:* a timer unit kept by the composition runs the update on a branch and opens the pull request; it lands only on green proofs, else the branch is closed within a week with the failing proof recorded
+13. **rust-ide-scale-rule** - A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
+   *Proof:* tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out
+14. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
 
@@ -687,5 +703,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured` (`tad q row --id ID`).*
 

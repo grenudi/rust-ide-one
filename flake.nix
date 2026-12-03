@@ -94,30 +94,48 @@
         hostGpu = builtins.fromJSON (builtins.readFile ./settings/host-gpu.json);
         gpuSupport = pkgs.lib.makeLibraryPath [ pkgs.libglvnd pkgs.libxcb pkgs.libx11 pkgs.libxext pkgs.libxau pkgs.libxdmcp ];
 
-        # The one command the author runs: Zed with the composition's settings, in a data folder of its own
-        # (--user-data-dir: database, extensions, logs and config there). Its settings.json is this build's
-        # zed-settings, linked at every start: settings are changed in settings/, not in Zed's window.
-        # Zed draws with the host GPU (research rust-ide-zed-gpu-measured): the host driver's manifest first, mesa's
-        # software Vulkan after it as the fallback when the host has no such files (find links nothing then). LD_LIBRARY_PATH
-        # reaches everything Zed starts - its terminals and tasks too - so nix's libX11 and libglvnd shadow the host's for
-        # host programs run from there: a cost accepted for the GPU, not yet checked against any program.
-        rust-ide-zed = pkgs.writeShellApplication {
-          name = "rust-ide-zed";
-          text = ''
-            dir="''${XDG_DATA_HOME:-$HOME/.local/share}/rust-ide-one/zed"
-            mkdir -p "$dir/config" "$dir/gpu"
-            ln -sf ${zed-settings} "$dir/config/settings.json"
-            find ${hostGpu.libs} -maxdepth 1 \( -name "libnvidia-*.so*" -o -name "libGLX_nvidia.so*" -o -name "libEGL_nvidia.so*" \) -exec ln -sf {} "$dir/gpu/" \;
-            export VK_DRIVER_FILES="${hostGpu.icd}:${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.uname.processor}.json"
-            export LD_LIBRARY_PATH="$dir/gpu:${gpuSupport}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-            exec ${zed}/bin/zeditor --user-data-dir "$dir" "$@"
+        # The fonts of the try-out (FEATURES.md): installed for the user by the install app (a link under
+        # ~/.local/share/fonts), found by fontconfig. Lilex is also bundled in Zed.
+        fonts = pkgs.symlinkJoin {
+          name = "rust-ide-fonts";
+          paths = [ pkgs.iosevka pkgs.jetbrains-mono pkgs.lilex ];
+        };
+
+        # What the launcher is told: one JSON file, the launcher's whole declaration from the flake.
+        rust-ide-zed-config = pkgs.writeText "rust-ide-zed.json" (builtins.toJSON {
+          zed = "${zed}/bin/zeditor";
+          settings = "${zed-settings}";
+          host_icd = hostGpu.icd;
+          host_libs = hostGpu.libs;
+          software_icd = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.uname.processor}.json";
+          support_libs = gpuSupport;
+          scale = builtins.fromJSON (builtins.readFile ./settings/scale.json);
+          fonts = { lilex = "Lilex"; iosevka = "Iosevka"; jetbrains-mono = "JetBrains Mono"; };
+        });
+
+        # The one command the author runs: a Rust program (src/) - Zed with the composition's settings in a data
+        # folder of its own, the font asked for, the size the display's own data gives, on the host GPU.
+        # LD_LIBRARY_PATH reaches everything Zed starts - its terminals and tasks too - so nix's libX11 and libglvnd
+        # shadow the host's for host programs run from there: a cost accepted for the GPU, not yet checked.
+        rust-ide-zed = pkgs.rustPlatform.buildRustPackage {
+          pname = "rust-ide-zed";
+          version = "0.0.0";
+          src = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./settings/scale.json ./tests/fixtures ];
+          };
+          cargoLock.lockFile = ./Cargo.lock;
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          # The unit tests read settings/scale.json and a captured EDID, both in the source above.
+          postInstall = ''
+            wrapProgram $out/bin/rust-ide-zed --set-default RUST_IDE_ZED_CONFIG ${rust-ide-zed-config}
           '';
         };
 
         # What the install app puts in the gc root: the binaries every client starts.
         composition = pkgs.symlinkJoin {
           name = "rust-ide-one";
-          paths = [ rust-analyzer bridge rust-ide-zed ];
+          paths = [ rust-analyzer bridge rust-ide-zed fonts ];
           postBuild = "ln -s ${zed-settings} $out/zed-settings.json";
         };
 
@@ -139,6 +157,9 @@
               mkdir -p "$bin"
               [ ! -e "$bin/rust-ide-zed" ] || [ -L "$bin/rust-ide-zed" ] || { echo "$bin/rust-ide-zed is a file of yours: not replaced"; exit 1; }
               ln -sfn "$place/bin/rust-ide-zed" "$bin/rust-ide-zed"
+              data="''${XDG_DATA_HOME:-$HOME/.local/share}"
+              mkdir -p "$data/fonts"
+              ln -sfn "$place/share/fonts" "$data/fonts/rust-ide-one"
               echo "installed: $(readlink "$place")"
             '';
           }}/bin/rust-ide-install";

@@ -597,28 +597,25 @@ Zed can host a coding agent in its own panel, and the author can follow that age
 3. **`rust-ide-nix-make-toml-support`** - Full support for the three file kinds the author named: Nix (nil with nixfmt, statix and deadnix), Makefile (the Make extension, checkmake and mbake for lint and format), TOML (Tombi), each pinned by flake.lock and set in settings/zed.json
    *Proof:* per language a test in Rust that starts the pinned server on a broken fixture and fails unless it answers a diagnostic or a format edit
 4. **`rust-ide-run-debug-profile`** - Running and finding out: a test explorer (nextest through Zed tasks and rust-analyzer's runnables), the debugger (Zed's DAP with lldb or CodeLLDB), and a profiler (samply, cargo-flamegraph), each measured and pinned
-5. **`rust-ide-scale-rule`** - A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
-   *Proof:* a test in Rust that, for the lab monitor (1920x1080, 527x296 mm) and a 4K 27-inch, returns the declared sizes from the rule; the author says whether the lab monitor's size is right
-   *Witness:* the author must see it
-6. **`rust-ide-schema-idealkb`** - ideal-knowledge-base publishes the JSON Schema of idealkb.toml, and every base's file pins it in #:schema
+5. **`rust-ide-schema-idealkb`** - ideal-knowledge-base publishes the JSON Schema of idealkb.toml, and every base's file pins it in #:schema
    *Waits for:* the owner of grenudi/ideal-knowledge-base (a message from the Top; read-only here)
-7. **`rust-ide-schema-pins-missing`** - The osfact-family files that have a published schema but no #:schema line get one: device.toml (surya-lab has none; others pin a versioned URL), distribution files, oco.toml; Cargo.toml needs none (SchemaStore)
+6. **`rust-ide-schema-pins-missing`** - The osfact-family files that have a published schema but no #:schema line get one: device.toml (surya-lab has none; others pin a versioned URL), distribution files, oco.toml; Cargo.toml needs none (SchemaStore)
    *Waits for:* the owners of linux-phone-oco/lab-tools and each device repository (a message from the Top)
-8. **`rust-ide-schema-tad`** - tad-engine publishes the JSON Schema of tables.toml and tad.toml, generated from its types the way osfact does, and each file pins it in #:schema
+7. **`rust-ide-schema-tad`** - tad-engine publishes the JSON Schema of tables.toml and tad.toml, generated from its types the way osfact does, and each file pins it in #:schema
    *Waits for:* the owner of creation-guidelines/tad-engine (a message from the Top; read-only here)
-9. **`rust-ide-show-in-the-ide`** - A skill in the plugin: when the author asks to see work, an agent opens the file at its line in his existing Zed window (rust-ide-zed --existing PATH:LINE), never a new window by default
+8. **`rust-ide-show-in-the-ide`** - A skill in the plugin: when the author asks to see work, an agent opens the file at its line in his existing Zed window (rust-ide-zed --existing PATH:LINE), never a new window by default
    *Proof:* the author asks an agent to show him a function and it appears in his open window without a second window
    *Witness:* the author must see it
-10. **`rust-ide-toml-schemas-in-zed`** - TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
+9. **`rust-ide-toml-schemas-in-zed`** - TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
    *Proof:* a test in Rust that runs the pinned tombi lint on a part file with a misspelled key and fails unless it reports that key; then the author sees the mark in Zed
-11. **`rust-ide-bridge-lazy-per-call`** - The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
+10. **`rust-ide-bridge-lazy-per-call`** - The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
    *Proof:* a test in Rust: a front started in a folder with no Cargo.toml holds under 50 MB and starts no rust-analyzer; the first call naming a Rust path starts one; it ends after the idle time
    *Waits on:* rust-ide-bridge-gaps
-12. **`rust-ide-enable-for-every-session`** - The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
+11. **`rust-ide-enable-for-every-session`** - The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
    *Proof:* a session started in /home/mll lists the rust tools and renames a symbol in a worktree under ~/.local/share/agent-worktrees
    *Waits on:* rust-ide-bridge-lazy-per-call
    *Waits for:* the author's word: it is his ~/.claude/settings.json
-13. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
+12. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
    *Proof:* the same per-language test as rust-ide-nix-make-toml-support
    *Waits on:* rust-ide-nix-make-toml-support
 

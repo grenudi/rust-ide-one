@@ -1,0 +1,11 @@
+{
+  "reference_mm": 710,
+  "reference_pixel_mm": 0.2645833,
+  "comfortable_css_px": 18,
+  "classes": [
+    { "name": "phone", "up_to_inches": 8, "distance_mm": 300 },
+    { "name": "laptop", "up_to_inches": 17, "distance_mm": 500 },
+    { "name": "desktop monitor", "up_to_inches": 40, "distance_mm": 650 },
+    { "name": "television", "up_to_inches": 1000, "distance_mm": 2500 }
+  ]
+}

@@ -1,10 +1,19 @@
-# Only the composition's proofs live here (tests/): this repository ships no Rust program.
+# rust-ide-zed (the author's launcher: Zed with the composition's settings, font and a size from the display) and the
+# composition's proofs (tests/).
 [package]
-name = "rust-ide-one-proofs"
+name = "rust-ide-one"
 version = "0.0.0"
 edition = "2021"
 publish = false
 license = "0BSD"
 
-[dev-dependencies]
+[[bin]]
+name = "rust-ide-zed"
+path = "src/main.rs"
+
+[dependencies]
+argenv-resolve = "0.4"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+anyhow = "1"
+

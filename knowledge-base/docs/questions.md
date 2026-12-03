@@ -68,7 +68,10 @@ Settle
 : Yes or no; without it the builder moves the pin by hand when a proof or a release asks.
 
 State
-: open
+: answered
+
+Answer
+: Yes (his turn, 2026-12-03: '1 yes 2 yes'): a weekly user systemd timer on the lab may open a pin-move branch by itself; it lands only when the proofs pass. Item rust-ide-pin-timer.
 
 Opened
 : 2026-12-03
@@ -269,7 +272,10 @@ Settle
 : Zed waits for trust before starting rust-analyzer in a folder; one yes or no from him
 
 State
-: open
+: answered
+
+Answer
+: Changed by him after hearing what trust_all_worktrees allows (2026-12-03): no trust-all; his own opening keeps Zed's popup, and an agent trusts only the one folder it works in, itself, so no popup blocks it. Item rust-ide-agent-trust.
 
 Opened
 : 2026-12-03
