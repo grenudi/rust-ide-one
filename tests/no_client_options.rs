@@ -71,7 +71,7 @@ fn the_plugin_declares_launchers_and_no_options() {
     }
     assert_eq!(
         bridge["command"],
-        "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-bridge"
+        "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-front"
     );
     let manifest = json(&common::plugin().join(".claude-plugin/plugin.json"));
     assert!(

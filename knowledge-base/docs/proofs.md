@@ -297,3 +297,103 @@ State
 
 Day
 : 2026-12-03
+
+
+<a id="front-starts-nothing"></a>
+### front-starts-nothing
+
+Proves
+: A session in a folder with no Rust project starts no bridge and no rust-analyzer; the front answers at once
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="front-serves-a-project"></a>
+### front-serves-a-project
+
+Proves
+: A tool call that works in a project elsewhere starts a bridge for it and renames; a call by name goes to the project last worked in
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="front-tools-are-the-bridges"></a>
+### front-tools-are-the-bridges
+
+Proves
+: The front's tool list is the bridge's own answer
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="front-ends-with-the-session"></a>
+### front-ends-with-the-session
+
+Proves
+: The session's end ends every bridge and records what each held; an idle bridge is stopped
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03

@@ -54,8 +54,7 @@ fn rename_after_edit(command: Command, ws: &Path) -> (String, String) {
 #[test]
 fn a_rename_after_an_edit_on_disk_uses_the_new_text() {
     let ws = common::lint_workspace("fresh");
-    let mut launcher = Command::new(common::plugin().join("bin/rust-ide-bridge"));
-    launcher.env("CLAUDE_PROJECT_DIR", &ws);
+    let launcher = common::bridge(&ws);
     let (said, text) = rename_after_edit(launcher, &ws);
     let expected = AFTER.replace("alpha", "beta");
     assert_eq!(

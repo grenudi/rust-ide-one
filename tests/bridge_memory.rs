@@ -9,7 +9,6 @@
 mod common;
 use serde_json::json;
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 /// The number after `key:` in a /proc status-like file, in kB; a missing key is a failure, not a zero.
@@ -41,9 +40,7 @@ fn memory_of(pid: u32) -> Option<(String, u64, u64)> {
 }
 
 fn measure(workspace: &std::path::Path, file: &std::path::Path, line: u32, column: u32) {
-    let mut launcher = Command::new(common::plugin().join("bin/rust-ide-bridge"));
-    launcher.env("CLAUDE_PROJECT_DIR", workspace);
-    let (mut bridge, _) = common::Mcp::start(launcher, workspace);
+    let (mut bridge, _) = common::Mcp::start(common::bridge(workspace), workspace);
     let began = Instant::now();
     // Ask until rust-analyzer has loaded the workspace and knows the symbol: hover answers with text then.
     loop {

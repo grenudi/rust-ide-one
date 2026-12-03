@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "rust": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-bridge"
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-front"
     }
   }
 }

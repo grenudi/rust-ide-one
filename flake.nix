@@ -114,8 +114,10 @@
           fonts = { lilex = "Lilex"; iosevka = "Iosevka"; iosevka-aile = "Iosevka Aile"; jetbrains-mono = "JetBrains Mono"; };
         });
 
-        # The one command the author runs: a Rust program (src/) - Zed with the composition's settings in a data
-        # folder of its own, the font asked for, the size the display's own data gives, on the host GPU.
+        # Two Rust programs (src/), one package. rust-ide-zed is the one command the author runs: Zed with the composition's settings in a data
+        # folder of its own, the font asked for, the size the display's own data gives, on the host GPU. rust-ide-front is the
+        # MCP server the plugin starts (src/front.rs): it answers at once and starts the bridge for a Rust project only when a
+        # session works in one.
         # LD_LIBRARY_PATH reaches everything Zed starts - its terminals and tasks too - so nix's libX11 and libglvnd
         # shadow the host's for host programs run from there: a cost accepted for the GPU, not yet checked.
         rust-ide-zed = pkgs.rustPlatform.buildRustPackage {
@@ -130,6 +132,7 @@
           # The unit tests read settings/scale.json and a captured EDID, both in the source above.
           postInstall = ''
             wrapProgram $out/bin/rust-ide-zed --set-default RUST_IDE_ZED_CONFIG ${rust-ide-zed-config}
+            wrapProgram $out/bin/rust-ide-front --set-default RUST_IDE_BRIDGE ${bridge}/bin/rust-ide-bridge
           '';
         };
 

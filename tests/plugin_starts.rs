@@ -1,4 +1,4 @@
-//! Proof `plugin-starts`: the plugin's launcher, as .mcp.json declares it, starts the installed bridge and it
+//! Proof `plugin-starts`: the plugin's launcher, as .mcp.json declares it, starts the installed front and it
 //! answers initialize well inside Claude Code's start timeout (30 s by default), building nothing: a `nix` on
 //! the launcher's PATH that would record a call is never called. The server starts in the project's
 //! directory with no CLAUDE_PROJECT_DIR, the case the launcher's fallback serves.

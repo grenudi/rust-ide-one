@@ -5,8 +5,7 @@ description: Rename, find references and read diagnostics in Rust through rust-a
 
 # Rust through the IDE
 
-This plugin gives your session a bridge to rust-analyzer for the worktree you are in (MCP server `rust`) and
-rust-analyzer for Claude Code's LSP tool. Both start the same installed rust-analyzer, which reads one settings
+This plugin gives your session a bridge to rust-analyzer (MCP server `rust`) and rust-analyzer for Claude Code's LSP tool. The server answers at once and starts a bridge only for the Rust project a call's file path lies in (rename_symbol, hover, diagnostics and edit_file take one), the worktree you work in included, and stops it after 20 idle minutes; a call that gives only a symbol name (references, definition) goes to the project last worked in. A session that never touches Rust starts no rust-analyzer. Both start the same installed rust-analyzer, which reads one settings
 file; the tools the bridge offers are what its `tools/list` answers.
 
 - **Rename a Rust symbol with the bridge's `rename_symbol`**, not sed. It renames exactly the uses of that

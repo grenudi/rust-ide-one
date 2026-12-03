@@ -211,6 +211,18 @@ The composition's design is the rows of this base: its parts (parts), how each a
 
 </details>
 
+**The plugin's MCP server is a lazy front in Rust: it starts a bridge only for a Rust project a call works in, stops it when idle, records each bridge's memory** (`2026-12-03-the-lazy-front`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The plugin's MCP server is the lazy front (rust-ide-front, a Rust program in this repository), not the bridge: it answers at once and starts a bridge - mcp-language-server with its rust-analyzer, about 1.6-2 GB on a big workspace - only for the Rust project a tool call works in, so the plugin can be enabled in every session for the cost of a few MB outside Rust. Which project: the outermost Cargo workspace above the call's file path, else the nearest Cargo.toml, worktrees included; a call with only a symbol name goes to the project last worked in, else to the session's own folder if it is a Cargo project, else it is refused in words. One bridge per project (a project is as Cargo finds it: the nearest workspace root above the file, canonical paths), at most 4 at once per session (RUST_IDE_FRONT_MAX_BRIDGES; at the limit the one unused longest is stopped), each stopped after 20 idle minutes, all ended with the session (and with a killed front, through the bridge's own exit on input close); a bridge that answers an error stays loaded; each one's memory is recorded to ~/.local/state/rust-ide-one/bridge-memory.jsonl (at 20 s after start, at an idle stop, at the end) so the limit bridge-memory has data. The tool list is the bridge's own, kept in tests/fixtures/bridge-tools.json and held equal to the bridge's answer by a proof. The bridge stays the engine; the front is its owner's session-side half until ACP's LSP proxy replaces both.
+
+*Why.* FEATURES.md (#19): the bridge is started per session with one fixed workspace and 1.6 GB, so it cannot be enabled everywhere; the author's go to enable it in his user settings after the front (2026-12-03, 'Yes, after the front'). Measured: research rust-ide-lazy-front-built. The programmer review found and I fixed: an error answer dropped a loaded bridge, a dead bridge failed the next call, Cargo's workspace rule, non-canonical paths, no cap, a double kill, JSON-RPC details.
+
+*Rejected.* Starting the bridge at the session's start for the session's folder (what the plugin did): 1.6 GB in every session, none of it useful outside Rust, and the wrong project when an agent enters another repository's worktree. Making the front a shell script: it has routing and process management. Patching mcp-language-server to start rust-analyzer lazily: a second carried patch on an unmaintained upstream, and the bridge would still be one per session. Copying the tool list into prose: it is the bridge's answer, held by a proof.
+
+</details>
+
 **Zed is customized on the lowest rung that can do it: declared files, then our own extension, then a rhizcut topic naming why those were not enough** (`2026-12-03-zed-customization-ladder`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -612,7 +624,7 @@ Anything the composition makes that is finite or temporary - a process, memory, 
 |---|---|---|---|---|---|
 | Nix store space held by the gc root; each pin move adds a closure | The built composition on a machine | The install app on that machine (one gc root per user) | Replaced at each pin move; the old closure freed at the lab keeper's next garbage collection | nix path-info -S of the gc root's closure | not known yet |
 | A bridge process and its rust-analyzer, one per working session | The agent bridge | The agent session that started it | When the session's input to it closes - the carried patch (PR #140) makes it exit then | Bridges whose parent session is gone, counted from the process table | A bridge stayed after its input closed (2026-12-02, rust-ide-rename-measured) |
-| Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds | The agent bridge | The composition owns the per-bridge figure; the number running at once is owned by whoever starts sessions (orchestration); no budget is set - the author: 'we'll see in practice' (2026-12-03) | With each bridge | Proof bridge-memory (tests/bridge_memory.rs): peak resident (VmHWM) and proportional size of the bridge's family from /proc; run it with BRIDGE_MEMORY_WORKSPACE on a real workspace | lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB (2026-12-03, rust-ide-bridge-memory-measured) |
+| Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds | The agent bridge | The composition owns the per-bridge figure; the front caps one session at 4 bridges (RUST_IDE_FRONT_MAX_BRIDGES); how many sessions run at once is orchestration's, no budget set - the author: 'we'll see in practice' (2026-12-03) | With each bridge (idle 20 minutes, or its session) | The front records each bridge's memory itself: a line at 20 s after start, at an idle stop and at the session's end in ~/.local/state/rust-ide-one/bridge-memory.jsonl; proof bridge-memory measures on demand | lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB (2026-12-03, rust-ide-bridge-memory-measured) |
 | Time: Claude Code waits 30 s by default (MCP_TIMEOUT) for an MCP server to start | The Claude Code plugin | Claude Code owns the limit; the composition keeps under it by never building at start | - | Proof plugin-starts: time from launch to the bridge's answer to initialize, from the installed build | 6.6 s for the whole rename test, warm (2026-12-02, rust-ide-composition-looked-around) |
 | Disk: one cargo build folder per worktree | A worktree's build folder | The worktree's session; the place is the build home ideal-agent declares | With its worktree - by whoever removes the worktree (question target-dir-ends) | Size of the build home per worktree, and folders whose worktree is gone | not known yet |
 | Disk: one Zed remote server per client version, in the lab user's ~/.zed_server | Zed's remote server on the lab | Nobody yet: Zed adds them and removes none | Not known yet - a limit nobody owns | Size and count of ~/.zed_server's servers | not known yet |
@@ -632,6 +644,10 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `bridge-memory` | A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day | the live process | grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace) | passing (2026-12-03) | `rust-ide-composition-limits` |
+| `front-ends-with-the-session` | The session's end ends every bridge and records what each held; an idle bridge is stopped | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `front-serves-a-project` | A tool call that works in a project elsewhere starts a bridge for it and renames; a call by name goes to the project last worked in | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `front-starts-nothing` | A session in a folder with no Rust project starts no bridge and no rust-analyzer; the front answers at once | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `front-tools-are-the-bridges` | The front's tool list is the bridge's own answer | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `agent-trust` | An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent | in place on the machine | grenudi/rust-ide-one tests/agent_trust.rs, Rust | passing (2026-12-03) | `rust-ide-agent-trust` |
@@ -661,35 +677,33 @@ One item at a time, each landed and read back before the next; each is done when
 ```mermaid
 flowchart TD
   rust_ide_on_the_lab["rust-ide-on-the-lab"]
-  rust_ide_composition_limits["rust-ide-composition-limits"]
   rust_ide_effective_config["rust-ide-effective-config"]
   rust_ide_acp_lsp_upstream["rust-ide-acp-lsp-upstream"]
   rust_ide_agent_bridge["rust-ide-agent-bridge"]
   rust_ide_bridge_gaps["rust-ide-bridge-gaps"]
   rust_ide_bridge_trial["rust-ide-bridge-trial"]
+  rust_ide_composition_limits["rust-ide-composition-limits"]
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
   rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
-  rust_ide_agent_bridge --> rust_ide_composition_limits
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
 
 1. **rust-ide-on-the-lab** - The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
    *Proof:* author-sees-edit
-2. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
-   *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
-   *Waits on:* rust-ide-agent-bridge
-3. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
+2. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
    *Proof:* an upstream item recorded with the request; sent only on the author's word
-4. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
-5. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+3. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
+4. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
    *Proof:* ide-rename (ideal-agent tests/ide_rename.rs with RUST_IDE), rename-after-edit, bridge-ends
-6. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
-7. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
+5. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
+6. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
    *Proof:* the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
+7. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+   *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
 8. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
 9. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
    *Proof:* a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
@@ -748,5 +762,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-font-scope-measured`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-font-scope-measured`, `rust-ide-lazy-front-built`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
 

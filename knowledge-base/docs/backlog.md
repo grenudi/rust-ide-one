@@ -84,31 +84,6 @@ Opened
 : 2026-12-02
 
 
-<a id="rust-ide-composition-limits"></a>
-### Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
-
-Status
-: open
-
-Blocked by
-: rust-ide-agent-bridge
-
-About
-: composition
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
-
-Rank
-: 5
-
-
 <a id="rust-ide-effective-config"></a>
 ### rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
 
@@ -413,31 +388,6 @@ Proof
 : the same per-language test as rust-ide-nix-make-toml-support
 
 
-<a id="rust-ide-bridge-lazy-per-call"></a>
-### The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
-
-Status
-: open
-
-Note
-: Our launchers start in /home/mll, not a repository, so a plugin read from project settings never loads there, and a user-level plugin would start a 1.6 GB bridge in every session. mcp-language-server takes one --workspace; the front must route per call. Decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front.
-
-Blocked by
-: rust-ide-bridge-gaps
-
-About
-: ide-agents-use
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: a test in Rust: a front started in a folder with no Cargo.toml holds under 50 MB and starts no rust-analyzer; the first call naming a Rust path starts one; it ends after the idle time
-
-
 <a id="rust-ide-enable-for-every-session"></a>
 ### The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
 
@@ -665,3 +615,47 @@ Needs
 
 Proof
 : tests in src/ (the anchor, the captured EDID, the lab monitor gives 18) and his witness
+
+
+<a id="rust-ide-bridge-lazy-per-call"></a>
+### The lazy bridge front: the plugin's MCP server answers at once and starts a bridge only when an agent works in a Rust project
+
+Status
+: done
+
+Note
+: Done 2026-12-03 (decision 2026-12-03-the-lazy-front, research rust-ide-lazy-front-built). Next: the plugin in the author's user settings (item rust-ide-enable-for-every-session).
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: tests/front.rs: starts nothing outside Rust, serves a project elsewhere, its tools are the bridge's, ends with the session, stops idle
+
+
+<a id="rust-ide-composition-limits"></a>
+### Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+
+Status
+: in-progress
+
+Note
+: 2026-12-03: the front records each bridge's memory to ~/.local/state/rust-ide-one/bridge-memory.jsonl as it runs (limit bridge-memory); proof bridge-memory for on-demand figures. Left: build folders, the gc root's closure, bridges whose session is gone (the front ends them), Zed's old servers (none yet - local Zed).
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)

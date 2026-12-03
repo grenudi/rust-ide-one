@@ -870,3 +870,34 @@ Scope
 
 Tracked by
 : rust-ide-zed-rhizcut
+
+
+<a id="2026-12-03-the-lazy-front"></a>
+### 2026-12-03-the-lazy-front
+
+Date
+: 2026-12-03
+
+Brief
+: The plugin's MCP server is a lazy front in Rust: it starts a bridge only for a Rust project a call works in, stops it when idle, records each bridge's memory
+
+Decision
+: The plugin's MCP server is the lazy front (rust-ide-front, a Rust program in this repository), not the bridge: it answers at once and starts a bridge - mcp-language-server with its rust-analyzer, about 1.6-2 GB on a big workspace - only for the Rust project a tool call works in, so the plugin can be enabled in every session for the cost of a few MB outside Rust. Which project: the outermost Cargo workspace above the call's file path, else the nearest Cargo.toml, worktrees included; a call with only a symbol name goes to the project last worked in, else to the session's own folder if it is a Cargo project, else it is refused in words. One bridge per project (a project is as Cargo finds it: the nearest workspace root above the file, canonical paths), at most 4 at once per session (RUST_IDE_FRONT_MAX_BRIDGES; at the limit the one unused longest is stopped), each stopped after 20 idle minutes, all ended with the session (and with a killed front, through the bridge's own exit on input close); a bridge that answers an error stays loaded; each one's memory is recorded to ~/.local/state/rust-ide-one/bridge-memory.jsonl (at 20 s after start, at an idle stop, at the end) so the limit bridge-memory has data. The tool list is the bridge's own, kept in tests/fixtures/bridge-tools.json and held equal to the bridge's answer by a proof. The bridge stays the engine; the front is its owner's session-side half until ACP's LSP proxy replaces both.
+
+Why
+: FEATURES.md (#19): the bridge is started per session with one fixed workspace and 1.6 GB, so it cannot be enabled everywhere; the author's go to enable it in his user settings after the front (2026-12-03, 'Yes, after the front'). Measured: research rust-ide-lazy-front-built. The programmer review found and I fixed: an error answer dropped a loaded bridge, a dead bridge failed the next call, Cargo's workspace rule, non-canonical paths, no cap, a double kill, JSON-RPC details.
+
+Rejected
+: Starting the bridge at the session's start for the session's folder (what the plugin did): 1.6 GB in every session, none of it useful outside Rust, and the wrong project when an agent enters another repository's worktree. Making the front a shell script: it has routing and process management. Patching mcp-language-server to start rust-analyzer lazily: a second carried patch on an unmaintained upstream, and the bridge would still be one per session. Copying the tool list into prose: it is the bridge's answer, held by a proof.
+
+About
+: agent-bridge
+
+Research
+: rust-ide-lazy-front-built
+
+Scope
+: every agent session with the plugin; the author's user settings
+
+Tracked by
+: rust-ide-bridge-lazy-per-call
