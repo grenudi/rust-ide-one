@@ -888,3 +888,33 @@ Sources
 
 About
 : ide-threads
+
+
+<a id="ide-threads-claude-agent-dropped"></a>
+### ide-threads-claude-agent-dropped
+
+Date
+: 2026-12-03
+
+Brief
+: Claude Agent vanished because rust-ide-zed writes Zed's settings.json whole at each launch, dropping the agent_servers entry Zed wrote; restored, and declared in settings/zed.json
+
+Question
+: Why did the author's Zed say 'Custom agent server claude-acp is not registered', and how does a launch never break it?
+
+Found
+: WHAT HE SAW (2026-12-03, about 16:52 CET): "Custom agent server `claude-acp` is not registered" in his Zed's threads pane.
+
+THE CAUSE (read from the files and Zed's log, 16:5x). When the author added Claude Agent from Zed's ACP registry (16:41), Zed recorded it in its settings file as agent_servers.claude-acp = {type: registry} (Zed's onboarding and registry code write exactly that; its all-settings reference: registry agents use "type": "registry"). rust-ide-zed writes Zed's settings.json whole on every launch from the composition's zed-settings.json (src/launch.rs, prepare: a new file renamed over the old). A launch at 16:51:17 (a new Zed start in the log; not this research's trial, which never launched Zed or wrote its settings) replaced the file and dropped the entry; the restored workspace's Claude thread then named an agent no setting declares. Zed's issue #50807 shows the same message from a start-up race; here the cause is plainer - the entry was gone from the file (settings.json at 16:51:17 had no agent_servers).
+
+RESTORED: the entry written back into his live settings.json at 16:5x (atomically, as the launcher writes), so his running Zed reloads it.
+
+MADE LASTING (branch research-lead/claude-agent-declared, for the builder to land): settings/zed.json declares agent_servers.claude-acp {type: registry}, so the flake's zed-settings.json carries it (built and read: it does) and no launch drops it; proof tests/agent_servers.rs reads the installed zed-settings.json (fails before install, as measured).
+
+THE WIDER GAP: any setting the author changes inside Zed (a font, a theme, an agent, a key) is dropped at the next rust-ide-zed launch, because the launcher writes the whole file. Declaring each in settings/zed.json is the composition's way (one owner of the settings), but the author is not told his change was lost.
+
+Sources
+: zed-external-agents
+
+About
+: ide-threads
