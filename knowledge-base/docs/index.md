@@ -2,14 +2,22 @@
 
 # Index
 
-- [Backlog](backlog.md): 8
-- [Decisions](decisions.md): 8
+- [Answers](answers.md): 140
+- [Backlog](backlog.md): 12
+- [Changes](changes.md): 19
+- [Decisions](decisions.md): 13
 - [Hardware](hardware.md): 0
-- [Research](research.md): 3
-- [Session Log](session_log.md): 2
-- [Sources](sources.md): 15
+- [Limits](limits.md): 7
+- [Links](links.md): 17
+- [Parts](parts.md): 14
+- [Plain](plain.md): 11
+- [Proofs](proofs.md): 8
+- [Questions](questions.md): 11
+- [Research](research.md): 4
+- [Session Log](session_log.md): 3
+- [Sources](sources.md): 23
 - [Subjects](subjects.md): 4
-- [Summaries](summaries.md): 0
-- [Turns](turns.md): 7
+- [Summaries](summaries.md): 2
+- [Turns](turns.md): 9
 - [Upstream Items](upstream_items.md): 0
 - [Upstreams](upstreams.md): 0

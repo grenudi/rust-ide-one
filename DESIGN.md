@@ -1,0 +1,654 @@
+# rust-ide-one: the design
+
+*For the author's review; nothing is built from it yet. Every line below is made from the rows of this repository's knowledge base by one named query (`tad q design`); to change the document, change the rows.*
+
+**In short.** rust-ide-one is one composed Rust IDE: Zed as the author's window, rust-analyzer as the one engine, and a bridge so that agents rename, find references and read errors by asking rust-analyzer instead of searching text. Everything in it is declared once in grenudi/rust-ide-one and built by nix as an ordinary user. This design is the composition's parts, each answering the same questions - which one, what, where, who answers, how to ask, where from, why, still true and who ends it, who may change it, how we know - with every answer coming from its owner and the stage that knows it, every limit with an owner, every figure with its day and source. Where nobody can answer yet, it says not known yet, and that is the work.
+
+**The world before our case.** Every programmer's editor today does two jobs: it shows text, and it asks a language server - a separate program that has read the whole project and knows which name is which - where a function is used, what type a value has, how to rename a thing safely. The language-server protocol made that a shared part: one server per language, any editor as its client. Coding agents arrived after that settlement and mostly did not join it. An agent sees a project as files and searches them as text, the way a person with only a text viewer would: it greps for a name and edits each hit. That is usually right, and wrong exactly where it matters - where two things share a name, where a word appears in a comment or a string, where a rename must reach every use and no other. The program that knows the difference is already running in the editor beside it.
+
+**Our case.** Here, the author writes Rust in an editor and several agents write Rust on the same projects, on one shared lab machine. Measured on 2026-12-02: renaming a method by text found 20 hits in 6 files where rust-analyzer, Rust's language server, found the 4 real uses in 2. The agents were working around a model that already existed. And the first design draft of the fix had the same habits our three weeks of pains came from: versions and paths typed into prose, a process nobody ended, a figure with no day.
+
+*For example.* A shop keeps its price list in one place: the till, the shelf label and the website all read the same list. When the price changes, it changes once and everyone sees it. If instead each clerk wrote prices on labels by hand, they would drift, and a customer would be charged one price and shown another. Our composition is that shop: the version of rust-analyzer, its settings and where it is installed are each written once and read by Zed and by every agent - never copied into a label of their own.
+
+## The composition at a glance
+
+Fourteen parts, each a row. The author works in Zed on his own machine; Zed runs rust-analyzer on the lab, where the code is. Each agent's session loads one plugin, which starts a bridge for that session's worktree and lets Claude Code's own LSP tool read through the same rust-analyzer. Every rust-analyzer started anywhere is the one the flake built and installed, reading one settings file.
+
+```mermaid
+flowchart LR
+  rust_analyzer(["rust-analyzer, the engine"])
+  ra_settings["rust-analyzer's settings"]
+  flake["The flake (pins and builds)"]
+  built_composition[("The built composition on a machine")]
+  bridge(["The agent bridge"])
+  plugin["The Claude Code plugin"]
+  claude_lsp_tool(["Claude Code's LSP tool"])
+  agent_session(("An agent's session"))
+  target_dir[("A worktree's build folder")]
+  toolchain["The Rust toolchain"]
+  zed(["Zed, the author's window"])
+  zed_remote_server(["Zed's remote server on the lab"])
+  author(("The author"))
+  pin_move["A pin move"]
+  agent_session -- "asks over MCP; its end ends it" --> bridge
+  agent_session -- "asks" --> claude_lsp_tool
+  agent_session -- "loads" --> plugin
+  author -- "works in" --> zed
+  bridge -- "starts and speaks LSP to" --> rust_analyzer
+  built_composition -- "holds the binary of" --> bridge
+  built_composition -- "holds the binary of" --> rust_analyzer
+  claude_lsp_tool -- "starts and speaks LSP to" --> rust_analyzer
+  flake -- "is built into, by nix build into the gc root" --> built_composition
+  pin_move -- "changes flake.lock of" --> flake
+  plugin -- "starts, through its launcher, from the built composition" --> bridge
+  plugin -- "declares rust-analyzer for, in lspServers" --> claude_lsp_tool
+  rust_analyzer -- "reads" --> ra_settings
+  rust_analyzer -- "builds checks into" --> target_dir
+  rust_analyzer -- "runs cargo check and expands macros with" --> toolchain
+  zed -- "opens the lab project through" --> zed_remote_server
+  zed_remote_server -- "starts and speaks LSP to" --> rust_analyzer
+```
+
+*Round: a person or an agent. Rounded: a running process. Cylinder: a place. Box: a thing at rest or arriving.*
+
+## The decisions
+
+**One owner per fact: flake.lock for versions, a declarer per place, build at install and run from it, one rust-analyzer.toml read as its user file, no client options** (`2026-12-03-every-answer-from-its-owner`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Every fact of the composition has one owner, is asked of it in the shape it declares, and is answered by the stage that knows it.
+
+
+
+VERSIONS: flake.lock is the one owner of every version in the composition (rust-analyzer, the bridge, later Zed). It is asked - nix flake metadata --json for the pin, nix eval --json .#packages.SYSTEM.NAME.version for a part, the binary's own --version for what is running - and no row, README, brief, plugin.json or settings file writes a version down.
+
+
+
+PLACES (one-research F4): every place has one declarer, and launchers and checks ask it. The built composition's gc root: the flake's install app declares it once. The worktree: Claude Code's CLAUDE_PROJECT_DIR. A worktree's build folder: ideal-agent's build home (AGENT_BUILD), per worktree. rust-analyzer's settings: a store path the flake builds. The lab's Zed host settings: written by the install app.
+
+
+
+STAGES (one-research F7): the composition is built at install (the install app: nix build into the gc root) and only run from what is installed; a session's start never builds (Claude Code's MCP start timeout is 30 s). A check asks the stage it speaks of: what a session runs is asked of the binary in the gc root, not of flake.lock; whether the lab runs main's pin is asked by comparing the gc root's derivation with main's flake.
+
+
+
+SETTINGS: one file, settings/rust-analyzer.toml, built into a directory the composition owns. The flake's rust-analyzer is a wrapper that sets XDG_CONFIG_HOME to that directory for rust-analyzer alone, so the file is rust-analyzer's user settings whoever starts it. Every client - Zed through lsp.rust-analyzer.binary.path, the bridge, Claude Code's LSP tool through lspServers - starts that wrapper and sends no options of its own (a client's global options would beat the file). A check refuses rust-analyzer options in Zed's settings and in lspServers. The proof asks behaviour, not a log: a setting with a visible effect (check.command = clippy) shows a clippy lint through each client (proof one-settings). An option the TOML file does not support yet is recorded as found (question ra-toml-options), and only for such options the flake renders client options from the same file.
+
+
+
+DECLARED SHAPES (one-research F2): the bridge's tools are what MCP tools/list answers, never listed in our text; the composition gets a row in ideal-agent's tools table saying what it models (a Rust workspace's symbols, references and diagnostics, by rust-analyzer) and how to ask it (the plugin's MCP server rust; nix eval for versions) - a change ideal-agent's owner makes. What has a state (installed, which pin, how many bridges run) is read off the machine or the repository, never written as prose (F3).
+
+*Why.* one-research's ways (ideal-agent 0.3.86) and F4; research rust-ide-design-after-ways: the bridge cannot be given settings, client options beat the user file, the start timeout is 30 s
+
+*Rejected.* Options carried by each client (Zed's initialization_options, lspServers.initializationOptions): the bridge cannot carry any (mcp-language-server issue #41), and a client's global options beat the file - two owners that drift. A workspace rust-analyzer.toml in each project: every project would hold a copy of the IDE's settings. The user's own ~/.config/rust-analyzer: shared with whatever else the user runs and not pinned with the flake. Reading the effective configuration from RA_LOG: parsing text; rust-analyzer cannot be asked it, and that missing question is raised (backlog rust-ide-effective-config) instead of parsed around. nix run at a session's start (the set-aside code): builds at start and can exceed the 30 s start timeout. Static store paths in .mcp.json (the stand-in): stale at each pin move. Versions written into backlog titles and plugin.json (as the draft's rows did): copies without a mover.
+
+</details>
+
+**Bridge: mcp-language-server with its open fixes carried (exit on EOF, fresh buffers), Claude Code's LSP tool for reading; rust-analyzer-mcp tried on the same proofs; ACP the end** (`2026-12-03-the-bridge-patched-then-tried`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The first build keeps mcp-language-server as the agent bridge, packaged by the flake with two patches carried from its open pull requests: exit when its input closes (#140) and rename against fresh buffers (#141). Each patch is a carried upstream item named beside it in the flake and dropped when upstream merges it (upstream is unmaintained since 2025-06, so we carry, and nothing is sent without the author's word). Claude Code's LSP tool, declared in the plugin's lspServers with the same rust-analyzer wrapper, serves reading: definition, references, hover, symbols, diagnostics after each edit.
+
+
+
+The bridge's first research step is a trial of zeenix/rust-analyzer-mcp against the same proofs (backlog rust-ide-bridge-trial): if it passes ide-rename and the stale-buffer case and ends with its session, it replaces mcp-language-server - it is Rust, maintained, and answers readiness itself (it refuses while rust-analyzer loads). Its edits are returned, not applied: the trial measures what applying them costs an agent.
+
+
+
+Until the bridge answers readiness itself, the agent's fallback - ask again on 'No references found' or 'content modified', then cargo check - is a workaround, marked so in the plugin's instructions with its item (rust-ide-bridge-gaps).
+
+
+
+The end is ACP's LSP proxy: when agents in Zed can ask Zed's own rust-analyzer, the bridge and the plugin's MCP server are retired (backlog rust-ide-acp-lsp-upstream).
+
+
+
+The vectors weighed (cost in agent-hours, read 2026-12-03): (1) mcp-language-server patched - measured passing ide-rename, 2-4 h, risk: carrying patches on a dead upstream; (2) rust-analyzer-mcp - Rust, maintained, readiness; not in nixpkgs, edits not applied, lifecycle unread; 4-8 h to trial; (3) our own Rust bridge - all gaps ours to close, 15-30 h; (4) Claude Code's LSP tool alone - no rename; (5) wait for ACP #2154 - an open draft, no reviews.
+
+*Why.* research rust-ide-design-after-ways: mcp-language-server measured passing ide-rename but unmaintained, lingering and unsafe on stale buffers; rust-analyzer-mcp maintained and ready-aware but untried
+
+*Rejected.* mcp-language-server as it is: it outlives its session (measured 2026-12-02) and can corrupt a file edited after it was opened (PR #141, read). Serena: Python (practice 21) and a GPL-3 application. Our own Rust bridge now: it rewrites what exists; it stays the way if both trials fail. Claude Code's LSP tool alone: no rename, which is the core. Waiting for ACP #2154 alone: an open draft RFD with no reviews and its Zed patch on a fork. Making rust-analyzer-mcp the first build untried: README-only knowledge, not packaged, edits not applied.
+
+</details>
+
+**Every finite thing the composition makes has an owner, an end and a measure: bridges end with their session, memory budgeted by who starts sessions, build folders end with worktrees** (`2026-12-03-the-composition-limits-have-owners`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Whatever the composition makes that is finite or temporary has an owner, an end and a measure, each a row of limits; the patrol's round reads the measures.
+
+- A bridge and its rust-analyzer: owned by the agent session that started it, ended when that session's input closes (the carried exit patch); measured as bridges whose session is gone.
+
+- Memory: the composition owns the per-bridge figure (a measured row with its day); the number running at once is owned by whoever starts sessions (orchestration), against a budget the lab's keeper sets - not set yet (question memory-budget).
+
+- A worktree's build folder: one per worktree under the build home; it ends with its worktree, removed by whoever removes the worktree (question target-dir-ends names the step).
+
+- The gc root: one per user, replaced by the install app at each pin move; the old closure is freed at the lab keeper's next garbage collection.
+
+- Zed's remote servers on the lab: Zed adds one per client version and nobody removes the old ones - a limit nobody owns, recorded as such.
+
+- A pin move's branch: lands when the proofs pass, or is closed within a week with the failing proof recorded.
+
+- Claude Code's 30 s start timeout: Claude Code's limit; the composition keeps under it by never building at start.
+
+*Why.* one-research F5 (6 of 47 pains were limits nobody owned); measured 2026-12-02: a bridge outlives its session, 1.6-1.7 GB each, two on one build folder fail
+
+*Rejected.* The draft's 'one bridge per working worktree is the budget' with no owner and no measure. One shared bridge for every worktree: one build folder failed, and one session's rename would reach another's files. Killing bridges by a timer: a measure taken for an owner.
+
+</details>
+
+**The design is this base's rows - parts, answers, links, limits, proofs, questions, changes, decisions; DESIGN.md is rendered from them by tad q design, kept fresh by make verify** (`2026-12-03-the-design-as-rows`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The composition's design is the rows of this base: its parts (parts), how each answers the same questions (answers; what each touches is links), its limits and lifetimes (limits), the tests that prove it (proofs), its open questions (questions), what held and what changed from the first draft (changes), and these decisions. DESIGN.md at the repository's root is their rendering for people, made by one named query: tad q design --format json | jq -r '.[].md' > DESIGN.md. Nobody edits DESIGN.md; make render writes it with the other pages, and make verify (CI) fails when it is not fresh - its one mover. The first draft (2026-12-03-the-composition-design) is superseded whole; what held of it is restated in the decisions of 2026-12-03 and in changes, point by point.
+
+*Why.* The author, 2026-12-03 (turn 2026-12-03-013001): the design goes into rust-ide-one's base, and a render into .md from it. one-research F3: state is a record, text a rendering of it.
+
+*Rejected.* The design as one long decision, as the draft was: places, versions, states and figures in prose, which go stale unseen (one-research F3). A hand-written DESIGN.md: a second copy of the rows. tad render's one page per table alone: no summary first, no plain words, no diagrams. one-research's answers table referred to across bases: tad cannot refer into another base yet (one-research backlog tad-joins-another-owners-answer); the question ids are copied here and named a copy, with no mover until it can. DESIGN.md under knowledge-base/docs/: that folder is tad render's; the document is the repository's entry for people, at the root, like one-research's OVERVIEW.md.
+
+</details>
+
+**Until the rhizcut, Zed's lab server is the one Zed fetches to match the author's client exactly; the composition owns only the lab's Zed settings (rust-analyzer's path, no options)** (`2026-12-03-zed-server-follows-the-client`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Until our rhizcut builds Zed (decision 2026-12-02-zed-through-our-rhizcut), the author's Zed is upstream's stable release on his own machine, and its remote server on the lab is the one Zed itself fetches to match it exactly. The owner of Zed's version is then the author's client; the composition owns only the lab's Zed host settings - lsp.rust-analyzer.binary.path pointing at the gc root's rust-analyzer wrapper, with no rust-analyzer options - written by the install app into the lab user's ~/.config/zed/settings.json, which Zed merges after the client's and lets win. With the rhizcut, client and remote server are built from one tag and the composition owns both.
+
+*Why.* research rust-ide-design-after-ways: the remote server must match the client's exact version; the host's settings win; binary.path resolves on the host
+
+*Rejected.* Building Zed's remote server ourselves now: it must match the author's client exactly, and his client's next update would break it. Pinning his client by nix: his machine is not ours to change, and what it runs is not known. A project .zed/settings.json: one copy per project, under worktree trust rules.
+
+</details>
+
+## What holds and what changes from the first draft
+
+The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.
+
+| | Moved by | The first draft | Now |
+|---|---|---|---|
+| kept | none | Zed as the author's window, rust-analyzer as the engine, a bridge beside them for agents until ACP's LSP proxy lands | The same three parts and the same end: when agents can ask Zed's own rust-analyzer, the bridge goes |
+| changed | state-is-a-record | The whole design in one long decision, in prose | Rows: parts, their answers and links, limits, proofs, questions, these changes, five decisions; DESIGN.md rendered from them by tad q design and kept fresh by make verify |
+| added | eleven-questions | - | Each of 14 parts answers the same questions (which, what, where, who answers, how to ask, where from, why, what it touches, still true and who ends it, who may change it, how known); a cell nobody can answer says so |
+| changed | one-owner | A flake pins nixpkgs (kept), but the draft's text and rows named versions (478c831, rust-analyzer 2026-11-23, mcp-language-server 0.1.1) and plugin.json carried one | flake.lock is the only owner of a version; it is asked (nix flake metadata, nix eval, the binary's --version), and no row, README, brief or plugin.json writes one |
+| added | place-declared | Places typed in prose (~/.local/share/rust-ide-one/, the user's ~/.config/nix) | Each place has one declarer that launchers and checks ask: the install app for the gc root, Claude Code for the plugin and the worktree, ideal-agent's build home for build folders |
+| changed | from-the-thing | The launcher runs nix run at each start (the set-aside code); a one-time build was 'the likely cure' | Built at install into the gc root, only run from it: a session's start builds nothing (Claude Code's start timeout is 30 s); what runs is asked of the installed binary |
+| changed | one-owner | One rust-analyzer.toml both read, found through 'the user config path the flake sets' - untested; else render both clients' options | Read from source: the bridge cannot carry options and a client's global options beat the user file. So: one file as rust-analyzer's user settings through a wrapper setting XDG_CONFIG_HOME, and no client sends options - checked |
+| changed | from-the-thing | A test asks rust-analyzer, started as each client would, for its effective configuration and compares | rust-analyzer cannot be asked its configuration; the proof asks behaviour instead (a clippy lint through each client), and the missing question goes up as an item (rust-ide-effective-config) |
+| changed | from-the-thing | mcp-language-server as it is; its gaps for upstream | mcp-language-server with its open fixes carried (exit on EOF, fresh buffers - it can corrupt a file edited after it was opened); rust-analyzer-mcp tried on the same proofs, for readiness asked of the thing |
+| changed | from-the-thing | Ask again a few times, then cargo check and grep on a qualified name | The same, named a workaround with its item until the bridge answers readiness itself; the trial bridge refuses while rust-analyzer loads |
+| changed | limits-owned | The launcher runs the bridge so that it ends with its session | Owner: its session; end: its input closes (carried patch); measure: bridges whose session is gone |
+| changed | limits-owned | One bridge per working worktree is the budget | The per-bridge figure is the composition's, with its day; the count at once is orchestration's, against a budget the lab's keeper sets - asked of the author (question memory-budget) |
+| changed | limits-owned | Each bridge its own CARGO_TARGET_DIR | Kept, placed in ideal-agent's build home per worktree, and ended with its worktree (whose step: question target-dir-ends) |
+| changed | age-and-source | Figures inline: 1.6-1.7 GB, 2.8 GB, 6.6 s | Each figure is a row with its day and its source; the document shows them with their age |
+| kept | none | tests/ide_rename.rs stays in ideal-agent, run with RUST_IDE at a checkout | Kept: it is the proof agents meet; the composition's own proofs live in its tests/, in Rust |
+| changed | one-owner | The lab side of Zed is the composition's own build, installed by the lab's keeper | The remote server must match the author's client exactly, so until the rhizcut Zed fetches its own; the composition owns only the lab's Zed settings (rust-analyzer's path, no options) |
+| kept | none | Pins move only by nix flake update on a branch that lands when the proofs pass; a timer can open it weekly | Kept; the branch has an owner and an end (limit pin-move-branch); the timer waits on the author (question pin-move-timer) |
+| kept | declared-shape | A row in ideal-agent's tools table: what it models and how to ask it | Kept, with the answer's shape named (MCP tools/list) and no version in the row; made by ideal-agent's owner (backlog rust-ide-tools-table-row) |
+| kept | none | A flake, built as a user; flakes turned on by a user-level setting or a flag; nothing system-wide, no root | Kept |
+
+## Each part, and what it answers
+
+Every part is asked the same eleven questions (one-research's, for every new thing). A cell says how the answer is had: asked of its owner in a shape it declares, declared once as data, only as text, nobody, or not known yet. A mark in italics is what this design makes it; a plain one was read from a source or tried on the lab. What a part touches is drawn from the links, never typed twice. Open a part below for its answers, the stage each comes from and how it was checked.
+
+| Part | which | what | where | whose | ask | whence | why | until | may | proof |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rust-analyzer, the engine | *asked* | asked | *declared* | *declared* | asked | *asked* | declared | *asked* | *declared* | asked |
+| rust-analyzer's settings | *declared* | declared | *declared* | *declared* | ? | *declared* | *declared* | *declared* | *declared* | *?* |
+| The flake (pins and builds) | *declared* | *asked* | *declared* | *declared* | *asked* | *asked* | *declared* | *asked* | *declared* | *?* |
+| The built composition on a machine | *asked* | *asked* | *declared* | *declared* | *asked* | *asked* | *declared* | *asked* | *declared* | *?* |
+| The agent bridge | *asked* | asked | *declared* | declared | asked | *declared* | declared | text | *declared* | asked |
+| The Claude Code plugin | declared | declared | asked | *declared* | asked | declared | declared | asked | *declared* | *?* |
+| Claude Code's LSP tool | asked | declared | declared | declared | asked | *declared* | declared | declared | declared | ? |
+| An agent's session | asked | declared | asked | declared | asked | declared | declared | asked | declared | asked |
+| A worktree's build folder | *declared* | asked | *declared* | *declared* | asked | asked | declared | *?* | *declared* | *?* |
+| The Rust toolchain | asked | asked | asked | declared | asked | asked | *declared* | asked | declared | *?* |
+| Zed, the author's window | asked | declared | ? | declared | text | declared | declared | declared | declared | ? |
+| Zed's remote server on the lab | asked | declared | declared | declared | asked | declared | declared | NOBODY | *declared* | *?* |
+| The author | declared | declared | ? | declared | declared | declared | declared | declared | declared | declared |
+| A pin move | *asked* | *asked* | *declared* | *declared* | *asked* | *declared* | *declared* | *declared* | *declared* | *?* |
+
+*asked: asked of its owner in a declared shape. declared: written once as data its owner reads. text: only as text to read or parse. NOBODY: nobody answers. ?: not known yet.*
+
+### rust-analyzer, the engine
+
+The language server that knows Rust's names, types and references in a workspace; the one engine the author's window and every agent ask
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | The binary in the gc root: rust-analyzer --version, run from there - the release the clients actually start | asked | the live process | designed 2026-12-03 |
+| What are you? | A language server speaking LSP: its capabilities are what it answers to initialize | asked | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
+| Where are you? | In the built composition (the gc root); one process per client per workspace on the machine where the workspace is | declared | in place on the machine | designed 2026-12-03 |
+| Who answers for you? | rust-lang/rust-analyzer makes it; flake.lock decides which build we run | declared | the pin | designed 2026-12-03 |
+| How do I ask you? | Over LSP, by a client: the bridge, Claude Code's LSP tool, Zed. Its effective settings cannot be asked (only read from its log as text): the gap, backlog rust-ide-effective-config | asked | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
+| Where did you come from? | nixpkgs' build of a rust-analyzer weekly tag, at the locked revision: nix eval .#packages.SYSTEM.rust-analyzer.src | asked | the pin | designed 2026-12-03 |
+| Why are you here? | It knows which name is which: decision 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server | declared | what is written | read 2026-12-03 |
+| What do you touch? | It reads rust-analyzer's settings; builds checks into A worktree's build folder; runs cargo check and expands macros with The Rust toolchain. Touched by: The built composition on a machine holds the binary of; The agent bridge starts and speaks LSP to; Claude Code's LSP tool starts and speaks LSP to; Zed's remote server on the lab starts and speaks LSP to. | links | - | - |
+| Are you still true, and who ends you? | A process lives as long as the client that started it; the bridge's ends with its session (limit bridge-lifetime). A build is current until a pin move lands | asked | the live process | designed 2026-12-03 |
+| Who may change you? | Changed only by a pin move; never installed by hand or system-wide | declared | the pin | designed 2026-12-03 |
+| How do we know? | Proof ide-rename: renamed the 4 real uses of a name with 20 text hits, cargo check clean (2026-12-02, against the stand-in) | asked | the live process | run 2026-12-02 (rust-ide-rename-measured) |
+
+</details>
+
+### rust-analyzer's settings
+
+The one set of rust-analyzer settings (check command, features, cargo options) every client's rust-analyzer runs with
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | settings/rust-analyzer.toml in grenudi/rust-ide-one at a commit | declared | what is written | designed 2026-12-03 |
+| What are you? | rust-analyzer's user configuration file (TOML); which options it supports is work in progress upstream (question ra-toml-options) | declared | what is written | read 2026-12-03 (rust-analyzer-config-rs) |
+| Where are you? | Built into a store directory the flake owns; the rust-analyzer wrapper points XDG_CONFIG_HOME there for rust-analyzer alone | declared | what was built | designed 2026-12-03 |
+| Who answers for you? | rust-ide-one-builder; the one owner of rust-analyzer's settings for every client - no client carries options | declared | what is written | designed 2026-12-03 |
+| How do I ask you? | What rust-analyzer took from it cannot be asked; its effect can: a setting's visible behaviour through each client (proof one-settings) | unknown | the live process | read 2026-12-03 (rust-analyzer-config-rs) |
+| Where did you come from? | Written by the builder from what the author and agents need (clippy as the check, to start) | declared | what is written | designed 2026-12-03 |
+| Why are you here? | Decision 2026-12-03-every-answer-from-its-owner: the author's Zed and every agent see the same diagnostics | declared | what is written | designed 2026-12-03 |
+| What do you touch? | - Touched by: rust-analyzer, the engine reads. | links | - | - |
+| Are you still true, and who ends you? | Current as on main; a rust-analyzer started before a change keeps the old settings until restarted (it watches the file - not checked) | declared | what is written | designed 2026-12-03 |
+| Who may change you? | rust-ide-one-builder, by a branch landed with land | declared | what is written | designed 2026-12-03 |
+| How do we know? | Not yet: proof one-settings and check no-client-options | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### The flake (pins and builds)
+
+flake.nix and flake.lock in grenudi/rust-ide-one: which nixpkgs, hence which rust-analyzer, bridge and Zed, and how each is built; the one owner of every version in the composition
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | The flake of grenudi/rust-ide-one at a commit of main; the commit is its identity | declared | what is written | designed 2026-12-03 |
+| What are you? | A nix flake; its outputs (the packages rust-analyzer, bridge, zed-settings, later zed, and an install app) are its declared shape: nix flake show --json | asked | what is written | designed 2026-12-03 |
+| Where are you? | flake.nix and flake.lock at the root of grenudi/rust-ide-one | declared | what is written | designed 2026-12-03 |
+| Who answers for you? | rust-ide-one-builder keeps it; flake.lock is the one owner of every version in the composition - no row, README, brief or settings file names one | declared | the pin | designed 2026-12-03 |
+| How do I ask you? | nix flake metadata --json (the locked nixpkgs revision and its date); nix eval --json .#packages.SYSTEM.NAME.version for one part | asked | the pin | designed 2026-12-03 |
+| Where did you come from? | NixOS/nixpkgs at the locked revision; the builder writes flake.nix from this design | asked | the pin | designed 2026-12-03 |
+| Why are you here? | Decision 2026-12-03-every-answer-from-its-owner: one place for every version and every build, so Zed and the agents cannot run two different rust-analyzers | declared | what is written | designed 2026-12-03 |
+| What do you touch? | It is built into, by nix build into the gc root The built composition on a machine. Touched by: A pin move changes flake.lock of. | links | - | - |
+| Are you still true, and who ends you? | True until a pin move lands a new flake.lock on main (git log -- flake.lock); nothing ends it, a later lock replaces it | asked | the pin | designed 2026-12-03 |
+| Who may change you? | rust-ide-one-builder, by a branch landed with land; a pin only by a pin move | declared | what is written | designed 2026-12-03 |
+| How do we know? | Not yet: the proofs run on its built outputs once they exist (proofs ide-rename, one-settings) | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### The built composition on a machine
+
+The composition built by nix and held by a gc root at one declared place per user: the binaries every session and the author's window start, never built at a session's start
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | The nix store path the gc root points at: one per build, its hash is its identity (readlink of the gc root) | asked | in place on the machine | designed 2026-12-03 |
+| What are you? | The flake's packages, built: nix path-info --json of the gc root lists what it holds | asked | in place on the machine | designed 2026-12-03 |
+| Where are you? | One gc root per user, at the place the flake's install app declares once (under the user's XDG data home); every launcher asks the flake for it, none types it | declared | what is written | designed 2026-12-03 |
+| Who answers for you? | On the lab: the lab's keeper installs it (decision 2026-12-02-composition-is-rust-ide-one); on another machine, its user | declared | in place on the machine | designed 2026-12-03 |
+| How do I ask you? | nix path-info --json and the binaries' own --version, run from the gc root - the stage that is actually started | asked | in place on the machine | designed 2026-12-03 |
+| Where did you come from? | nix build of the flake at a commit, by the install app; nix-store --query --deriver names the derivation it came from | asked | what was built | designed 2026-12-03 |
+| Why are you here? | So nothing is built when a session starts: a session's start only execs what is installed (decision 2026-12-03-every-answer-from-its-owner) | declared | what is written | designed 2026-12-03 |
+| What do you touch? | It holds the binary of rust-analyzer, the engine; holds the binary of The agent bridge. Touched by: The flake (pins and builds) is built into, by nix build into the gc root. | links | - | - |
+| Are you still true, and who ends you? | Current while the gc root points at the build of main's flake.lock; the install app replaces the root on a pin move, and the old closure goes at the lab keeper's next garbage collection (limit gc-root) | asked | in place on the machine | designed 2026-12-03 |
+| Who may change you? | The install app run by the machine's keeper; never by hand, never system-wide, never with root | declared | in place on the machine | designed 2026-12-03 |
+| How do we know? | Not yet: proof installed-is-main compares the gc root's derivation with main's flake | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### The agent bridge
+
+mcp-language-server started with the built rust-analyzer for one worktree: rename, references, definition, hover, diagnostics as MCP tools for one agent session
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | One process per agent session and worktree: its parent is the session's Claude Code, its workspace CLAUDE_PROJECT_DIR | asked | an agent's session | designed 2026-12-03 |
+| What are you? | An MCP server over stdio; its tools are what MCP tools/list answers (today rename_symbol, references, definition, hover, diagnostics, edit_file) | asked | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
+| Where are you? | Its binary in the gc root; it runs on the machine of the session, in the session's worktree | declared | in place on the machine | designed 2026-12-03 |
+| Who answers for you? | isaacphi/mcp-language-server makes it (unmaintained since 2025-06); our flake carries two patches on it (decision 2026-12-03-the-bridge-patched-then-tried) | declared | the pin | read 2026-12-03 (rust-ide-design-after-ways) |
+| How do I ask you? | MCP over stdio: tools/list, then tools/call | asked | an agent's session | run 2026-12-02 (rust-ide-rename-measured) |
+| Where did you come from? | nixpkgs' build at the locked revision, with the carried patches applied by the flake | declared | the pin | designed 2026-12-03 |
+| Why are you here? | Agents rename and navigate by rust-analyzer instead of grep until Zed's ACP LSP proxy lets them use Zed's own | declared | what is written | read 2026-12-03 |
+| What do you touch? | It starts and speaks LSP to rust-analyzer, the engine. Touched by: The built composition on a machine holds the binary of; The Claude Code plugin starts, through its launcher, from the built composition; An agent's session asks over MCP; its end ends it. | links | - | - |
+| Are you still true, and who ends you? | Should end when its session's input closes; today it does not (seen 2026-12-02; PR #140 carried as the fix) | text | the live process | run 2026-12-02 (rust-ide-rename-measured,mcp-language-server-pr-140) |
+| Who may change you? | Its session alone asks it; it edits only that worktree's files | declared | an agent's session | designed 2026-12-03 |
+| How do we know? | Proof ide-rename passed through it (stand-in, 2026-12-02); the stale-buffer case and its exit not yet (proofs rename-after-edit, bridge-ends) | asked | an agent's session | run 2026-12-02 (rust-ide-rename-measured) |
+
+</details>
+
+### The Claude Code plugin
+
+What an agent installs once: its .mcp.json starts the bridge for the session's project through one launcher, and lspServers gives Claude Code's LSP tool the same rust-analyzer
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | rust-ide-one in the marketplace of grenudi/rust-ide-one, at a commit | declared | what is written | read 2026-12-03 (claude-code-plugins-reference) |
+| What are you? | A Claude Code plugin: plugin.json (with lspServers), .mcp.json (server rust), one launcher | declared | what is written | read 2026-12-03 (claude-code-plugins-reference) |
+| Where are you? | Claude Code's plugin folder, given to it as CLAUDE_PLUGIN_ROOT | asked | in place on the machine | read 2026-12-03 (claude-code-plugins-reference) |
+| Who answers for you? | rust-ide-one-builder | declared | what is written | designed 2026-12-03 |
+| How do I ask you? | Claude Code's plugin list; its servers by MCP | asked | an agent's session | read 2026-12-03 (claude-code-plugins-reference) |
+| Where did you come from? | Installed once per user: /plugin marketplace add grenudi/rust-ide-one, then install | declared | what is written | read 2026-12-03 |
+| Why are you here? | So every agent gets the bridge and the LSP tool, for its own worktree, without setup | declared | what is written | read 2026-12-03 |
+| What do you touch? | It starts, through its launcher, from the built composition The agent bridge; declares rust-analyzer for, in lspServers Claude Code's LSP tool. Touched by: An agent's session loads. | links | - | - |
+| Are you still true, and who ends you? | Until uninstalled or updated by Claude Code's plugin update | asked | in place on the machine | read 2026-12-03 |
+| Who may change you? | rust-ide-one-builder changes it; each user installs it | declared | what is written | designed 2026-12-03 |
+| How do we know? | Not yet: proof plugin-starts (its launcher answers initialize within the start timeout, from the installed build) | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### Claude Code's LSP tool
+
+Claude Code's own language-server client: definition, references, hover, symbols and diagnostics after each edit, read-only - no rename
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | The rust-analyzer process Claude Code starts for the session from the plugin's lspServers | asked | an agent's session | read 2026-12-03 (claude-code-plugins-reference) |
+| What are you? | Claude Code's LSP client: definition, references, hover, symbols, implementations, call hierarchy, diagnostics after edits - no rename | declared | an agent's session | read 2026-12-03 (claude-code-plugins-reference) |
+| Where are you? | Inside the agent's Claude Code, on the session's machine | declared | an agent's session | read 2026-12-03 |
+| Who answers for you? | Anthropic's Claude Code; we declare only which server it starts | declared | an agent's session | read 2026-12-03 |
+| How do I ask you? | The agent's LSP tool | asked | an agent's session | read 2026-12-03 |
+| Where did you come from? | The plugin's lspServers: the rust-analyzer wrapper, no initializationOptions, no settings | declared | what is written | designed 2026-12-03 |
+| Why are you here? | Reading and diagnostics after every edit, without a cargo run | declared | what is written | read 2026-12-03 |
+| What do you touch? | It starts and speaks LSP to rust-analyzer, the engine. Touched by: The Claude Code plugin declares rust-analyzer for, in lspServers; An agent's session asks. | links | - | - |
+| Are you still true, and who ends you? | Ends with the session (Claude Code's shutdownTimeout) | declared | an agent's session | read 2026-12-03 |
+| Who may change you? | The session | declared | an agent's session | read 2026-12-03 |
+| How do we know? | Never run against this composition (question lsp-tool-run) | unknown | - | read 2026-12-03 |
+
+</details>
+
+### An agent's session
+
+A Claude Code session working in one worktree: it starts the bridge, asks it, and its end is the bridge's end
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | A Claude Code session id; its worktree is the project directory Claude Code gives the plugin | asked | an agent's session | read 2026-12-03 (claude-code-code-intelligence) |
+| What are you? | A Claude Code session with a role from ideal-agent; it asks the bridge and the LSP tool, edits, runs cargo | declared | an agent's session | read 2026-12-03 |
+| Where are you? | Its worktree, from ideal-agent's branch (the worktree home); Claude Code hands it to the plugin as the project directory | asked | an agent's session | read 2026-12-03 |
+| Who answers for you? | The session that started it (the Top, an orchestrator), by ideal-agent's roles | declared | an agent's session | read 2026-12-03 |
+| How do I ask you? | Through the Claude Code app: list_sessions and its messages; nothing of the IDE asks it | asked | an agent's session | read 2026-12-03 |
+| Where did you come from? | Started with a brief by another session or the author | declared | an agent's session | read 2026-12-03 |
+| Why are you here? | Its brief | declared | an agent's session | read 2026-12-03 |
+| What do you touch? | It asks over MCP; its end ends it The agent bridge; loads The Claude Code plugin; asks Claude Code's LSP tool. | links | - | - |
+| Are you still true, and who ends you? | Ends when it is archived or stopped; its end closes the bridge's input, which must end the bridge (limit bridge-lifetime) | asked | an agent's session | read 2026-12-03 |
+| Who may change you? | The author and the session that started it | declared | an agent's session | read 2026-12-03 |
+| How do we know? | Its transcript and what it landed | asked | an agent's session | read 2026-12-03 |
+
+</details>
+
+### A worktree's build folder
+
+The cargo target directory rust-analyzer's checks build into for one worktree; two bridges on one failed, so one per worktree
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | Named by the worktree it serves: one per worktree | declared | what is written | designed 2026-12-03 |
+| What are you? | A cargo target directory; cargo metadata --format-version 1 reports target_directory, the one answer of where cargo builds | asked | what was built | read 2026-12-03 |
+| Where are you? | Under the build home ideal-agent's homes declare (AGENT_BUILD), per worktree; the launcher sets CARGO_TARGET_DIR from that declaration, and cargo metadata confirms it | declared | an agent's session | designed 2026-12-03 |
+| Who answers for you? | The worktree's session | declared | an agent's session | designed 2026-12-03 |
+| How do I ask you? | cargo metadata (target_directory); its size by du in the patrol's round | asked | what was built | read 2026-12-03 |
+| Where did you come from? | Made by cargo at the first check rust-analyzer runs | asked | what was built | read 2026-12-03 |
+| Why are you here? | Two bridges on one target dir failed (measured 2026-12-02): each worktree builds alone | declared | what is written | run 2026-12-02 (rust-ide-rename-measured) |
+| What do you touch? | - Touched by: rust-analyzer, the engine builds checks into. | links | - | - |
+| Are you still true, and who ends you? | It should end with its worktree; who removes it when the worktree is removed is not settled (question target-dir-ends) | unknown | - | designed 2026-12-03 |
+| Who may change you? | cargo and rust-analyzer run by the session; nobody else writes there | declared | an agent's session | designed 2026-12-03 |
+| How do we know? | Not yet: the bridge proof reads cargo metadata's target_directory under the bridge | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### The Rust toolchain
+
+cargo, rustc and rust-src that rust-analyzer runs checks and expands macros with: the project's own (rust-toolchain.toml or the host's rustup), not the composition's
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | rustc -vV (its release and commit hash), run in the workspace - the toolchain rustup picks there | asked | in place on the machine | read 2026-12-03 |
+| What are you? | cargo, rustc, rust-src; rustc --print sysroot names the sysroot rust-analyzer reads std from | asked | in place on the machine | read 2026-12-03 |
+| Where are you? | The project's rust-toolchain.toml if it has one, else the host's rustup default; rustup show active-toolchain answers | asked | in place on the machine | read 2026-12-03 |
+| Who answers for you? | The project (its rust-toolchain.toml), not the composition: the composition pins rust-analyzer only | declared | what is written | read 2026-12-03 |
+| How do I ask you? | rustup show active-toolchain, rustc -vV, in the workspace | asked | in place on the machine | read 2026-12-03 |
+| Where did you come from? | rustup, from the Rust project's releases | asked | in place on the machine | read 2026-12-03 |
+| Why are you here? | Decision 2026-12-03-every-answer-from-its-owner: the project owns which Rust it builds with; the composition does not override it | declared | what is written | designed 2026-12-03 |
+| What do you touch? | - Touched by: rust-analyzer, the engine runs cargo check and expands macros with. | links | - | - |
+| Are you still true, and who ends you? | Until rustup or the project's file changes it | asked | in place on the machine | read 2026-12-03 |
+| Who may change you? | The project's keeper, and the user's rustup | declared | in place on the machine | read 2026-12-03 |
+| How do we know? | Whether the pinned rust-analyzer works with every project's toolchain is not known yet (question toolchain-skew) | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### Zed, the author's window
+
+The editor on the author's own machine, opening projects on the lab by remote development: what he reads, edits and watches agents' work in
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | Zed's version, from Zed itself (About Zed, zed --version) | asked | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
+| What are you? | An editor; with remote development its window is local and the project on the lab | declared | the live process | read 2026-12-03 |
+| Where are you? | The author's machine, not recorded (question author-machine) | unknown | - | read 2026-12-03 |
+| Who answers for you? | Zed Industries makes it; the author installs it - until the rhizcut (decision 2026-12-03-zed-server-follows-the-client) | declared | in place on the machine | read 2026-12-03 |
+| How do I ask you? | Through its window; nothing asks it in a declared shape | text | the live process | read 2026-12-03 |
+| Where did you come from? | Upstream's stable release | declared | in place on the machine | read 2026-12-03 |
+| Why are you here? | The author's window (decision 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server) | declared | what is written | read 2026-12-03 |
+| What do you touch? | It opens the lab project through Zed's remote server on the lab. Touched by: The author works in. | links | - | - |
+| Are you still true, and who ends you? | Until its own update; an update changes the lab server it needs | declared | in place on the machine | read 2026-12-03 |
+| Who may change you? | The author | declared | in place on the machine | read 2026-12-03 |
+| How do we know? | Not installed; whether he sees agents' edits live is not measured (proof author-sees-edit) | unknown | - | read 2026-12-03 |
+
+</details>
+
+### Zed's remote server on the lab
+
+The headless half of Zed that runs on the lab for a remote project: it starts rust-analyzer, terminals and tasks there
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | ~/.zed_server/zed-remote-server-CHANNEL-VERSION on the lab: its name is its version, and it must equal the client's | asked | in place on the machine | read 2026-12-03 (rust-ide-design-after-ways) |
+| What are you? | Zed's headless half: language servers, terminals and tasks of a remote project run in it | declared | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
+| Where are you? | ~/.zed_server of the lab user, where Zed puts it | declared | in place on the machine | read 2026-12-03 (rust-ide-design-after-ways) |
+| Who answers for you? | Zed: it fetches the server matching the client (decision 2026-12-03-zed-server-follows-the-client) | declared | in place on the machine | read 2026-12-03 (rust-ide-design-after-ways) |
+| How do I ask you? | zed-remote-server-... version | asked | in place on the machine | read 2026-12-03 (rust-ide-design-after-ways) |
+| Where did you come from? | Downloaded by Zed on the lab, or uploaded from the client (upload_binary_over_ssh) | declared | in place on the machine | read 2026-12-03 (rust-ide-design-after-ways) |
+| Why are you here? | rust-analyzer runs where the code is: on the lab | declared | what is written | read 2026-12-03 |
+| What do you touch? | It starts and speaks LSP to rust-analyzer, the engine. Touched by: Zed, the author's window opens the lab project through. | links | - | - |
+| Are you still true, and who ends you? | One stays per client version; nobody removes the old ones (limit zed-servers) | nobody | in place on the machine | read 2026-12-03 |
+| Who may change you? | Zed; its settings on the lab are the composition's (rust-analyzer's path only), written by the install app | declared | in place on the machine | designed 2026-12-03 |
+| How do we know? | Not yet: proof author-sees-edit | unknown | - | designed 2026-12-03 |
+
+</details>
+
+### The author
+
+The person the IDE is for: he works in Zed and reviews what agents did
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | grenudi | declared | - | read 2026-12-03 |
+| What are you? | The person who owns the projects and decides | declared | - | read 2026-12-03 |
+| Where are you? | At his own machine; which machine and system his Zed runs on is not recorded (question author-machine) | unknown | - | read 2026-12-03 |
+| Who answers for you? | Himself | declared | - | read 2026-12-03 |
+| How do I ask you? | Through the Top Coordinator, in the Claude app | declared | - | read 2026-12-03 |
+| Where did you come from? | - | declared | - | read 2026-12-03 |
+| Why are you here? | His words, as turns in this base | declared | - | read 2026-12-03 |
+| What do you touch? | It works in Zed, the author's window. | links | - | - |
+| Are you still true, and who ends you? | - | declared | - | read 2026-12-03 |
+| Who may change you? | Everything; nothing upstream, system-wide or with root without his word | declared | - | read 2026-12-03 |
+| How do we know? | His turns, recorded verbatim with the moment | declared | - | read 2026-12-03 |
+
+</details>
+
+### A pin move
+
+A new nixpkgs (and so rust-analyzer, bridge, Zed) arriving: a branch from nix flake update that lands only when the proofs pass on it
+
+<details><summary>its answers</summary>
+
+| Question | Answer | Form | Stage | Checked |
+|---|---|---|---|---|
+| Which one are you? | Its branch, and the nixpkgs revision its flake.lock names | asked | what is written | designed 2026-12-03 |
+| What are you? | A changed flake.lock: git diff of it, and nix flake metadata --json on the branch | asked | the pin | designed 2026-12-03 |
+| Where are you? | A branch of grenudi/rust-ide-one named for the role and the move (builder/pin-YYYY-MM-DD) | declared | what is written | designed 2026-12-03 |
+| Who answers for you? | rust-ide-one-builder | declared | what is written | designed 2026-12-03 |
+| How do I ask you? | gh pr list for its pull request and gh pr checks for the proofs | asked | what is written | designed 2026-12-03 |
+| Where did you come from? | nix flake update, run on a branch - by the builder, later by a weekly timer (question pin-move-timer) | declared | what is written | designed 2026-12-03 |
+| Why are you here? | rust-analyzer moves weekly; the composition follows it only when the proofs pass | declared | what is written | designed 2026-12-03 |
+| What do you touch? | It changes flake.lock of The flake (pins and builds). | links | - | - |
+| Are you still true, and who ends you? | Ends when it lands (the proofs pass) or is closed with the failing proof recorded (limit pin-move-branch) | declared | what is written | designed 2026-12-03 |
+| Who may change you? | rust-ide-one-builder lands it with land | declared | what is written | designed 2026-12-03 |
+| How do we know? | Proofs ide-rename and one-settings, run on the branch's build | unknown | - | designed 2026-12-03 |
+
+</details>
+
+## Limits and lifetimes
+
+Anything the composition makes that is finite or temporary - a process, memory, a folder, a branch, the store - has an owner, an end and a measure. A known value always carries the day it was seen and where; where nothing has been measured, it says not known yet.
+
+| What is finite | Part | Owner | Ends | Measured by | Known |
+|---|---|---|---|---|---|
+| Nix store space held by the gc root; each pin move adds a closure | The built composition on a machine | The install app on that machine (one gc root per user) | Replaced at each pin move; the old closure freed at the lab keeper's next garbage collection | nix path-info -S of the gc root's closure | not known yet |
+| A bridge process and its rust-analyzer, one per working session | The agent bridge | The agent session that started it | When the session's input to it closes - the carried patch (PR #140) makes it exit then | Bridges whose parent session is gone, counted from the process table | A bridge stayed after its input closed (2026-12-02, rust-ide-rename-measured) |
+| Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds | The agent bridge | The composition owns the per-bridge figure; the number running at once is owned by whoever starts sessions (orchestration), against a budget the lab's keeper sets (not set: question memory-budget) | With each bridge | Resident memory of each bridge and its rust-analyzer, and their sum, from the process table | 1.6-1.7 GB peak per bridge from a cold start, one rename on osfact; 2.8 GB peak analysing all of lab-tools (2026-12-02, rust-ide-rename-measured) |
+| Time: Claude Code waits 30 s by default (MCP_TIMEOUT) for an MCP server to start | The Claude Code plugin | Claude Code owns the limit; the composition keeps under it by never building at start | - | Proof plugin-starts: time from launch to the bridge's answer to initialize, from the installed build | 6.6 s for the whole rename test, warm (2026-12-02, rust-ide-composition-looked-around) |
+| Disk: one cargo build folder per worktree | A worktree's build folder | The worktree's session; the place is the build home ideal-agent declares | With its worktree - by whoever removes the worktree (question target-dir-ends) | Size of the build home per worktree, and folders whose worktree is gone | not known yet |
+| Disk: one Zed remote server per client version, in the lab user's ~/.zed_server | Zed's remote server on the lab | Nobody yet: Zed adds them and removes none | Not known yet - a limit nobody owns | Size and count of ~/.zed_server's servers | not known yet |
+| A branch from nix flake update | A pin move | rust-ide-one-builder | Lands when the proofs pass on it; else closed within a week, its failing proof recorded | Open pin-move branches older than a week (gh pr list) | not known yet |
+
+## The proofs
+
+The design counts as done only where a test shows it. Each proof asks the stage it speaks of - the running bridge, the installed build, the files the flake writes - and lives in its owner's repository, in Rust. One passes today against the research's stand-in; the rest are the builder's first work, written to fail first.
+
+| Proof | It shows | Asks | Lives in | Stands | Proves done |
+|---|---|---|---|---|---|
+| `ide-rename` | Renaming one of two functions named read through the composition changes exactly its uses, and cargo check passes | what was built | grenudi/ideal-agent tests/ide_rename.rs (ignored; passes with RUST_IDE at the stand-in) | ignored (2026-12-02) | `rust-ide-agent-bridge` |
+| `no-client-options` | No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper | what is written | grenudi/rust-ide-one tests/, Rust, reading the files the flake builds | not-written (2026-12-03) | `rust-ide-repository` |
+| `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
+| `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
+| `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-agent-bridge` |
+| `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-agent-bridge` |
+| `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
+| `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
+
+## Where the research is thin
+
+Plainly: the parts that were measured (rust-analyzer's rename against text search, one bridge's cost) rest on one rename in one crate on one day. The rest was read from sources, not run: whether one settings file reaches every client, how the bridge behaves with its patches, Claude Code's LSP tool against this composition, several bridges at once, and whether the author can watch an agent's edit land live. Each is a question with the cheapest way to settle it, and most are settled by the build's first proofs.
+
+### For the author to decide
+
+- **Which machine and system will your Zed run on, and may it auto-update?** One line from you; an auto-updating client fetches a new lab server at each update (decision 2026-12-03-zed-server-follows-the-client), which is fine until the rhizcut. (`author-machine`)
+- **How many agents may hold a bridge at once on the lab?** At 1.6-1.7 GB each (2026-12-02), eight would take about 14 GB of the lab's 31 GB beside the lanes' builds; a number from you, or from the lab's keeper with your word, becomes the budget orchestration counts against. (`memory-budget`)
+- **May a weekly timer on the lab open a pin-move branch by itself?** Yes or no; without it the builder moves the pin by hand when a proof or a release asks. (`pin-move-timer`)
+
+### For the build to measure first
+
+- **Does rust-analyzer ignore the gopls codelens options mcp-language-server sends it?** Same one-time look at initialize through the bridge; proof one-settings shows whether settings still hold. (`gopls-keys`)
+- **Does Claude Code's LSP tool work against the composition, and does it take an MCP-less reading load off the bridge?** Run it once in an agent session with the plugin installed: references and diagnostics after an edit. (`lsp-tool-run`)
+- **What do several bridges at once cost - memory and the lanes' build times?** Start four bridges on four worktrees, measure their sum and one lane build beside them; record as the limits row's known value with its day. (`memory-at-n`)
+- **Which of the settings we want does rust-analyzer.toml support, at the pinned rust-analyzer?** The first proof (one-settings) per option: each that shows no effect through the file is recorded, and only those are rendered as client options. (`ra-toml-options`)
+- **Does the pinned rust-analyzer work with each project's own toolchain (proc-macro server, std sources)?** Run proof ide-rename on lab-tools, osfact and ideal-agent, each with its own toolchain. (`toolchain-skew`)
+- **Does Zed send rust-analyzer options of its own that would beat the user file?** Start Zed against the wrapper with RA_LOG=info once and read what initialize carried - a one-time look, not a check. (`zed-sends-options`)
+
+### For research to read
+
+- **Can the author watch an agent's edits appear live in Zed when the agent writes files on the lab?** Measured with the lab install: proof author-sees-edit. If Zed shows changed files only on focus, the gap goes to rust-ide-presence-later. (`live-view`)
+- **Whose step removes a worktree's build folder when the worktree goes?** Ask ideal-agent's owner whether its worktree removal (after land) can remove the folder the build home declares for that worktree. (`target-dir-ends`)
+
+## The build, in order
+
+One item at a time, each landed and read back before the next; each is done when its proofs pass. Nothing here starts before the author has reviewed this design.
+
+```mermaid
+flowchart TD
+  rust_ide_repository["rust-ide-repository"]
+  rust_ide_agent_bridge["rust-ide-agent-bridge"]
+  rust_ide_bridge_trial["rust-ide-bridge-trial"]
+  rust_ide_on_the_lab["rust-ide-on-the-lab"]
+  rust_ide_composition_limits["rust-ide-composition-limits"]
+  rust_ide_tools_table_row["rust-ide-tools-table-row"]
+  rust_ide_effective_config["rust-ide-effective-config"]
+  rust_ide_acp_lsp_upstream["rust-ide-acp-lsp-upstream"]
+  rust_ide_bridge_gaps["rust-ide-bridge-gaps"]
+  rust_ide_presence_later["rust-ide-presence-later"]
+  rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
+  rust_ide_repository --> rust_ide_agent_bridge
+  rust_ide_agent_bridge --> rust_ide_bridge_trial
+  rust_ide_repository --> rust_ide_on_the_lab
+  rust_ide_agent_bridge --> rust_ide_composition_limits
+  rust_ide_agent_bridge --> rust_ide_tools_table_row
+  rust_ide_repository --> rust_ide_zed_rhizcut
+```
+
+1. **rust-ide-repository** - The composition in grenudi/rust-ide-one as designed: a flake with the rust-analyzer wrapper and its settings, the patched bridge and an install app; settings/rust-analyzer.toml; the plugin
+   *Proof:* one-settings, no-client-options, plugin-starts, installed-is-main (tad q design, The proofs)
+2. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+   *Proof:* ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends
+   *Waits on:* rust-ide-repository
+3. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
+   *Proof:* the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
+   *Waits on:* rust-ide-agent-bridge
+4. **rust-ide-on-the-lab** - The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
+   *Proof:* author-sees-edit
+   *Waits on:* rust-ide-repository
+5. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+   *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
+   *Waits on:* rust-ide-agent-bridge
+6. **rust-ide-tools-table-row** - The composition's row in ideal-agent's tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to ideal-agent's owner, made by it
+   *Proof:* ideal-agent's tools table answers for rust-ide-one with no version in its row
+   *Waits on:* rust-ide-agent-bridge
+7. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
+   *Proof:* an upstream item recorded with the request; sent only on the author's word
+8. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
+9. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
+10. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
+11. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
+   *Proof:* a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
+   *Waits on:* rust-ide-repository
+
+## Sources
+
+- [ACP PR #2154: propose LSP proxy methods](https://github.com/agentclientprotocol/agent-client-protocol/pull/2154)
+- [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp)
+- [Claude Code: agent teams](https://code.claude.com/docs/en/agent-teams)
+- [Claude Code: code intelligence plugins and the LSP tool](https://code.claude.com/docs/en/plugins/code-intelligence.md)
+- [Claude Code: MCP and its environment variables](https://code.claude.com/docs/en/mcp)
+- [Claude Code: plugins reference](https://code.claude.com/docs/en/plugins-reference)
+- [Claude Code: VS Code extension](https://code.claude.com/docs/en/vs-code.md)
+- [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail)
+- [mcp-language-server](https://github.com/isaacphi/mcp-language-server)
+- [mcp-language-server issue #41: how to configure the language server (rust-analyzer)](https://github.com/isaacphi/mcp-language-server/issues/41)
+- [mcp-language-server PR #140: exit on stdin EOF, reliable child teardown](https://github.com/isaacphi/mcp-language-server/pull/140)
+- [mcp-language-server PR #141: rename on stale buffers corrupts files](https://github.com/isaacphi/mcp-language-server/pull/141)
+- [Open Collaboration Tools](https://github.com/eclipse-oct/open-collaboration-tools)
+- [rust-analyzer book: configuration](https://rust-analyzer.github.io/book/configuration.html)
+- [rust-analyzer config.rs at tag 2026-11-23](https://github.com/rust-lang/rust-analyzer/blob/2026-11-23/crates/rust-analyzer/src/config.rs)
+- [zeenix/rust-analyzer-mcp](https://github.com/zeenix/rust-analyzer-mcp)
+- [Serena](https://github.com/oraios/serena)
+- [Visual Studio Code Server license](https://code.visualstudio.com/license/server)
+- [Agent Client Protocol: overview](https://agentclientprotocol.com/protocol/overview)
+- [Zed collab crate README](https://github.com/zed-industries/zed/blob/main/crates/collab/README.md)
+- [Zed docs: configuring Zed](https://zed.dev/docs/configuring-zed)
+- [Zed docs: external agents](https://zed.dev/docs/ai/external-agents)
+- [Zed docs: remote development](https://zed.dev/docs/remote-development)
+
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-design-after-ways` (`tad q row --id ID`).*
+

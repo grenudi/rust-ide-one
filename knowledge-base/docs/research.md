@@ -87,3 +87,42 @@ Sources
 
 About
 : composition
+
+
+<a id="rust-ide-design-after-ways"></a>
+### rust-ide-design-after-ways
+
+Date
+: 2026-12-03
+
+Brief
+: The draft redone with one-research's ways: the bridge takes no rust-analyzer settings, so one user rust-analyzer.toml is their owner; mcp-language-server unmaintained, rename unsafe
+
+Question
+: What does the composition rest on once every fact has one owner asked in a declared shape, every answer names its stage, and every limit has an owner - and where is it still thin?
+
+Found
+: Redone 2026-12-03 from the first draft (decision 2026-12-03-the-composition-design, research rust-ide-composition-looked-around, which this supersedes) with one-research's ways (ideal-agent 0.3.86: one owner per fact; ask the owner in a declared shape; an answer from the thing with its stage named; state a record, text its rendering; every limit and lifetime owned; what is known has an age and a source) and the two findings handed to the design (F4: where a thing lives is declared and asked; F10: every thing answers the same eleven questions). The draft's thin points were read from their sources (material: sources-read.md).
+
+SETTLED BY READING (2026-12-03, high confidence unless said):
+- rust-analyzer (tag 2026-11-23) reads settings from the client (initializationOptions; on didChangeConfiguration it asks workspace/configuration), from a user rust-analyzer.toml under $XDG_CONFIG_HOME/rust-analyzer/, and from workspace rust-analyzer.toml files. For global options the client beats the user file; for local options the nearest workspace file beats the client. Its effective configuration cannot be asked - only read from its log as text.
+- The draft's bridge, mcp-language-server, cannot carry settings at all: it sends a fixed gopls map and answers {} (issue #41). So the only way one set of settings reaches every rust-analyzer the composition starts is a file rust-analyzer reads itself: the user rust-analyzer.toml, in a directory the composition owns and points XDG_CONFIG_HOME at - and no client may send options of its own, since a client's global options would win.
+- mcp-language-server is unmaintained in practice (last commit 2025-06-03; 34 open PRs). Its lingering after its session is a known bug with an open fix (#140: exit on stdin EOF). Worse, rename can silently corrupt a file edited on disk after it was opened (#141, open) - which is how agents work.
+- zeenix/rust-analyzer-mcp (Rust, MIT, maintained) refuses while rust-analyzer loads - a readiness answer from the thing - but returns rename edits without applying them (README only, medium confidence). Serena is maintained but Python and GPL (practice 21 rules it out). Claude Code's LSP tool reads (no rename) and takes initializationOptions and settings in lspServers.
+- Claude Code expands ${CLAUDE_PROJECT_DIR} in a plugin MCP server's command, args and env (the draft's thin point 7 closes); MCP_TIMEOUT is 30 s by default, so a server that builds at start can miss it (thin point 8: build at install, never at start).
+- Zed's remote server must match the client's exact version; the host's ~/.config/zed/settings.json wins over the client's, and lsp.rust-analyzer.binary.path resolves on the host. Until our rhizcut builds both halves from one tag, Zed fetches its own matching server and the composition owns only the host's settings.
+- ACP #2154 is an open draft RFD with no reviews (2026-11-18); claude-agent-acp has no lsp calls: agents cannot use Zed's rust-analyzer for some time.
+
+STILL THIN (each a question row with how to settle it): which rust-analyzer options the TOML file supports; whether Zed itself sends rust-analyzer options a user file would lose to; how rust-analyzer treats the bridge's gopls keys; memory with several bridges at once; whether rust-analyzer-mcp is the better bridge; whether the author can watch agents' edits live; who removes a worktree's build folder and Zed's old remote servers; the pinned rust-analyzer against each project's own toolchain; the author's machine. The measured figures (1.6-1.7 GB per bridge, 6.6-10.7 s, 20 text hits against 4) are one rename on one crate on 2026-12-02 (rust-ide-rename-measured).
+
+Sources
+: rust-analyzer-config-rs,rust-analyzer-book-configuration,mcp-language-server,mcp-language-server-issue-41,mcp-language-server-pr-140,mcp-language-server-pr-141,serena,rust-analyzer-mcp,claude-code-plugins-reference,claude-code-mcp,claude-code-code-intelligence,zed-remote-development,acp-pr-2154-lsp-proxy,claude-agent-acp
+
+About
+: composition
+
+Material
+: research/composition/2026-12-03/
+
+Supersedes
+: rust-ide-composition-looked-around
