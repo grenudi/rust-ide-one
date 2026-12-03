@@ -211,6 +211,18 @@ The composition's design is the rows of this base: its parts (parts), how each a
 
 </details>
 
+**Zed is customized on the lowest rung that can do it: declared files, then our own extension, then a rhizcut topic naming why those were not enough** (`2026-12-03-zed-customization-ladder`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Customizing Zed is a ladder; each change goes on the lowest rung that can do it. RUNG 1: Zed's own declared files - settings, keymap, tasks, snippets and themes - as files in this composition (settings/zed.json today, composed with the size, font and the rust-analyzer path by rust-ide-zed). RUNG 2: our own Zed extension in rust-ide-one, through Zed's extension API (language servers such as tombi, nil and marksman, grammars, context servers, slash commands, themes, snippets, debug adapters). RUNG 3: a rhizcut topic in grenudi/zed - a change to Zed's source - only where the extension API cannot do it (as with the ACP LSP proxy), each topic declared in settings/zed-topics.json naming what it does, why settings were not enough, why an extension was not enough, and the upstream item it travels with. Where the composition stands today, checked against the ladder: rung 1 only - settings/zed.json (auto_update off, the fonts, the rust-analyzer wrapper path and no rust-analyzer option) written fresh by the launcher at each start; rung 2 empty (no extension of ours yet; the planned language servers will arrive as rung 2, not as topics); rung 3 empty (grenudi/zed is a plain fork of upstream, its branches upstream's; no topic carried, the list is empty); nothing sits on the wrong rung. The proof zed-topics-name-their-reason (tests/zed_topics.rs, src/topics.rs) fails for a topic that does not name both reasons, so a source change cannot be added without saying why the lower rungs were not enough.
+
+*Why.* The author (2026-12-03): 'do we properly organize customizations to zed, as our own plugin or what? so that we touch its source with rhizcut topics only where established by zed proper way of customizing isnt enough and dont make a mess, is it already so?'. Checked: today only rung 1 is used; grenudi/zed carries no topic; the proof is new.
+
+*Rejected.* Topics for what an extension can do (language servers, grammars): each would have to be carried across every Zed release, rejected upstream or not. Our own plugin for Zed as the only rung: Zed's extension API is rung 2, but rung 1 (declared files) needs no code at all. A topic list without reasons: the mess he asked to avoid.
+
+</details>
+
 **Zed local on the lab now (rust-ide-zed: nixpkgs zed-editor, own data folder, composition settings, the host's NVIDIA GPU); remote development kept, declared, not installed** (`2026-12-03-zed-local-now-remote-kept`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -616,6 +628,7 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `no-client-options` | No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper | what is written | grenudi/rust-ide-one tests/, Rust, reading the files the flake builds | passing (2026-12-03) | `rust-ide-repository` |
 | `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `pin-timer` | The composition keeps a weekly user timer for the pin move: valid units, a service that runs the installed job, linked by the install app | in place on the machine | grenudi/rust-ide-one tests/pin_timer.rs, Rust | passing (2026-12-03) | `rust-ide-pin-timer` |
+| `zed-topics-name-their-reason` | Every topic grenudi/zed carries for us names why settings and an extension were not enough, and the upstream item it travels with | what is written | grenudi/rust-ide-one tests/zed_topics.rs and src/topics.rs, Rust | passing (2026-12-03) | - |
 | `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `bridge-memory` | A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day | the live process | grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace) | passing (2026-12-03) | `rust-ide-composition-limits` |

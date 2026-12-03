@@ -275,3 +275,25 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="zed-topics-name-their-reason"></a>
+### zed-topics-name-their-reason
+
+Proves
+: Every topic grenudi/zed carries for us names why settings and an extension were not enough, and the upstream item it travels with
+
+Part
+: flake
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one tests/zed_topics.rs and src/topics.rs, Rust
+
+State
+: passing
+
+Day
+: 2026-12-03
