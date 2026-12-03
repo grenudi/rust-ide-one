@@ -22,6 +22,8 @@ pub struct Config {
     pub software_icd: String,
     /// nix's libraries the host driver needs beside it (libglvnd, X11), as a library path.
     pub support_libs: String,
+    /// sqlite3, to record a trusted folder in Zed's database.
+    pub sqlite3: PathBuf,
     pub scale: Rule,
     /// Font names the try-out knows -> the family Zed is given.
     pub fonts: std::collections::BTreeMap<String, String>,
@@ -112,6 +114,82 @@ pub fn exec_zed(dir: &Path, config: &Config, folder: Option<&Path>) -> std::io::
         command.arg(folder);
     }
     command.exec()
+}
+
+/// Zed's databases under its data folder: every release channel's db.sqlite (not the global one) that has the
+/// trusted_worktrees table.
+fn zed_databases(sqlite3: &Path, data: &Path) -> Result<Vec<PathBuf>> {
+    let dbs = data.join("db");
+    let entries = std::fs::read_dir(&dbs).with_context(|| {
+        format!(
+            "Zed has not been started yet ({} is missing): its first start shows the trust popup",
+            dbs.display()
+        )
+    })?;
+    let mut found = Vec::new();
+    for entry in entries.flatten() {
+        let db = entry.path().join("db.sqlite");
+        if entry.file_name() == "0-global" || !db.exists() {
+            continue;
+        }
+        let tables = Command::new(sqlite3)
+            .arg(&db)
+            .arg("SELECT name FROM sqlite_master WHERE name = 'trusted_worktrees';")
+            .output()
+            .context("sqlite3")?;
+        if String::from_utf8_lossy(&tables.stdout).trim() == "trusted_worktrees" {
+            found.push(db);
+        }
+    }
+    anyhow::ensure!(
+        !found.is_empty(),
+        "no Zed database with a trusted_worktrees table under {}: start Zed once",
+        dbs.display()
+    );
+    Ok(found)
+}
+
+/// A text as an SQL literal.
+fn sql_text(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "''"))
+}
+
+/// Records one folder as trusted in Zed's own database - the row Zed writes when the author clicks Trust - so that no
+/// popup waits for an agent that works in that folder. Only that folder, never its parents or all folders; a folder
+/// already recorded is not recorded twice; waits up to 5 s for a running Zed's write lock. Returns the folder's
+/// canonical path: the one to open, so that what is trusted is what Zed is given.
+pub fn trust(sqlite3: &Path, data: &Path, folder: &Path) -> Result<PathBuf> {
+    let folder = folder
+        .canonicalize()
+        .with_context(|| format!("{}", folder.display()))?;
+    anyhow::ensure!(
+        folder.is_dir(),
+        "{} is not a folder: an agent trusts the folder it works in",
+        folder.display()
+    );
+    let text = folder
+        .to_str()
+        .with_context(|| format!("{} is not UTF-8", folder.display()))?;
+    let path = sql_text(text);
+    let sql = format!(
+        "INSERT INTO trusted_worktrees (absolute_path) SELECT {path} WHERE NOT EXISTS (SELECT 1 FROM trusted_worktrees WHERE absolute_path = {path} AND connection_kind IS NULL);"
+    );
+    for db in zed_databases(sqlite3, data)? {
+        let out = Command::new(sqlite3)
+            .arg("-cmd")
+            .arg(".timeout 5000")
+            .arg(&db)
+            .arg(&sql)
+            .output()
+            .context("sqlite3")?;
+        anyhow::ensure!(
+            out.status.success(),
+            "sqlite3 on {}: {}",
+            db.display(),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    Ok(folder)
 }
 
 #[cfg(test)]

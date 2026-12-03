@@ -617,3 +617,24 @@ Found
 
 About
 : editor
+
+
+<a id="rust-ide-zed-trust-measured"></a>
+### rust-ide-zed-trust-measured
+
+Date
+: 2026-12-03
+
+Brief
+: Zed records trust as a row in its db's trusted_worktrees; inserting one folder's row before the start stops the popup for that folder
+
+Question
+: How does Zed record a trusted folder, and can an agent trust only its own?
+
+Found
+: How Zed records a trusted folder, read from its database on the lab (Zed 1.30.2, 2026-12-03): <data folder>/db/<channel>/db.sqlite (here 0-stable) has a table trusted_worktrees (trust_id, absolute_path, connection_kind, host, user, port) and a restricted_worktrees table. A local folder is a row with only absolute_path; the author's own trust shows there as a row for /home (his click on Trust all in /home), which covers his own folders, not an agent's under a different data folder. A row is read when Zed opens a project.
+Measured with a fresh data folder: the first start of a folder with no row logs 'Worktree ... is not trusted' (the popup); after `rust-ide-zed --trust FOLDER` inserted that one row, the next start logs no such line and no 'Waiting for worktree ... to be trusted'. It cannot help an instance already running (Zed reads the table at project open); Zed's first start in a data folder has no database yet, so the very first folder asks.
+Test processes: a started Zed is a server (libexec/zed-editor) that outlives the CLI, so a test must kill it by its data folder.
+
+About
+: editor

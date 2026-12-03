@@ -40,6 +40,15 @@ contract! {
         summary: "The buffer text size in px, 6 to 72 (the interface is one more), instead of the size derived from the display",
         ..Input::EMPTY
     };
+    /// Trust the folder being opened.
+    TRUST: bool = Input {
+        key: "trust",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("trust")),
+        summary: "For an agent working in FOLDER: record that one folder as trusted in Zed, so no popup waits for it (never its parents, never all folders); the author's own opening keeps Zed's popup",
+        ..Input::EMPTY
+    };
     /// Show the derivation and stop.
     EXPLAIN: bool = Input {
         key: "explain",
@@ -149,6 +158,14 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
         .get_from_or_default(asked)
         .filter(|f| !f.is_empty())
         .map(PathBuf::from);
+    let folder = if flag(&Contract::TRUST, asked) {
+        let named = folder
+            .as_deref()
+            .ok_or_else(|| anyhow!("--trust names the folder being opened: give FOLDER"))?;
+        Some(launch::trust(&config.sqlite3, &dir, named)?)
+    } else {
+        folder
+    };
     Err(anyhow!(launch::exec_zed(&dir, config, folder.as_deref())))
 }
 

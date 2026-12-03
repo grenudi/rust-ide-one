@@ -53,6 +53,18 @@ flowchart LR
 
 ## The decisions
 
+**No trust-all: the author keeps Zed's popup; an agent records trust for the one folder it works in (rust-ide-zed --trust FOLDER)** (`2026-12-03-agent-trusts-only-its-folder`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The author's rule (2026-12-03, after hearing what trust_all_worktrees allows): no trust-all. His own opening of a folder keeps Zed's popup. An agent trusts only the folder it works in, itself, so no popup waits for it: `rust-ide-zed --trust FOLDER` records that one folder as a row in Zed's own database (trusted_worktrees, the row Zed writes when he clicks Trust), before Zed starts. Never a parent, never all folders; a folder already recorded is not recorded twice; his own rows stay. It cannot reach a Zed instance already running (Zed reads the table when it opens a project), and the first start in a data folder has no database yet, so that one folder asks.
+
+*Why.* The author (2026-12-03): 'i think then a popup is better. i just dont want to see the popup when an agent spawns and uses ide, so the agent will trust it by themselves instead of being blocked by the user clicking'. Measured: research rust-ide-zed-trust-measured.
+
+*Rejected.* session.trust_all_worktrees in the shipped settings: it trusts every folder, which is what he rejected. Trusting a parent folder (/home or the worktree home): it covers other agents' and his own unrelated folders. A bypass that edits Zed's settings per run: the table is Zed's own record and the same row his click writes.
+
+</details>
+
 **One owner per fact: flake.lock for versions, a declarer per place, build at install and run from it, one rust-analyzer.toml read as its user file, no client options** (`2026-12-03-every-answer-from-its-owner`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -94,6 +106,18 @@ The launcher is a Rust program (src/: display, scale, launch; rust-ide-zed), not
 *Why.* The author (2026-12-03): 'isnt there a default comfortable size dynamically derived from the panel physical size, pixel density and default comfortable position of sitting in front of a panel?' and 'i need to see what works best for me'. Practice 21: logic is Rust; practice 43: the surface is declared with argenv. Measured: research rust-ide-scale-measured.
 
 *Rejected.* A shell wrapper with option parsing and the rule: logic in shell. The author's chosen px as the default: right on one monitor only (his earlier rejection of a hand-picked number). GPUI_X11_SCALE_FACTOR or Xft.dpi: not the Wayland path. Reading the scale from KWin's own heuristic: it is integer steps from dpi, not a viewing-distance rule. A symlink to the store settings: Zed cannot write its own changes there.
+
+</details>
+
+**A weekly user timer opens a pin-move branch; it lands only when the proofs pass on a staging install, then the real install follows** (`2026-12-03-pin-move-weekly`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+A weekly user systemd timer on the lab moves the pins by itself, and the move lands only when the proofs pass. The composition keeps it: the flake builds the job (rust-ide-pin-move) and the two units (rust-ide-pin-move.service and .timer, Mondays 07:00 with a random delay up to 30 minutes, Persistent so a missed week runs at the next start); the install app links the units into ~/.config/systemd/user, and enabling the timer is one command, systemctl --user enable --now rust-ide-pin-move.timer. The job: a branch from main (the agent environment's branch), nix flake update, nothing more if flake.lock did not change; a staging install into a folder of its own (XDG_DATA_HOME, XDG_BIN_HOME and XDG_CONFIG_HOME pointed away, so neither the real install nor the author's links, fonts and units are touched); cargo test against that install; only if every proof passes, commit and land; then the real install is replaced from the landed main. A failing proof stops the job: the unit fails, its log is in the journal, nothing lands, and the branch's worktree is pruned in three days (limit pin-move-branch). Shell is used as glue only: commands in order, no parsing.
+
+*Why.* The author (2026-12-03, '1 yes 2 yes'): yes, a weekly timer on the lab may open a pin-move branch by itself. The design: a pin moves only by nix flake update on a branch that lands when the proofs pass. Pattern: tad-update-pins and idealkb-update-pins are the same shape (a user timer running a job that lands through CI).
+
+*Rejected.* Running the proofs against the real install: a bad pin would replace what sessions run before the proofs said so. Enabling the timer from the install app: the standing change is one visible command. A timer that lands without proofs: the design says it lands only when they pass. A weekly job as Rust: it only orders commands; no parsing or branching beyond a changed-lock test.
 
 </details>
 
@@ -579,11 +603,13 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `ide-rename` | Renaming one of two functions named read through the composition changes exactly its uses, and cargo check passes | what was built | grenudi/ideal-agent tests/ide_rename.rs (ignored; passes with RUST_IDE at the stand-in) | ignored (2026-12-02) | `rust-ide-agent-bridge` |
 | `no-client-options` | No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper | what is written | grenudi/rust-ide-one tests/, Rust, reading the files the flake builds | passing (2026-12-03) | `rust-ide-repository` |
 | `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
+| `pin-timer` | The composition keeps a weekly user timer for the pin move: valid units, a service that runs the installed job, linked by the install app | in place on the machine | grenudi/rust-ide-one tests/pin_timer.rs, Rust | passing (2026-12-03) | `rust-ide-pin-timer` |
 | `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `bridge-memory` | A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day | the live process | grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace) | passing (2026-12-03) | `rust-ide-composition-limits` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
+| `agent-trust` | An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent | in place on the machine | grenudi/rust-ide-one tests/agent_trust.rs, Rust | passing (2026-12-03) | `rust-ide-agent-trust` |
 | `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
 
 ## Where the research is thin
@@ -619,7 +645,6 @@ flowchart TD
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
-  rust_ide_agent_trust["rust-ide-agent-trust"]
   rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_scale_rule["rust-ide-scale-rule"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
@@ -648,13 +673,11 @@ flowchart TD
 10. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
-11. **rust-ide-agent-trust** - An agent trusts only the folder it works in: opening Zed or the bridge on a worktree records Zed's per-folder trust for that one folder, so no popup blocks it; the author's own opening keeps Zed's popup
-   *Proof:* an agent-opened folder is trusted without a popup; a folder the author opens still asks; no folder is trusted that the agent did not work in
-12. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
-   *Proof:* a timer unit kept by the composition runs the update on a branch and opens the pull request; it lands only on green proofs, else the branch is closed within a week with the failing proof recorded
-13. **rust-ide-scale-rule** - A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
+11. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+   *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
+12. **rust-ide-scale-rule** - A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
    *Proof:* tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out
-14. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+13. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
 
@@ -703,5 +726,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
 

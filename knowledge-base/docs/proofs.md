@@ -225,3 +225,53 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="pin-timer"></a>
+### pin-timer
+
+Proves
+: The composition keeps a weekly user timer for the pin move: valid units, a service that runs the installed job, linked by the install app
+
+Part
+: flake
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/pin_timer.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-pin-timer
+
+Day
+: 2026-12-03
+
+
+<a id="agent-trust"></a>
+### agent-trust
+
+Proves
+: An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent
+
+Part
+: zed
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/agent_trust.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-agent-trust
+
+Day
+: 2026-12-03

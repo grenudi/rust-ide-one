@@ -109,6 +109,7 @@
           host_libs = hostGpu.libs;
           software_icd = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.uname.processor}.json";
           support_libs = gpuSupport;
+          sqlite3 = "${pkgs.sqlite}/bin/sqlite3";
           scale = builtins.fromJSON (builtins.readFile ./settings/scale.json);
           fonts = { lilex = "Lilex"; iosevka = "Iosevka"; jetbrains-mono = "JetBrains Mono"; };
         });
@@ -132,11 +133,63 @@
           '';
         };
 
+        # The weekly pin move (decision 2026-12-03-pin-move-weekly, the author's yes): a branch from main with
+        # `nix flake update`, a staging install into a folder of its own (XDG_* pointed away, so the real install and
+        # the author's links are not touched), the proofs run against that install, and `land` only when they pass;
+        # then the real install is replaced from the landed main. A failing proof stops the job (the unit fails, its
+        # log is in the journal) and nothing lands. One-off glue: commands in order, no parsing.
+        pin-move = pkgs.writeShellApplication {
+          name = "rust-ide-pin-move";
+          runtimeInputs = [ pkgs.git pkgs.nix ];
+          text = ''
+            export AGENT_NAME=rust-ide-one-builder.pin-move
+            # shellcheck disable=SC1091
+            . "$HOME/Projects/grenudi/ideal-agent/scripts/agent-env"
+            cd "$HOME/Projects/grenudi/rust-ide-one"
+            branch "builder/pin-move-$(date +%F-%H%M)"
+            here="$PWD"
+            nix --extra-experimental-features 'nix-command flakes' flake update
+            git diff --quiet flake.lock && { echo "the pins are current: nothing to move"; cd "$HOME"; git -C "$HOME/Projects/grenudi/rust-ide-one" worktree remove --force "$here"; exit 0; }
+            stage="$AGENT_BUILD/pin-move-stage"
+            ( export XDG_DATA_HOME="$stage/data" XDG_BIN_HOME="$stage/bin" XDG_CONFIG_HOME="$stage/config"
+              nix --extra-experimental-features 'nix-command flakes' run .#install
+              cargo test )
+            git commit -q flake.lock -m "build: the weekly pin move (nix flake update), proofs green on a staging install"
+            land
+            nix --extra-experimental-features 'nix-command flakes' run --refresh github:grenudi/rust-ide-one#install
+          '';
+        };
+
+        # The user units for it, kept by the composition and linked by the install app; enabling the timer is the
+        # one command `systemctl --user enable --now rust-ide-pin-move.timer`.
+        pin-move-service = pkgs.writeText "rust-ide-pin-move.service" ''
+          [Unit]
+          Description=Move rust-ide-one's pins (nix flake update) when the proofs pass on the result
+          [Service]
+          Type=oneshot
+          ExecStart=%h/.local/share/${root}/bin/rust-ide-pin-move
+        '';
+        pin-move-timer = pkgs.writeText "rust-ide-pin-move.timer" ''
+          [Unit]
+          Description=Move rust-ide-one's pins, every week
+          [Timer]
+          OnCalendar=Mon 07:00
+          RandomizedDelaySec=30m
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+        '';
+
         # What the install app puts in the gc root: the binaries every client starts.
         composition = pkgs.symlinkJoin {
           name = "rust-ide-one";
-          paths = [ rust-analyzer bridge rust-ide-zed fonts ];
-          postBuild = "ln -s ${zed-settings} $out/zed-settings.json";
+          paths = [ rust-analyzer bridge rust-ide-zed fonts pin-move ];
+          postBuild = ''
+            ln -s ${zed-settings} $out/zed-settings.json
+            mkdir -p $out/share/systemd/user
+            ln -s ${pin-move-service} $out/share/systemd/user/rust-ide-pin-move.service
+            ln -s ${pin-move-timer} $out/share/systemd/user/rust-ide-pin-move.timer
+          '';
         };
 
         default = composition;
@@ -160,6 +213,10 @@
               data="''${XDG_DATA_HOME:-$HOME/.local/share}"
               mkdir -p "$data/fonts"
               ln -sfn "$place/share/fonts" "$data/fonts/rust-ide-one"
+              units="''${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+              mkdir -p "$units"
+              ln -sfn "$place/share/systemd/user/rust-ide-pin-move.service" "$units/rust-ide-pin-move.service"
+              ln -sfn "$place/share/systemd/user/rust-ide-pin-move.timer" "$units/rust-ide-pin-move.timer"
               echo "installed: $(readlink "$place")"
             '';
           }}/bin/rust-ide-install";
