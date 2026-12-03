@@ -474,25 +474,13 @@ About
 : ide-kernel-tools
 
 Aspect
-: name
-
-Says
-: Others call such a bundle a profile or extension pack (VS Code), a layer or module (Emacs). Here 'layer', 'profile', 'module', 'plugin', 'extension' and 'console' already mean something else, so the proposal is 'pack', and for the kernel one the plain 'kernel': the kernel pack. Alternatives: kernel-one, linux-kernel-ide-one (the author's first try), kdev. The composition itself, now called rust-ide-one, serves far more than Rust; renaming it is a separate, later, mechanical change. Recommended then: dev-one. 'ide-one' is one letter from the author's own idea-one and is rejected. The author decides both names.
-
-
-### Row 40
-
-About
-: ide-kernel-tools
-
-Aspect
 : skills
 
 Says
 : A skill keeps the way and where to ask, never a flag or a version. The plugin's rust-ide skill becomes a few lines: use the front's tools for every kind of file the table lists, never grep and sed, ask the list what a tree offers; its list of kinds is produced from the table. The skill for sending a kernel patch becomes the order of steps (reproduce, fix, build, run the gate, take the trailer lines from the gate's record, hand to the author, never send). The lanes drop copied command lines for one pointer. Their tests ask the list instead of reading files.
 
 
-### Row 41
+### Row 40
 
 About
 : ide-kernel-tools
@@ -504,7 +492,7 @@ Says
 : The author said yes to the kernel's own rule: patches that go to the kernel carry an Assisted-by line naming the tools that were run, no Signed-off-by from an agent (his is added when he sends), and not our Co-Authored-By. The line is printed from the gate's record of what ran, so it cannot name a tool that did not.
 
 
-### Row 42
+### Row 41
 
 About
 : ide-kernel-tools
@@ -514,3 +502,15 @@ Aspect
 
 Says
 : Sashiko, Google's patch reviewer, is free software, but each review sends the patch and the files around it to a paid model provider, by default Google's Gemini; it can use Claude, a compatible endpoint, or an agent CLI instead. The author said to try it if free. One trial is filed: one already-public series, a provider he picks, cost and findings recorded; private code is never sent without his word on the provider.
+
+
+### Row 42
+
+About
+: ide-kernel-tools
+
+Aspect
+: name
+
+Says
+: The author settled it: the kernel toolset is the pack 'kernel' inside rust-ide-one, and rust-ide-one stays the name of the whole ('it speaks for itself on multiple levels'). No separate product name, no rename. 'Pack' is the word for a declared, switchable bundle of one domain's tools; layer, profile, module, plugin, extension and console already mean something else here.

@@ -30,7 +30,7 @@ Three places and one outside. While editing: the IDE and the agents' front show 
 
 **The pack.** The author asked for one thing, 'a developer console for work', so that the kernel tools are backed by the IDE and not scattered in instructions. The answer: a pack inside the one composition, not a second plugin. A pack is a folder that declares, once, everything one domain adds: its file kinds and language servers, its checks, the tools to install, the Zed tasks, the b4 settings and the text of its skill. The composition switches it on as one thing. Agents still have one front and one broker, and the author still has one Zed, so there is one keyhole for both. The 'console' is the pack's one list of what can be asked of a kernel tree, shown three ways from the same rows: on the command line, in the agents' tool menu and in Zed's task list. What is true of any kernel tree lives in the pack; what is true of the Pixel 2 (which topics are gated, its recipients) stays in the walleye lane, which calls the pack.
 
-**Its name.** Others call such a bundle a profile or extension pack (VS Code), a layer or module (Emacs). Here 'layer', 'profile', 'module', 'plugin', 'extension' and 'console' already mean something else, so the proposal is 'pack', and for the kernel one the plain 'kernel': the kernel pack. Alternatives: kernel-one, linux-kernel-ide-one (the author's first try), kdev. The composition itself, now called rust-ide-one, serves far more than Rust; renaming it is a separate, later, mechanical change. Recommended then: dev-one. 'ide-one' is one letter from the author's own idea-one and is rejected. The author decides both names.
+**Its name.** The author settled it: the kernel toolset is the pack 'kernel' inside rust-ide-one, and rust-ide-one stays the name of the whole ('it speaks for itself on multiple levels'). No separate product name, no rename. 'Pack' is the word for a declared, switchable bundle of one domain's tools; layer, profile, module, plugin, extension and console already mean something else here.
 
 **Skills shrink to pointers.** A skill keeps the way and where to ask, never a flag or a version. The plugin's rust-ide skill becomes a few lines: use the front's tools for every kind of file the table lists, never grep and sed, ask the list what a tree offers; its list of kinds is produced from the table. The skill for sending a kernel patch becomes the order of steps (reproduce, fix, build, run the gate, take the trailer lines from the gate's record, hand to the author, never send). The lanes drop copied command lines for one pointer. Their tests ask the list instead of reading files.
 
@@ -84,6 +84,18 @@ SKILLS BECOME POINTERS: a skill holds the way and where to ask, never a flag or 
 
 </details>
 
+**The kernel pack is called kernel (packs/kernel) inside rust-ide-one; no separate product name and no rename of the composition (the author)** (`2026-12-03-kernel-pack-is-named-kernel`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+There is no separate product name and no rename. The kernel toolset is the pack `kernel` (folder packs/kernel/, `rust-ide-check list --pack kernel`) inside rust-ide-one, and rust-ide-one stays the name of the one developer environment for agents and the author. 'pack' stays the word for a declared, switchable bundle of one domain's tools. This settles the questions kernel-pack-name and composition-name-later; the item kernel-pack-name-applied is met by using `kernel` from the first commit.
+
+*Why.* The author, 2026-12-03: 'on the name rust-ide-one sounds about right, thats what one is there for, it speaks for itself on multiple levels'. Nothing to rename, so the binaries, plugin id and tool names stay stable.
+
+*Rejected.* linux-kernel-ide-one and kernel-one (a separate product name for a pack: it is not a whole composition); kdev (a made-up word); renaming the composition to dev-one, bench-one, ide-one (one letter from his idea-one) or code-one: the author keeps rust-ide-one. Words for the bundle already rejected: layer, profile, module, plugin, extension, console, bundle, kit, perspective.
+
+</details>
+
 **No Python of ours around the kernel's tools: gen_compile_commands.py is replaced by Rust, the kernel's own W=1, dtbs_check and spatch Python stay inside their pinned packages and are named as a limit** (`2026-12-03-kernel-python-tools-are-not-ours`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -134,11 +146,6 @@ On kernel commits that go upstream (the topics that have an upstream item; `tad 
 
 ## Open questions
 
-### For the author to decide
-
-- **rust-ide-one now serves Rust, Nix, TOML, C, devicetree and Kconfig: should the composition be renamed, and to what - later, once packs exist?** Not now: the binaries (rust-ide-zed, rust-ide-compdb, rust-ide-check ...), the plugin id (rust-ide-one:rust, the tool names agents see), the repository, the flake and every record carry the name, and a rename is one mechanical change worth doing once, after the pack layout exists. When it is done, recommended 'dev-one' (the one composed developer environment; short; no domain in it). Alternatives: 'bench-one' (a workbench), 'kernel-ide-one' (rejected: a domain in the name of a whole that serves Rust, Nix, TOML and C), 'ide-one' (rejected: one letter from 'idea-one', his new direction, and easy to mistype), 'code-one' (Microsoft's word). He decides when; until then 'rust-ide-one' stays, and the pack lives in it. (`composition-name-later`)
-- **What is the kernel pack called? Recommended: 'kernel' (the kernel pack). Alternatives kernel-one, linux-kernel-ide-one, kdev** The author's call, with the words weighed (research kernel-pack-prior-art). THE KIND OF THING: 'pack' - VS Code's extension pack and profile, Emacs' layer and module: a declared, switchable bundle of one domain's tools; free in this base. Rejected: layer (Zed's settings layers, lab-tools' layer), profile (Zed's and VS Code's saved settings), module (kernel and Rust), plugin and extension (the Claude plugin and Zed's extension, which a pack is not), console (the lab's serial console), bundle, kit, perspective (vague or jargon). THE KERNEL ONE: recommended 'kernel' - the kernel pack, `packs/kernel/`, `rust-ide-check list --pack kernel`: the plain word, one meaning, names what it serves. Alternatives: 'kernel-one' (follows the '-one' family but says 'a whole composition', which it is not); 'linux-kernel-ide-one' (the author's first try: three words that repeat the composition's own, and 'linux-kernel' names a project); 'kdev' (a made-up word). Say which, or another. (`kernel-pack-name`)
-
 ### For the build to measure first
 
 - **How does the composition ship a Zed extension of its own with no store entry (extensions are installed by id)? Is a dev extension placed in Zed's data folder read at start?** the spike that opens item kernel-zed-adapter: place a one-line extension, start Zed, see the server named (`kernel-extension-shipping`)
@@ -154,9 +161,8 @@ First the table of checks and checkpatch on your change in the agents' front (sm
 
 1. **kernel-checks-in-the-table** - The kernel pack's first step: packs/kernel/ declares the c, dts and kconfig kinds with their servers (moved from settings/languages.json) and the checks (a program, scopes file/diff/range/tree, output shape, kinds); the table reads settings/languages.json plus every enabled pack (flake option packs); a library runs a check and reads compiler-style lines; rust-ide-check list|run; a kind may have a server and checks
    *Proof:* kernel-checks-table-declares: a Rust test over a scratch git repository: the table's checkpatch check on a diff of a file with one old and one new style problem returns exactly the new one, line numbered in the new file (the case measured 2026-12-03); and the table test no longer says 'a server or a lint, not both'
-2. **kernel-pack-name-applied** - Apply the name the author chooses for the kernel pack (default: kernel): folder, flake option, list --pack, the text of KERNEL.md; the composition's own rename is a separate question (composition-name-later)
+2. **kernel-pack-name-applied** - Use the name kernel for the pack from the first commit: folder packs/kernel, flake option, list --pack kernel; no rename of the composition (decision 2026-12-03-kernel-pack-is-named-kernel)
    *Proof:* a test that the pack's folder name is the id its table rows and flake option use
-   *Routed:* the author's word on the name (question kernel-pack-name)
 3. **kernel-plugin-skill** - The plugin's rust-ide skill shrinks to pointers: use the front's tools for every kind the table lists, never grep and sed, ask rust-ide-check list for what a tree offers; its kinds list is rendered from the table and held equal by a proof
    *Proof:* plugin-skill-names-kernel-kinds: the skill text names every kind of the table that has a server (a test reads the table)
 4. **kernel-sashiko-trial** - One Sashiko trial: sashiko review on one already-public series (a FROMLIST topic on lore), provider chosen by the author (Claude Code CLI keeps the code with Anthropic; Gemini sends it to Google), recording tokens or cost and what it finds that checkpatch, W=1 and dtbs_check did not
@@ -175,21 +181,21 @@ First the table of checks and checkpatch on your change in the agents' front (sm
 9. **kernel-gate-in-lab-tools** - lab-tools (lpoco bringup): a kernel check verb runs the gate at range scope in the sandbox: rust-ide-check checkpatch --strict on the range, the W=1 LLVM=1 build of the touched directories, dtbs_check W=1 for touched dtbs and dt_binding_check for touched bindings (the existing dt-check), and prints the run record; also runs rust-ide-compdb after a build (rust-ide-compdb-in-kernel-builds); coccinelle and sparse pinned beside the build's tools
    *Proof:* a lab-tools test that the verb exits non-zero on a fixture series with a new warning and zero on a clean one, and prints which tools ran
    *Waits on:* kernel-checks-in-the-table
-   *Routed:* routed by the Top to the lab-tools coordinator (linux-phone-oco/lab-tools): item for its builder
+   *Routed:* owned in the base of lab-tools (filed from rust-ide-one #38); this row only tracks it
 10. **kernel-sparse-measured** - Measure sparse on the walleye tree: runs on the LLVM=1 flags plus the arch's CHECKFLAGS without unknown-option noise? does make C=2 FILE.o check without recompiling? time per file
    *Proof:* a research row with the measure and the day; then sparse is declared as a check or dropped, with the reason
    *Waits on:* rust-ide-compdb-in-kernel-builds
 11. **kernel-b4-config-in-lane** - The lane's b4 config sets b4.prep-perpatch-check-cmd to the lane's own checkpatch command (rust-ide-check), so b4 prep --check and the gate cannot differ; b4 am for FROMLIST topics; sending stays the author's word
    *Proof:* a test that the config's check command is the gate's command
    *Waits on:* kernel-b4-config-verb
-   *Routed:* routed by the Top to the walleye coordinator: item for its builder
+   *Routed:* owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 12. **kernel-cocci-named-check** - Coccinelle 1.3.1 pinned (nixpkgs, with Python scripting inside the package); spatch --sp-file F.cocci PATH in patch mode as a named check answering the diff, with the tree's .cocciconfig; Zed shows the diff in the git panel
    *Proof:* kernel-cocci-patch-mode: a test that a one-rule SmPL file with no script:python renames a call in a fixture file and the check's answer is the diff
    *Waits on:* kernel-check-tool
 13. **kernel-gate-in-walleye-land-check** - The walleye lane's land-check runs the gate for each topic with an upstream item (tad q upstreaming) and refuses on a finding; the trailer rule waits for the author's answer (question kernel-trailers)
    *Proof:* a land-check test that a topic with a new checkpatch finding is refused and the same topic fixed passes
    *Waits on:* kernel-gate-in-lab-tools
-   *Routed:* routed by the Top to the walleye coordinator (linux-phone-oco/google-walleye-lab): item for its builder
+   *Routed:* owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 14. **kernel-trailers-verb** - rust-ide-check trailers RANGE: validates each commit (no agent Signed-off-by, no Co-Authored-By on upstream-bound topics, Assisted-by present) and prints the Assisted-by line the run record supports; the gate calls it (decision 2026-12-03-kernel-trailers-assisted-by)
    *Proof:* kernel-trailers-from-the-record: a test that a commit naming a tool the record does not show is refused, and a clean one prints the line
    *Waits on:* kernel-check-tool
@@ -202,11 +208,11 @@ First the table of checks and checkpatch on your change in the agents' front (sm
 17. **kernel-cocci-library-in-lane** - A home for our own semantic patches (patch mode, pure SmPL, no script:python) in the lane's repository, each with the fixture it was written against
    *Proof:* a test that each .cocci file has a fixture, and applies cleanly to it
    *Waits on:* kernel-cocci-named-check
-   *Routed:* routed by the Top to the walleye coordinator: item for its builder
+   *Routed:* owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 18. **kernel-send-skill** - ideal-agent: one short skill for sending a kernel patch, as pointers: the order (reproduce, fix, build, rust-ide-check gate, trailers from its record, hand to the author, never send, dry-run read by him), no flag or version in it; bring-up-a-part's upstream step points to it
    *Proof:* a skill-lint test that the skill names no tool version or flag (those are asked of rust-ide-check list), and that bring-up-a-part links it
    *Waits on:* kernel-trailers-verb
-   *Routed:* routed by the Top to the ideal-agent coordinator (grenudi/ideal-agent): item for its builder; a skill, short, ways not specifics (practice 46)
+   *Routed:* owned in the base of ideal-agent (filed from rust-ide-one #38); this row only tracks it
 
 ## For the review
 
@@ -218,6 +224,7 @@ What the author decides: whether upstream-bound kernel commits swap our Co-Autho
 - 2026-12-03T20:07:30+01:00: would it be fitting to see how it then can be properly integrated into ide ?
 - 2026-12-03T20:40:00+01:00: yes, obviously
 - 2026-12-03T20:41:00+01:00: yes if its free, worth a trial
+- 2026-12-03T21:48:55+01:00: on the name rust-ide-one sounds about right, thats what one is there for, it speaks for itself on multiple levels
 
 *Research behind it: `kernel-checks-measured`, `kernel-pack-prior-art`, `kernel-tools-how-they-are-used`, `sashiko-free-and-where-it-sends` (`tad q row --id ID`); its material in `research/ide-kernel-tools/2026-12-03/`.*
 

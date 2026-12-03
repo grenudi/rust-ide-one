@@ -5,7 +5,7 @@
 - [Answers](answers.md): 140
 - [Backlog](backlog.md): 65
 - [Changes](changes.md): 19
-- [Decisions](decisions.md): 44
+- [Decisions](decisions.md): 45
 - [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Limits](limits.md): 10
@@ -19,6 +19,6 @@
 - [Sources](sources.md): 57
 - [Subjects](subjects.md): 12
 - [Summaries](summaries.md): 10
-- [Turns](turns.md): 46
+- [Turns](turns.md): 47
 - [Upstream Items](upstream_items.md): 0
 - [Upstreams](upstreams.md): 0
