@@ -1,3 +1,6 @@
 {
-  "auto_update": false
+  "auto_update": false,
+  "buffer_font_family": "Iosevka",
+  "ui_font_family": "Iosevka",
+  "terminal": { "font_family": "Iosevka" }
 }

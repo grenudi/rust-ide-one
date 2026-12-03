@@ -1,7 +1,7 @@
 {
   "reference_mm": 710,
   "reference_pixel_mm": 0.2645833,
-  "comfortable_css_px": 18,
+  "comfortable_css_px": 20.39,
   "classes": [
     { "name": "phone", "up_to_inches": 8, "distance_mm": 300 },
     { "name": "laptop", "up_to_inches": 17, "distance_mm": 500 },

@@ -638,3 +638,24 @@ Test processes: a started Zed is a server (libexec/zed-editor) that outlives the
 
 About
 : editor
+
+
+<a id="rust-ide-font-scope-measured"></a>
+### rust-ide-font-scope-measured
+
+Date
+: 2026-12-03
+
+Brief
+: --font set the code text only; now it sets code, terminal and interface; --ui-font sets the interface alone; Iosevka at 18 is his choice
+
+Question
+: Which of Zed's fonts does --font set, and should the whole editor follow one choice?
+
+Found
+: Which of Zed's fonts the launcher sets (2026-12-03, Zed 1.30.2 settings): before this change --font set buffer_font_family only - the code text (and, because Zed's terminal falls back to the buffer font when terminal.font_family is unset, the terminal too, but nothing said so); the interface (menus, panels, tabs, the file tree) kept ui_font_family, Zed's own sans. Now one choice sets the whole editor: --font sets buffer_font_family, terminal.font_family AND ui_font_family; --ui-font sets the interface alone. The family names a run writes are visible in <data>/config/settings.json, rewritten at each start.
+Interface: Iosevka Aile is Iosevka's proportional sibling (nix: iosevka-bin, variant Aile, 34.9.0), made to sit beside Iosevka; it is installed beside the others. Which reads better is a matter of his eyes: a proportional face is easier to read in menus and prose-like panel text and wastes less width on short labels, the same Iosevka keeps one monospaced look and one narrow cell everywhere. Both are one command: `rust-ide-zed --font iosevka --size 18 FOLDER` (the same Iosevka everywhere) and `rust-ide-zed --font iosevka --ui-font iosevka-aile --size 18 FOLDER` (Aile for the interface). The fonts load: no 'failed to load font' in Zed's log for either.
+His choice (witnessed, 2026-12-03): Iosevka at 18 px for the buffer. 18 is the automatic size now: settings/scale.json comfortable_css_px 20.39 gives 18.00 px on his monitor (527x296 mm, 1920x1080) and scales on other screens. Not tried: whether he prefers Aile for the interface.
+
+About
+: editor

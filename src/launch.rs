@@ -41,8 +41,15 @@ impl Config {
     }
 }
 
-/// Zed's settings: the composition's, with the sizes and, when chosen, the font family laid over them.
-pub fn compose_settings(base: &str, sizes: &Sizes, family: Option<&str>) -> Result<String> {
+/// The families a run asks for: `code` is the code text and the terminal, `ui` the interface; a code family alone
+/// is the interface's too, so one choice makes the whole editor follow it.
+pub struct Families<'a> {
+    pub code: Option<&'a str>,
+    pub ui: Option<&'a str>,
+}
+
+/// Zed's settings: the composition's, with the sizes and, when chosen, the font families laid over them.
+pub fn compose_settings(base: &str, sizes: &Sizes, families: &Families) -> Result<String> {
     let mut settings: Value =
         serde_json::from_str(base).context("the composition's zed-settings")?;
     let object = settings
@@ -50,8 +57,16 @@ pub fn compose_settings(base: &str, sizes: &Sizes, family: Option<&str>) -> Resu
         .context("zed-settings is an object")?;
     object.insert("buffer_font_size".into(), json!(sizes.buffer));
     object.insert("ui_font_size".into(), json!(sizes.ui));
-    if let Some(family) = family {
-        object.insert("buffer_font_family".into(), json!(family));
+    if let Some(code) = families.code {
+        object.insert("buffer_font_family".into(), json!(code));
+        let terminal = object.entry("terminal").or_insert_with(|| json!({}));
+        terminal
+            .as_object_mut()
+            .context("terminal is an object")?
+            .insert("font_family".into(), json!(code));
+    }
+    if let Some(ui) = families.ui.or(families.code) {
+        object.insert("ui_font_family".into(), json!(ui));
     }
     Ok(serde_json::to_string_pretty(&settings)? + "\n")
 }
@@ -199,20 +214,55 @@ mod tests {
     #[test]
     fn sizes_and_family_are_laid_over_the_composition_settings() {
         let base = r#"{"auto_update":false,"lsp":{"rust-analyzer":{"binary":{"path":"/x"}}}}"#;
-        let out = compose_settings(base, &Sizes { buffer: 17, ui: 18 }, Some("Iosevka"))
-            .expect("composes");
+        let out = compose_settings(
+            base,
+            &Sizes { buffer: 17, ui: 18 },
+            &Families {
+                code: Some("Iosevka"),
+                ui: None,
+            },
+        )
+        .expect("composes");
         let v: Value = serde_json::from_str(&out).expect("JSON");
         assert_eq!(v["buffer_font_size"], 17);
         assert_eq!(v["ui_font_size"], 18);
         assert_eq!(v["buffer_font_family"], "Iosevka");
         assert_eq!(
+            v["terminal"]["font_family"], "Iosevka",
+            "the terminal follows the code font"
+        );
+        assert_eq!(
+            v["ui_font_family"], "Iosevka",
+            "a code font alone is the interface's too"
+        );
+        let aile = compose_settings(
+            base,
+            &Sizes { buffer: 17, ui: 18 },
+            &Families {
+                code: Some("Iosevka"),
+                ui: Some("Iosevka Aile"),
+            },
+        )
+        .expect("composes");
+        let a: Value = serde_json::from_str(&aile).expect("JSON");
+        assert_eq!(a["ui_font_family"], "Iosevka Aile");
+        assert_eq!(a["buffer_font_family"], "Iosevka");
+        assert_eq!(
             v["lsp"]["rust-analyzer"]["binary"]["path"], "/x",
             "the composition's settings stay"
         );
-        let none = compose_settings(base, &Sizes { buffer: 16, ui: 17 }, None).expect("composes");
+        let none = compose_settings(
+            base,
+            &Sizes { buffer: 16, ui: 17 },
+            &Families {
+                code: None,
+                ui: None,
+            },
+        )
+        .expect("composes");
         assert!(
-            !none.contains("buffer_font_family"),
-            "no font chosen leaves Zed's own default"
+            !none.contains("font_family"),
+            "no font asked leaves the composition's own settings"
         );
     }
 }

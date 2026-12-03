@@ -413,31 +413,6 @@ Proof
 : the same per-language test as rust-ide-nix-make-toml-support
 
 
-<a id="rust-ide-font-default"></a>
-### The composition's font: Zed's bundled Lilex stays the default until the author picks; Iosevka (the narrow cell) is installed through nix as the denser alternative and the settings name both
-
-Status
-: open
-
-Note
-: Zed already ships Lilex (0.6 em cell) and IBM Plex Sans; an installed Iosevka (0.5 em cell, about 20 percent more columns) needs fontconfig to see the nix package: the launcher adds it to the data folder's fonts. Decision 2026-12-03-font-lilex-now-iosevka-narrow. Next: a side-by-side specimen in Zed for the author.
-
-About
-: ide-fonts
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: a test in Rust that the rust-ide-zed data folder's fontconfig finds the chosen family; the author sees both on the lab monitor
-
-Witness
-: person
-
-
 <a id="rust-ide-bridge-lazy-per-call"></a>
 ### The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
 
@@ -604,31 +579,6 @@ Proof
 : an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
 
 
-<a id="rust-ide-scale-rule"></a>
-### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
-
-Status
-: in-progress
-
-Note
-: Built 2026-12-03 (decision 2026-12-03-launcher-is-rust-size-from-the-display): rust-ide-zed derives 16/17 on his monitor; --explain --size N gives the constant that makes N the default.
-
-Waits
-: the author's try-out of 16/17/18 px (his witness) to fit the one constant
-
-About
-: composition
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out
-
-
 <a id="rust-ide-pin-timer"></a>
 ### A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
 
@@ -671,3 +621,47 @@ Needs
 
 Proof
 : agent-trust (tests/agent_trust.rs): one folder recorded once, his rows kept, no parent
+
+
+<a id="rust-ide-font-default"></a>
+### The composition's font: Iosevka (the author's pick) for code, terminal and interface; Lilex and JetBrains Mono stay installed as alternatives
+
+Status
+: done
+
+Note
+: Done 2026-12-03 (decision 2026-12-03-iosevka-18-default): his pick, witnessed. Open: Iosevka Aile for the interface, one command to compare.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: settings/zed.json names Iosevka; the launcher writes it; his witness 2026-12-03
+
+
+<a id="rust-ide-scale-rule"></a>
+### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
+
+Status
+: done
+
+Note
+: Done 2026-12-03: the constant is fitted (20.39 reference px makes 18 px on his monitor), recorded with his witness in decision 2026-12-03-iosevka-18-default.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: tests in src/ (the anchor, the captured EDID, the lab monitor gives 18) and his witness

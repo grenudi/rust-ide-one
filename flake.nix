@@ -98,7 +98,7 @@
         # ~/.local/share/fonts), found by fontconfig. Lilex is also bundled in Zed.
         fonts = pkgs.symlinkJoin {
           name = "rust-ide-fonts";
-          paths = [ pkgs.iosevka pkgs.jetbrains-mono pkgs.lilex ];
+          paths = [ pkgs.iosevka (pkgs.iosevka-bin.override { variant = "Aile"; }) pkgs.jetbrains-mono pkgs.lilex ];
         };
 
         # What the launcher is told: one JSON file, the launcher's whole declaration from the flake.
@@ -111,7 +111,7 @@
           support_libs = gpuSupport;
           sqlite3 = "${pkgs.sqlite}/bin/sqlite3";
           scale = builtins.fromJSON (builtins.readFile ./settings/scale.json);
-          fonts = { lilex = "Lilex"; iosevka = "Iosevka"; jetbrains-mono = "JetBrains Mono"; };
+          fonts = { lilex = "Lilex"; iosevka = "Iosevka"; iosevka-aile = "Iosevka Aile"; jetbrains-mono = "JetBrains Mono"; };
         });
 
         # The one command the author runs: a Rust program (src/) - Zed with the composition's settings in a data
@@ -217,6 +217,15 @@
               mkdir -p "$units"
               ln -sfn "$place/share/systemd/user/rust-ide-pin-move.service" "$units/rust-ide-pin-move.service"
               ln -sfn "$place/share/systemd/user/rust-ide-pin-move.timer" "$units/rust-ide-pin-move.timer"
+              # The timer is enabled by a link of our own in timers.target.wants, pointing at the unit link above (never at
+              # a store path, which a later garbage collection would leave dangling); systemd is told only for the real
+              # install, a staging one having its own XDG_CONFIG_HOME.
+              mkdir -p "$units/timers.target.wants"
+              ln -sfn "$units/rust-ide-pin-move.timer" "$units/timers.target.wants/rust-ide-pin-move.timer"
+              if [ -z "''${XDG_CONFIG_HOME:-}" ]; then
+                systemctl --user daemon-reload
+                systemctl --user start rust-ide-pin-move.timer
+              fi
               echo "installed: $(readlink "$place")"
             '';
           }}/bin/rust-ide-install";

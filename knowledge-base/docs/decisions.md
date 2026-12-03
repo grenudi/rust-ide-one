@@ -808,3 +808,37 @@ Scope
 
 Tracked by
 : rust-ide-agent-trust
+
+
+<a id="2026-12-03-iosevka-18-default"></a>
+### 2026-12-03-iosevka-18-default
+
+Date
+: 2026-12-03
+
+Brief
+: Iosevka for code, terminal and interface and 18 px (comfortable_css_px 20.39) are the default, by his try-out; --font, --ui-font and --size override
+
+Decision
+: The author's choice (2026-12-03, witnessed by trying 16, 17 and 18 px of the three fonts: "rust-ide-zed --font iosevka --size 18 ~/Projects/grenudi/ideal-agent seems to work best") is the default: Iosevka in settings/zed.json for the code text, the terminal and the interface, and 18 px for the buffer through the scale rule's one constant - comfortable_css_px 20.39 in settings/scale.json, the number `rust-ide-zed --explain --size 18` printed - so the automatic size is 18 on his monitor and the rule scales it on other screens (not a fixed 18). --font and --size still override for a try; --ui-font sets the interface alone (Iosevka Aile, the proportional sibling, is installed for him to compare; the default interface is the same Iosevka until he says otherwise). The interface is one pixel more than the buffer. Lilex and JetBrains Mono stay installed as alternatives.
+
+Why
+: The author, 2026-12-03, after trying the three fonts at 16, 17 and 18 px: 'rust-ide-zed --font iosevka --size 18 ... seems to work best'. His question 'does fonts apply to the whole editor' showed --font set only the code text (research rust-ide-font-scope-measured).
+
+Rejected
+: Fixing 18 px as a number: the rule gives 18 on his monitor by its constant and scales on others. Lilex or JetBrains Mono as the default: not his pick. Aile as the interface default now: untried by him; one command shows it.
+
+About
+: editor
+
+Research
+: rust-ide-font-scope-measured
+
+Amends
+: 2026-12-03-font-lilex-now-iosevka-narrow
+
+Scope
+: the author; the lab
+
+Tracked by
+: rust-ide-font-default

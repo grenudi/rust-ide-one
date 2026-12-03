@@ -148,8 +148,8 @@ mod tests {
             scale: 1.0,
         };
         assert_eq!(r.class_of(&display).name, "desktop monitor");
-        assert_eq!(r.sizes(&display, None), Sizes { buffer: 16, ui: 17 });
-        assert_eq!(r.sizes(&display, Some(18)), Sizes { buffer: 18, ui: 19 });
+        assert_eq!(r.sizes(&display, None), Sizes { buffer: 18, ui: 19 });
+        assert_eq!(r.sizes(&display, Some(16)), Sizes { buffer: 16, ui: 17 });
     }
 
     /// Doubling the desktop's scale halves the logical pixels the same text needs.
