@@ -367,3 +367,51 @@ Text
 
 About
 : rust-ide-font-default
+
+
+<a id="2026-12-03-131311"></a>
+### 2026-12-03-131311
+
+At
+: 2026-12-03T13:13:11+01:00
+
+By
+: author
+
+Text
+: agents keep spawning windows where i need to press trust, also would be nice if they didnt steal window focus (again all done properly in proper places, not makeshift. and where it interacts with some infrastructure like kde plasma its just an adapter and not hardcoded relation(just to make sure we are on the same page ))
+
+About
+: rust-ide-agent-trust
+
+
+<a id="2026-12-03-131312"></a>
+### 2026-12-03-131312
+
+At
+: 2026-12-03T13:13:12+01:00
+
+By
+: author
+
+Text
+: no, its alright that the windows spawns, i just dont want it to steal focus, and them trust the workspace themselves.
+
+About
+: rust-ide-agent-trust
+
+
+<a id="2026-12-03-131313"></a>
+### 2026-12-03-131313
+
+At
+: 2026-12-03T13:13:13+01:00
+
+By
+: author
+
+Text
+: i like that one more, with the same font across everything, it less distracts attention
+
+About
+: rust-ide-font-default

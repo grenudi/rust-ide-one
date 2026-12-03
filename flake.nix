@@ -111,6 +111,7 @@
           support_libs = gpuSupport;
           sqlite3 = "${pkgs.sqlite}/bin/sqlite3";
           scale = builtins.fromJSON (builtins.readFile ./settings/scale.json);
+          desktop = builtins.fromJSON (builtins.readFile ./settings/desktop.json);
           fonts = { lilex = "Lilex"; iosevka = "Iosevka"; iosevka-aile = "Iosevka Aile"; jetbrains-mono = "JetBrains Mono"; };
         });
 
@@ -125,7 +126,7 @@
           version = "0.0.0";
           src = pkgs.lib.fileset.toSource {
             root = ./.;
-            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./settings/scale.json ./tests/fixtures ];
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./settings/scale.json ./settings/desktop.json ./tests/fixtures ];
           };
           cargoLock.lockFile = ./Cargo.lock;
           nativeBuildInputs = [ pkgs.makeWrapper ];

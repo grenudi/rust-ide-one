@@ -25,6 +25,8 @@ pub struct Config {
     /// sqlite3, to record a trusted folder in Zed's database.
     pub sqlite3: PathBuf,
     pub scale: Rule,
+    /// The desktop side: the class of Zed's windows and the adapter each desktop has.
+    pub desktop: crate::desktop::Declared,
     /// Font names the try-out knows -> the family Zed is given.
     pub fonts: std::collections::BTreeMap<String, String>,
 }

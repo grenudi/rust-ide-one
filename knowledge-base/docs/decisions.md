@@ -901,3 +901,68 @@ Scope
 
 Tracked by
 : rust-ide-bridge-lazy-per-call
+
+
+<a id="2026-12-03-focus-by-desktop-adapter"></a>
+### 2026-12-03-focus-by-desktop-adapter
+
+Date
+: 2026-12-03
+
+Brief
+: An agent's Zed window never takes the author's focus: a desktop adapter (KDE: a one-shot KWin script per launch) behind a declared interface, not a Zed setting
+
+Decision
+: An agent's Zed window must not take the author's keyboard focus (he does not mind that it opens). It is not a rung of the customization ladder: nothing in Zed - not its settings, an extension or a topic - decides it, since Zed never asks for activation and the compositor chooses; it is an ADAPTER to the desktop behind one declared interface (src/desktop.rs, FocusAdapter: hold the focus for the next window of a class). settings/desktop.json maps a desktop (XDG_CURRENT_DESKTOP) to an adapter and names Zed's window class; the launcher chooses the adapter from the desktop it detects, names no desktop in its own logic, and says on standard error when a desktop has none. KDE Plasma's adapter is a one-shot KWin script for one launch (remember the active window, give the focus back when a Zed window takes it, unload itself; a detached timer unloads it after 40 s otherwise), loaded by `rust-ide-zed --background`. A standing KWin window rule was tried and does not work at the default global level (research rust-ide-focus-measured), and the global level is his desktop's. The author's own opening takes focus as usual; an agent opens with `rust-ide-zed --trust --background FOLDER`.
+
+Why
+: The author (2026-12-03): agents' windows should not steal his focus, 'all done properly in proper places, not makeshift. and where it interacts with some infrastructure like kde plasma its just an adapter and not hardcoded relation'; 'its alright that the windows spawns'. Measured: research rust-ide-focus-measured.
+
+Rejected
+: A standing KWin window rule for Zed (fsplevel extreme): measured not to stop the window from taking the focus at the default level, and it would hit his own opens. Raising KWin's global focus-stealing level: changes every program on his desktop. A Zed setting or xdg-activation: Zed never requests activation on Linux and offers none to withhold. Calling kwin or qdbus inside the launcher's logic: a hardcoded relation to one desktop. Hiding the window (minimized, another desktop): he wants it visible.
+
+About
+: editor
+
+Research
+: rust-ide-focus-measured
+
+Amends
+: 2026-12-03-zed-customization-ladder
+
+Scope
+: agents opening Zed; the author's desktop; any future desktop adapter
+
+Tracked by
+: rust-ide-agent-trust
+
+
+<a id="2026-12-03-interface-font-same-iosevka"></a>
+### 2026-12-03-interface-font-same-iosevka
+
+Date
+: 2026-12-03
+
+Brief
+: The interface keeps plain Iosevka, one font across everything; Iosevka Aile was tried and not chosen
+
+Decision
+: The interface font stays plain Iosevka - the same font across everything, as the default already is. The author tried Iosevka Aile (the proportional sibling) for the interface beside it (`--ui-font iosevka-aile`) and did not choose it: "i like that one more, with the same font across everything, it less distracts attention". Iosevka Aile stays installed for anyone to try; nothing else changes.
+
+Why
+: The author, 2026-12-03, after trying rust-ide-zed --ui-font iosevka-aile: 'i like that one more, with the same font across everything, it less distracts attention'.
+
+Rejected
+: Iosevka Aile for the interface: tried by him, not chosen - a second face draws more attention. Removing Aile from the install: it costs little and stays an option.
+
+About
+: editor
+
+Amends
+: 2026-12-03-iosevka-18-default
+
+Scope
+: the author; the lab
+
+Tracked by
+: rust-ide-font-default

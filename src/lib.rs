@@ -1,5 +1,6 @@
 //! rust-ide-one's parts: what the display is, the one rule that turns it into text sizes, the launch of Zed, and the
 //! lazy front agents' sessions load.
+pub mod desktop;
 pub mod display;
 pub mod front;
 pub mod launch;

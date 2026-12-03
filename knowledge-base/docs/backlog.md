@@ -659,3 +659,25 @@ Needs
 
 Proof
 : every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
+
+
+<a id="rust-ide-agent-windows"></a>
+### An agent's Zed window opens without taking the author's focus and without a trust popup: rust-ide-zed --trust --background FOLDER
+
+Status
+: done
+
+Note
+: Done 2026-12-03 (decisions 2026-12-03-focus-by-desktop-adapter and 2026-12-03-agent-trusts-only-its-folder). Only KDE has an adapter; another desktop is told that it has none.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: unit tests of the adapter and the choice by desktop; the live measure (research rust-ide-focus-measured); agent-trust for the folder

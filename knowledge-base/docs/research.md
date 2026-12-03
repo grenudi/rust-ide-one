@@ -683,3 +683,27 @@ Found
 
 About
 : agent-bridge
+
+
+<a id="rust-ide-focus-measured"></a>
+### rust-ide-focus-measured
+
+Date
+: 2026-12-03
+
+Brief
+: Zed never asks for focus; KWin 6.8 ignores a window rule on map at the default level; a one-shot KWin script gives the focus back per launch
+
+Question
+: How can an agent's Zed window open without taking the author's keyboard focus, properly?
+
+Found
+: Measured 2026-12-03 on the lab (KDE Plasma 6.8.2, KWin 6.8.2, Wayland):
+- Zed on Linux never asks to be activated: its log says `activate is not implemented on Linux, ignoring the call`, and no setting of Zed's opens a window without activation. No XDG_ACTIVATION_TOKEN or DESKTOP_STARTUP_ID is in an agent's environment, so there is no token to withhold. Whether a new window takes the focus is the compositor's decision.
+- KWin 6.8's decision (read from src/activation.cpp, the version this machine runs): `Workspace::mayActivateOnMap` returns true at once when the GLOBAL focus-stealing level is Low or below (the default here: the key is unset), and consults a window's own rule (`rules()->checkFSP`) only above it. So a standing window rule for Zed (fsplevel 4, forced, class dev.zed.Zed, written to kwinrulesrc and loaded) cannot stop a new window from being activated: measured - Zed's window became the active window within 12 s with the rule in place. The rule was removed again and kwinrulesrc is as it was.
+- The other standing way is the global level (kwinrc [Windows] FocusStealingPreventionLevel) raised to Medium or Extreme: it would change every program's windows on his desktop (a terminal-launched program without a token would no longer be focused), so it is his word, not ours.
+- What works, per launch: a one-shot KWin script loaded just before Zed starts, which remembers the active window, and when a window of class dev.zed.Zed becomes the active one gives the focus back to the remembered window and unloads itself (a detached timer unloads it after 40 s if no Zed window comes, e.g. when the CLI hands the folder to a running Zed). Measured: before the launch the active window was com.anthropic.Claude; with `rust-ide-zed --background` the journal says "rust-ide-one focus guard: gave the focus back to com.anthropic.Claude" and the active window stayed it at 3, 6, 9 and 12 s; without it Zed was the active window at 12 s. The window still opens and is visible, as the author wants; his own opening (no --background) takes the focus as usual.
+- It is an adapter behind a declared interface (src/desktop.rs, FocusAdapter; settings/desktop.json maps a desktop to an adapter): the launcher asks XDG_CURRENT_DESKTOP, names no desktop in its logic, and says when a desktop has no adapter.
+
+About
+: editor
