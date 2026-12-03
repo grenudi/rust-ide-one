@@ -97,6 +97,18 @@ DECLARED SHAPES (one-research F2): the bridge's tools are what MCP tools/list an
 
 </details>
 
+**Iosevka for code, terminal and interface and 18 px (comfortable_css_px 20.39) are the default, by his try-out; --font, --ui-font and --size override** (`2026-12-03-iosevka-18-default`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The author's choice (2026-12-03, witnessed by trying 16, 17 and 18 px of the three fonts: "rust-ide-zed --font iosevka --size 18 ~/Projects/grenudi/ideal-agent seems to work best") is the default: Iosevka in settings/zed.json for the code text, the terminal and the interface, and 18 px for the buffer through the scale rule's one constant - comfortable_css_px 20.39 in settings/scale.json, the number `rust-ide-zed --explain --size 18` printed - so the automatic size is 18 on his monitor and the rule scales it on other screens (not a fixed 18). --font and --size still override for a try; --ui-font sets the interface alone (Iosevka Aile, the proportional sibling, is installed for him to compare; the default interface is the same Iosevka until he says otherwise). The interface is one pixel more than the buffer. Lilex and JetBrains Mono stay installed as alternatives.
+
+*Why.* The author, 2026-12-03, after trying the three fonts at 16, 17 and 18 px: 'rust-ide-zed --font iosevka --size 18 ... seems to work best'. His question 'does fonts apply to the whole editor' showed --font set only the code text (research rust-ide-font-scope-measured).
+
+*Rejected.* Fixing 18 px as a number: the rule gives 18 on his monitor by its constant and scales on others. Lilex or JetBrains Mono as the default: not his pick. Aile as the interface default now: untried by him; one command shows it.
+
+</details>
+
 **rust-ide-zed is a Rust program: font and size options, the size from the display's EDID and KDE's scale by the CSS reference pixel's angle, one declared constant** (`2026-12-03-launcher-is-rust-size-from-the-display`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -646,7 +658,6 @@ flowchart TD
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
   rust_ide_pin_timer["rust-ide-pin-timer"]
-  rust_ide_scale_rule["rust-ide-scale-rule"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_agent_bridge --> rust_ide_composition_limits
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
@@ -675,9 +686,7 @@ flowchart TD
    *Waits on:* rust-ide-zed-lsp-topic
 11. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
    *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
-12. **rust-ide-scale-rule** - A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
-   *Proof:* tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out
-13. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+12. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
 
@@ -726,5 +735,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-font-scope-measured`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
 

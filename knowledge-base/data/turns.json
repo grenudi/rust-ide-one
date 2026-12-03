@@ -19,3 +19,4 @@
 {"id":"2026-12-03-122949","at":"2026-12-03T12:29:49+01:00","by":"author","text":"do we properly organize customizations to zed, as our own plugin or what ? so that we touch its source with rhizcut topics only where established by zed proper way of customizing isnt enough and dont make a mess, is it already so ?","about":"rust-ide-zed-rhizcut","after":null}
 {"id":"2026-12-03-122950","at":"2026-12-03T12:29:50+01:00","by":"author","text":"Yes, after the front","about":"rust-ide-enable-for-every-session","after":null}
 {"id":"2026-12-03-123022","at":"2026-12-03T12:30:22+01:00","by":"author","text":"1 yes 2 yes","about":"rust-ide-pin-timer","after":null}
+{"id":"2026-12-03-125002","at":"2026-12-03T12:50:02+01:00","by":"author","text":"does fonts apply to the whole editor, not only to opened files ? \"rust-ide-zed --font iosevka --size 18 ~/Projects/grenudi/ideal-agent\" seems to work best","about":"rust-ide-font-default","after":null}

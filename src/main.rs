@@ -29,7 +29,15 @@ contract! {
         key: "font",
         ty: Type::String,
         arg: Some(Arg { value_name: "FONT", ..Arg::long("font") }),
-        summary: "The buffer font: lilex, iosevka or jetbrains-mono (the try-out), or any installed family; Zed's own when not given",
+        summary: "The font of the whole editor - code text, terminal and interface: lilex, iosevka, iosevka-aile or jetbrains-mono (the try-out), or any installed family; the composition's default when not given",
+        ..Input::EMPTY
+    };
+    /// A font for the interface alone.
+    UI_FONT: String = Input {
+        key: "ui_font",
+        ty: Type::String,
+        arg: Some(Arg { value_name: "FONT", ..Arg::long("ui-font") }),
+        summary: "The font of the interface alone (menus, panels, tabs), e.g. iosevka-aile, the proportional sibling; the --font choice when not given",
         ..Input::EMPTY
     };
     /// A size to try instead of the one the rule gives.
@@ -146,12 +154,15 @@ fn explanation(
 
 /// Writes the settings and replaces this process with Zed.
 fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Result<()> {
-    let font = Contract::FONT
-        .get_from_or_default(asked)
-        .filter(|f| !f.is_empty());
+    let asked_font =
+        |input: &Input<String>| input.get_from_or_default(asked).filter(|f| !f.is_empty());
+    let (code, ui) = (asked_font(&Contract::FONT), asked_font(&Contract::UI_FONT));
     let base = std::fs::read_to_string(&config.settings)?;
-    let settings =
-        launch::compose_settings(&base, sizes, font.as_deref().map(|f| config.family(f)))?;
+    let families = launch::Families {
+        code: code.as_deref().map(|f| config.family(f)),
+        ui: ui.as_deref().map(|f| config.family(f)),
+    };
+    let settings = launch::compose_settings(&base, sizes, &families)?;
     let dir = launch::data_dir()?;
     launch::prepare(&dir, config, &settings)?;
     let folder = Contract::FOLDER

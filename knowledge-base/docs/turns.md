@@ -351,3 +351,19 @@ Text
 
 About
 : rust-ide-pin-timer
+
+
+<a id="2026-12-03-125002"></a>
+### 2026-12-03-125002
+
+At
+: 2026-12-03T12:50:02+01:00
+
+By
+: author
+
+Text
+: does fonts apply to the whole editor, not only to opened files ? "rust-ide-zed --font iosevka --size 18 ~/Projects/grenudi/ideal-agent" seems to work best
+
+About
+: rust-ide-font-default
