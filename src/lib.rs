@@ -2,6 +2,7 @@
 //! lazy front agents' sessions load.
 pub mod author_settings;
 pub mod broker;
+pub mod compdb;
 pub mod desktop;
 pub mod display;
 pub mod front;

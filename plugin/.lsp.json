@@ -1,4 +1,15 @@
 {
+  "dts": {
+    "args": [
+      "dts-lsp"
+    ],
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+    "extensionToLanguage": {
+      ".dts": "dts",
+      ".dtsi": "dts",
+      ".dtso": "dts"
+    }
+  },
   "json": {
     "args": [
       "json"

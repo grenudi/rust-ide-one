@@ -970,3 +970,79 @@ Opened
 
 Proof
 : settings-one-owner
+
+
+<a id="rust-ide-c-kernel"></a>
+### C, devicetree and Kconfig served and proven on a walleye kernel worktree
+
+Status
+: done
+
+Note
+: Landed; proofs kernel (tests/kernel.rs: dts and Kconfig run always, the C one is ignored and run with RUST_IDE_KERNEL_WORKTREE/OBJTREE). Open: full-tree clangd memory, kylebonnici's dts-lsp packaged, the build tooling to run rust-ide-compdb.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Proof
+: kernel-c-references-rename
+
+
+<a id="rust-ide-dts-lsp-kylebonnici"></a>
+### Package kylebonnici/dts-lsp (workspace symbols, bindings, diagnostics) for the devicetree kind
+
+Status
+: open
+
+Note
+: nixpkgs has igor-prusov's dts-lsp only (no hover, no workspace symbols: the bridge's by-name tools fail on it). The better server is TypeScript, npm unpublished: buildNpmPackage from source, then the table's dts-lsp entry points at it.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+
+<a id="rust-ide-compdb-in-kernel-builds"></a>
+### The kernel build tooling runs rust-ide-compdb after a build, into the source worktree's root
+
+Status
+: open
+
+Note
+: For the owner of the walleye kernel builds (lab-tools): after each build, rust-ide-compdb --objtree O --write WORKTREE/compile_commands.json, and the file is kept out of git (.git/info/exclude). Until then an agent has C only where the file was made.
+
+Waits
+: the owner of the kernel build tooling
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+
+<a id="rust-ide-clangd-full-tree-memory"></a>
+### Measure clangd on a whole walleye kernel tree (4500 compiles) and set its declared memory from it
+
+Status
+: open
+
+Note
+: 586 MiB peak is measured on a 275-compile subset; the declared 1000 MiB is that plus headroom. A full build's O= is needed while the walleye builder is idle.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Needs
+: build

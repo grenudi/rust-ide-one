@@ -191,6 +191,15 @@ fn zed_is_told_every_server_of_the_table_by_its_installed_wrapper() {
     let table: Value =
         serde_json::from_str(include_str!("../settings/languages.json")).expect("table");
     for (name, server) in table["servers"].as_object().expect("servers") {
+        if server["zed"]["agents_only"] == true {
+            assert!(
+                zed["lsp"]
+                    .get(server["zed"]["name"].as_str().expect("zed name"))
+                    .is_none(),
+                "{name} is for agents only: Zed has no way to attach it"
+            );
+            continue;
+        }
         let zed_name = server["zed"]["name"].as_str().expect("zed name");
         let binary = &zed["lsp"][zed_name]["binary"];
         let path = binary["path"]

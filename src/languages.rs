@@ -17,6 +17,9 @@ pub struct Kind {
     pub extensions: Vec<String>,
     #[serde(default)]
     pub file_names: Vec<String>,
+    /// File names that begin with one of these (Kconfig.debug): the kernel's habit, a name with no extension of its own.
+    #[serde(default)]
+    pub file_prefixes: Vec<String>,
     /// Where a project of this kind begins: `cargo` (the Cargo workspace root) or `git` (the repository's root).
     pub root: String,
     /// The server that answers for it, if there is one.
@@ -37,6 +40,10 @@ pub struct Zed {
     pub language: Option<String>,
     pub language_servers: Option<Vec<String>>,
     pub extension: Option<String>,
+    /// True where Zed has no way to attach this server (no extension of its own registers it): only agents get it, and
+    /// Zed gets the kind's grammar alone.
+    #[serde(default)]
+    pub agents_only: bool,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -49,6 +56,14 @@ pub struct Server {
     /// What the broker reckons a bridge of this server needs of the budget before it has measured one (an estimate, not a
     /// measurement: the memory log has the measurements).
     pub memory_mib: u64,
+    /// True where the server answers workspace/symbol, so the by-name tools (definition and references take a symbol name)
+    /// work: a call that names no file follows the last bridge of such a server, never one that cannot answer it.
+    #[serde(default)]
+    pub by_name: bool,
+    /// True where the plugin's `.lsp.json` (Claude Code's own LSP tool, outside the broker's budget) must not start it: the
+    /// server is too heavy to run twice on one tree, and the front is how agents reach it.
+    #[serde(default)]
+    pub front_only: bool,
     pub zed: Zed,
 }
 
@@ -88,6 +103,11 @@ impl Table {
             .iter()
             .find(|k| k.file_names.iter().any(|n| n == name))
             .or_else(|| {
+                self.kinds
+                    .iter()
+                    .find(|k| k.file_prefixes.iter().any(|p| name.starts_with(p.as_str())))
+            })
+            .or_else(|| {
                 self.kinds.iter().find(|k| {
                     k.extensions
                         .iter()
@@ -102,6 +122,12 @@ impl Table {
         let mut servers = serde_json::Map::new();
         for kind in &self.kinds {
             let Some(server) = &kind.server else { continue };
+            if self.servers.get(server).is_some_and(|s| s.front_only) {
+                continue;
+            }
+            if kind.extensions.is_empty() {
+                continue; // the plugin's map is by extension: a kind known by file name is served by the front alone
+            }
             let extensions: serde_json::Map<String, Value> = kind
                 .extensions
                 .iter()
@@ -201,7 +227,7 @@ mod tests {
         let ids: Vec<&String> = v.as_object().expect("object").keys().collect();
         assert_eq!(
             ids,
-            ["json", "markdown", "nix", "rust", "shell", "toml", "yaml"]
+            ["dts", "json", "markdown", "nix", "rust", "shell", "toml", "yaml"]
         );
         assert_eq!(v["toml"]["args"], json!(["tombi"]));
         assert_eq!(v["rust"]["extensionToLanguage"], json!({".rs": "rust"}));
@@ -233,6 +259,35 @@ mod tests {
             git_root(&dir.join("loose/f.toml"), &dir),
             Some(dir.join("loose")),
             "outside a repository: the file's own folder"
+        );
+    }
+
+    #[test]
+    fn the_kernels_files_are_known_by_extension_or_by_the_name_they_keep() {
+        let t = Table::declared();
+        let kind = |p: &str| t.kind_of(Path::new(p)).map(|k| k.id.as_str());
+        assert_eq!(kind("/w/drivers/soc/qcom/qcom_aoss.c"), Some("c"));
+        assert!(
+            t.lsp_json().get("c").is_none(),
+            "clangd is front only: the plugin does not start it outside the budget"
+        );
+        assert_eq!(kind("/w/include/linux/kernel.h"), Some("c"));
+        assert_eq!(
+            kind("/w/arch/arm64/boot/dts/qcom/msm8998.dtsi"),
+            Some("dts")
+        );
+        assert_eq!(kind("/w/arch/arm64/boot/dts/qcom/x.dts"), Some("dts"));
+        assert_eq!(kind("/w/drivers/soc/qcom/Kconfig"), Some("kconfig"));
+        assert_eq!(kind("/w/lib/Kconfig.debug"), Some("kconfig"));
+        assert_eq!(kind("/w/Makefile"), Some("make"));
+        assert_eq!(
+            kind("/w/Kconfigure.md"),
+            Some("markdown"),
+            "a prefix of the name, but a Kconfig. one only"
+        );
+        assert!(
+            t.lsp_json().get("kconfig").is_none(),
+            "a kind known by name is not in the plugin's extension map"
         );
     }
 }

@@ -1278,3 +1278,34 @@ Scope
 
 Tracked by
 : rust-ide-settings-one-owner
+
+
+<a id="2026-12-03-c-devicetree-kconfig-served"></a>
+### 2026-12-03-c-devicetree-kconfig-served
+
+Date
+: 2026-12-03
+
+Brief
+: C, devicetree and Kconfig are kinds of the language table, served lazily by clangd, dts-lsp and kconfig-lsp; the compilation database comes from kbuild's records through rust-ide-compdb
+
+Decision
+: settings/languages.json gains kinds c (.c .h, clangd, Zed built in), dts (.dts .dtsi .dtso, dts-lsp, Zed extension devicetree) and kconfig (names Kconfig and Kconfig.*, kconfig-lsp, Zed extension kconfig, agents only: Zed has no way to attach it). Each server is a wrapper the front starts only when a file of its kind is touched, one per project under the broker. A call that names a symbol and no file follows the last bridge of any kind. rust-ide-compdb --objtree O --write FILE writes the database from the .cmd records of the build in O (the kernel build tooling runs it after a build and puts the file in the source worktree's root). clangd declares 1000 MiB (measured 586 MiB peak on a 275-compile subset).
+
+Why
+: The author (2026-12-03): agents' work often deals with C, and relying on grep and sed in kernel files would be silly. The kernel's own records of the build are the exact config built.
+
+Rejected
+: bear around the kernel build: rebuilds everything under it. gen_compile_commands.py: Python (practice 21). dts-lsp from kylebonnici: not packaged, npm unpublished: follow-up. A Kconfig-in-Zed server: no extension registers one (rung 2/3 work, not needed).
+
+About
+: editor
+
+Research
+: c-kernel-dts-kconfig-servers
+
+Scope
+: rust-ide-one, the kernel build tooling (it runs rust-ide-compdb)
+
+Tracked by
+: rust-ide-c-kernel

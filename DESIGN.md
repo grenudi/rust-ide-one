@@ -101,6 +101,18 @@ Every bridge on the machine has one owner: the broker (rust-ide-broker), one per
 
 </details>
 
+**C, devicetree and Kconfig are kinds of the language table, served lazily by clangd, dts-lsp and kconfig-lsp; the compilation database comes from kbuild's records through rust-ide-compdb** (`2026-12-03-c-devicetree-kconfig-served`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+settings/languages.json gains kinds c (.c .h, clangd, Zed built in), dts (.dts .dtsi .dtso, dts-lsp, Zed extension devicetree) and kconfig (names Kconfig and Kconfig.*, kconfig-lsp, Zed extension kconfig, agents only: Zed has no way to attach it). Each server is a wrapper the front starts only when a file of its kind is touched, one per project under the broker. A call that names a symbol and no file follows the last bridge of any kind. rust-ide-compdb --objtree O --write FILE writes the database from the .cmd records of the build in O (the kernel build tooling runs it after a build and puts the file in the source worktree's root). clangd declares 1000 MiB (measured 586 MiB peak on a 275-compile subset).
+
+*Why.* The author (2026-12-03): agents' work often deals with C, and relying on grep and sed in kernel files would be silly. The kernel's own records of the build are the exact config built.
+
+*Rejected.* bear around the kernel build: rebuilds everything under it. gen_compile_commands.py: Python (practice 21). dts-lsp from kylebonnici: not packaged, npm unpublished: follow-up. A Kconfig-in-Zed server: no extension registers one (rung 2/3 work, not needed).
+
+</details>
+
 **One owner per fact: flake.lock for versions, a declarer per place, build at install and run from it, one rust-analyzer.toml read as its user file, no client options** (`2026-12-03-every-answer-from-its-owner`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -747,6 +759,9 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `agent-trust` | An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent | in place on the machine | grenudi/rust-ide-one tests/agent_trust.rs, Rust | passing (2026-12-03) | `rust-ide-agent-trust` |
 | `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | passing (2026-12-03) | `rust-ide-on-the-lab` |
+| `compdb-from-kbuild-records` | A compile record of kbuild (captured from a walleye build) becomes an entry with the command and the source; archives and links are not; what kbuild chains after the compile is cut | what is written | grenudi/rust-ide-one src/compdb.rs (unit) | passing (2026-12-03) | `rust-ide-c-kernel` |
+| `kernel-c-references-rename` | On a walleye kernel worktree built for drivers/soc/qcom and drivers/clk/qcom: references of qcom_cc_really_probe through the front find all 100 files that use it, a rename across them lands in all, and the renamed tree builds; nothing starts in a session that touches no C | an agent's session | grenudi/rust-ide-one tests/kernel.rs (ignored: needs RUST_IDE_KERNEL_WORKTREE and RUST_IDE_KERNEL_OBJTREE) | passing (2026-12-03) | `rust-ide-c-kernel` |
+| `kernel-dts-kconfig` | A devicetree label resolves to its node (a rename from &label changes the node's label in the included file); a Kconfig symbol resolves to its definition; each by the front, one server of the kind touched, none before | in place on the machine | grenudi/rust-ide-one tests/kernel.rs | passing (2026-12-03) | `rust-ide-c-kernel` |
 | `settings-one-owner` | The composition writes only Zed's global layer (with a header that says whose it is); a launch leaves his settings.json byte for byte; the old whole-file copies are moved out once, his keys and comments kept; --settings shows his overrides and own keys; --promote refuses a declared key | in place on the machine | grenudi/rust-ide-one tests/settings_owner.rs, src/author_settings.rs (unit) | passing (2026-12-03) | `rust-ide-settings-one-owner` |
 | `window-owners` | Two runs open two windows (--new), each is listed with its owner, a stranger's --close-mine closes none, each run closes only its own (by hand on the lab 2026-12-03; the scripts, parsing, record and arguments by unit proofs) | an agent's session | grenudi/rust-ide-one src/desktop.rs, src/owners.rs, src/launch.rs (unit); the live sequence by hand, backlog rust-ide-live-zed-under-cargo-test | passing (2026-12-03) | `rust-ide-windows-owned` |
 | `zed-installs-grammar-extensions` | Every kind of the language table names a Zed extension or is built into Zed, and the installed settings have Zed install each extension, so it suggests none | in place on the machine | grenudi/rust-ide-one tests/languages.rs, src/languages.rs (unit) | passing (2026-12-03) | `rust-ide-zed-extensions-declared` |
@@ -783,6 +798,9 @@ flowchart TD
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
   rust_ide_bridge_build_folders_end["rust-ide-bridge-build-folders-end"]
+  rust_ide_clangd_full_tree_memory["rust-ide-clangd-full-tree-memory"]
+  rust_ide_compdb_in_kernel_builds["rust-ide-compdb-in-kernel-builds"]
+  rust_ide_dts_lsp_kylebonnici["rust-ide-dts-lsp-kylebonnici"]
   rust_ide_live_zed_under_cargo_test["rust-ide-live-zed-under-cargo-test"]
   rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
@@ -809,14 +827,17 @@ flowchart TD
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
 10. **rust-ide-bridge-build-folders-end** - The bridges' build folders have an owner (the broker) and no end yet
-11. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
+11. **rust-ide-clangd-full-tree-memory** - Measure clangd on a whole walleye kernel tree (4500 compiles) and set its declared memory from it
+12. **rust-ide-compdb-in-kernel-builds** - The kernel build tooling runs rust-ide-compdb after a build, into the source worktree's root
+13. **rust-ide-dts-lsp-kylebonnici** - Package kylebonnici/dts-lsp (workspace symbols, bindings, diagnostics) for the devicetree kind
+14. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
    *Proof:* window-owners
-12. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+15. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
    *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
-13. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+16. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
-14. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
+17. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
 
 ## Sources
@@ -868,5 +889,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers` (`tad q row --id ID`).*
 
