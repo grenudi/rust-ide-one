@@ -642,5 +642,5 @@ flowchart TD
 - [Zed docs: external agents](https://zed.dev/docs/ai/external-agents)
 - [Zed docs: remote development](https://zed.dev/docs/remote-development)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-design-after-ways`, `rust-ide-repository-built` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built` (`tad q row --id ID`).*
 
