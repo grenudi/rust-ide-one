@@ -49,6 +49,8 @@ UNION ALL SELECT 4 + v.o / 100.0, '## ' || v.title || n || n
         || coalesce('*Rejected.* ' || replace(d.rejected, chr(10), n || n) || n || n, '') || '</details>' || n, chr(10) ORDER BY d.id) FROM dec d WHERE d.about = v.subject), '') || n
     FROM (VALUES (1, 'TOML and schemas', 'schemas', 'ide-schemas'), (2, 'Scale', 'scale', 'ide-scale'), (3, 'Fonts', 'fonts', 'ide-fonts'),
           (4, 'The languages we use', 'languages', 'ide-languages'), (5, 'Does every agent use the IDE?', 'agents', 'ide-agents-use')) v(o, title, aspect, subject), nl
+-- 4.6: agents inside Zed
+UNION ALL SELECT 4.6, '### Agents inside Zed: the two topics' || n || n || (SELECT says FROM plain WHERE about = 'features' AND aspect = 'topics') || n FROM nl
 -- 5: the languages
 UNION ALL SELECT 4.9, '### The languages, one by one' || n || n
     || '| Language | Stands | Best free server | In Zed today | Gap |' || n || '|---|---|---|---|---|' || n

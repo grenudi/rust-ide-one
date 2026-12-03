@@ -1040,22 +1040,22 @@ Server
 : ACP's lsp/servers and lsp/request would give an agent rust-analyzer through Zed
 
 Zed
-: Not in ACP yet (PR #2154 open, last touched 2026-11-18)
+: Not in ACP yet (RFD PR #2154 open); a patch exists (ojkelly/zed 2dc1c62) to carry as our topic
 
 Agents
 : Fleet agents do not run in Zed, so this reaches only agents the author starts there
 
 Status
-: later
+: gap
 
 Gap
-: Upstream, and only for ACP agents
+: Ours to build as two topics (Zed side from a 578-line patch, adapter side new), not a wait; reaches agents the author starts in Zed, not the fleet
 
 Owner
-: zed
+: the composition (topics on grenudi/zed and a claude-agent-acp fork)
 
 Backlog
-: rust-ide-acp-lsp-upstream
+: rust-ide-zed-lsp-topic
 
 Day
 : 2026-12-03

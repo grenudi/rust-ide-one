@@ -681,3 +681,37 @@ Scope
 
 Tracked by
 : rust-ide-scale-rule
+
+
+<a id="2026-12-03-agents-through-zeds-rust-analyzer-by-our-topics"></a>
+### 2026-12-03-agents-through-zeds-rust-analyzer-by-our-topics
+
+Date
+: 2026-12-03
+
+Brief
+: Agents inside Zed work through Zed's own rust-analyzer by two topics of ours (Zed side from ojkelly's patch, adapter side new), ranked first after the cutting; not a wait on upstream
+
+Decision
+: PROPOSED, for the author's review. The Zed side of ACP's LSP proxy is carried as the first topic on grenudi/zed, rebased from ojkelly's 578-line patch onto the stable tag the cutting builds; a fork of claude-agent-acp carries the second, the tool pair that calls it. Order: the rhizoid cutting (zed-integration-cutting, rank 3 now) is asked to go first, since it needs only add, an integration edge and assemble; then topic 1 and topic 2 together; then integration-follows-releases and bump-follows-assembled-tags so each weekly release is carried by itself; then Zed's agent_servers setting for our adapter, pinned by nix. Sending the topics upstream is a later, separate step on the author's word. The fleet outside Zed keeps the lazy bridge front.
+
+Why
+: The author asked why anything waits when the rhizcut exists for it; the earlier decision 2026-12-02-zed-through-our-rhizcut already names this as its first topic. The Zed side exists as a patch; the RFD does not have to be accepted for an extension namespace to work for us. It is the one route where the author sees an agent's edits live and no second rust-analyzer runs.
+
+Rejected
+: Waiting for ACP PR #2154 or for Zed to merge: nothing we do depends on it. Doing the topic on the fork by hand outside rhizoid: the flow belongs to rhizoid (the land skill). Waiting for integration-follows-releases first: it saves hours a week, it does not block a first topic. Moving the fleet into Zed to use it: a different decision, not made here.
+
+About
+: ide-agents-use
+
+Research
+: rust-ide-zed-lsp-topic-plan
+
+Amends
+: 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front
+
+Scope
+: the rhizoid lane's queue, rust-ide-one builders, the author
+
+Tracked by
+: rust-ide-zed-lsp-topic

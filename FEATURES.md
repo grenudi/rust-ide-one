@@ -14,8 +14,8 @@
 |---|---|---|
 | have | 12 | works, for the author and as far as it matters for agents |
 | partial | 13 | works for some of the people or kinds of file; the gap is named |
-| GAP | 7 | missing; an owner and an item exist |
-| later | 6 | wanted, after the gaps |
+| GAP | 8 | missing; an owner and an item exist |
+| later | 5 | wanted, after the gaps |
 | not known yet | 2 | not looked at yet - the work is to look |
 | not wanted | 2 | does not apply to Rust or to our files |
 
@@ -52,8 +52,8 @@
 | The screen | A good free font | partial | composition | `rust-ide-font-default` |
 | The screen | Sensible size on the display | partial | the composition's settings, fitted to the author | `rust-ide-scale-rule` |
 | Agents | The author watches an agent's work | partial | composition | `rust-ide-show-in-the-ide` |
+| Agents | Zed's own agent works through the language server | GAP | the composition (topics on grenudi/zed and a claude-agent-acp fork) | `rust-ide-zed-lsp-topic` |
 | Agents | Every agent that works on code uses the IDE | GAP | the bridge | `rust-ide-bridge-lazy-per-call` |
-| Agents | Zed's own agent works through the language server | later | zed | `rust-ide-acp-lsp-upstream` |
 | Languages | Rust (9 files here, 282 in lab-tools) | have | - | - |
 | Languages | JSON (the base's data/, workflows' schema files, plugin manifests) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
 | Languages | Markdown (34 files in this repository alone) | partial | a language server, wired by the composition | `rust-ide-json-yaml-markdown-shell-support` |
@@ -446,6 +446,18 @@
 
 </details>
 
+<details><summary><b>Zed's own agent works through the language server</b> - GAP</summary>
+
+- *Visual Studio:* n/a
+- *The language's server:* ACP's lsp/servers and lsp/request would give an agent rust-analyzer through Zed
+- *Zed today:* Not in ACP yet (RFD PR #2154 open); a patch exists (ojkelly/zed 2dc1c62) to carry as our topic
+- *Agents:* Fleet agents do not run in Zed, so this reaches only agents the author starts there
+- *Gap:* Ours to build as two topics (Zed side from a 578-line patch, adapter side new), not a wait; reaches agents the author starts in Zed, not the fleet
+- *Owner:* the composition (topics on grenudi/zed and a claude-agent-acp fork); item `rust-ide-zed-lsp-topic`
+- *Looked at:* 2026-12-03
+
+</details>
+
 <details><summary><b>Every agent that works on code uses the IDE</b> - GAP</summary>
 
 - *Visual Studio:* n/a: the agent is the author's copilot window
@@ -454,18 +466,6 @@
 - *Agents:* The plugin loads only in sessions started in ideal-agent, rust-ide-one or lab-tools; our launchers start in /home/mll, so most sessions have none
 - *Gap:* The bridge is started per session with one fixed workspace and 1.6 GB, so it cannot be enabled everywhere
 - *Owner:* the bridge; item `rust-ide-bridge-lazy-per-call`
-- *Looked at:* 2026-12-03
-
-</details>
-
-<details><summary><b>Zed's own agent works through the language server</b> - later</summary>
-
-- *Visual Studio:* n/a
-- *The language's server:* ACP's lsp/servers and lsp/request would give an agent rust-analyzer through Zed
-- *Zed today:* Not in ACP yet (PR #2154 open, last touched 2026-11-18)
-- *Agents:* Fleet agents do not run in Zed, so this reaches only agents the author starts there
-- *Gap:* Upstream, and only for ACP agents
-- *Owner:* zed; item `rust-ide-acp-lsp-upstream`
 - *Looked at:* 2026-12-03
 
 </details>
@@ -543,6 +543,18 @@ PROPOSED, for the author's review. Nix: nil with nixfmt (nixd later). TOML: Tomb
 
 Will every agent use the IDE from now on? Not yet, and not by turning a switch. The IDE for agents is a small helper that starts rust-analyzer for one project. It is only loaded in sessions that start inside three repositories, and our sessions start in the home folder, so most never have it; switching it on for everyone would cost every session about 1.6 GB, used or not. The plan: make the helper cost almost nothing until it is used, then switch it on for every session. Showing the author a window: an agent can open a file at a line in his open Zed window when he asks to see it; by default no, or nine agents would fight for his screen. Zed's own agent protocol (ACP) lets him watch an agent he starts inside Zed, but our agents run outside Zed, so it does not reach them.
 
+**Agents inside Zed work through Zed's own rust-analyzer by two topics of ours (Zed side from ojkelly's patch, adapter side new), ranked first after the cutting; not a wait on upstream** (`2026-12-03-agents-through-zeds-rust-analyzer-by-our-topics`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+PROPOSED, for the author's review. The Zed side of ACP's LSP proxy is carried as the first topic on grenudi/zed, rebased from ojkelly's 578-line patch onto the stable tag the cutting builds; a fork of claude-agent-acp carries the second, the tool pair that calls it. Order: the rhizoid cutting (zed-integration-cutting, rank 3 now) is asked to go first, since it needs only add, an integration edge and assemble; then topic 1 and topic 2 together; then integration-follows-releases and bump-follows-assembled-tags so each weekly release is carried by itself; then Zed's agent_servers setting for our adapter, pinned by nix. Sending the topics upstream is a later, separate step on the author's word. The fleet outside Zed keeps the lazy bridge front.
+
+*Why.* The author asked why anything waits when the rhizcut exists for it; the earlier decision 2026-12-02-zed-through-our-rhizcut already names this as its first topic. The Zed side exists as a patch; the RFD does not have to be accepted for an extension namespace to work for us. It is the one route where the author sees an agent's edits live and no second rust-analyzer runs.
+
+*Rejected.* Waiting for ACP PR #2154 or for Zed to merge: nothing we do depends on it. Doing the topic on the fork by hand outside rhizoid: the flow belongs to rhizoid (the land skill). Waiting for integration-follows-releases first: it saves hours a week, it does not block a first topic. Moving the fleet into Zed to use it: a different decision, not made here.
+
+</details>
+
 **Every agent that works on code gets the IDE: a lazy bridge front first, then the plugin enabled for every session; windows are shown on the author's request through the Zed CLI, never by default** (`2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -555,6 +567,10 @@ PROPOSED, for the author's review. Today the answer to 'will every agent use the
 
 </details>
 
+
+### Agents inside Zed: the two topics
+
+Zed can host a coding agent in its own panel, and the author can follow that agent's reading and editing. What it cannot do yet is let that agent ask Zed's own rust-analyzer a question (where is this used? rename this). A patch that does it already exists for Zed (578 lines, written in September by someone else), and the protocol's proposal is open. Our answer to 'why wait?' is: we do not. The rhizcut is for exactly this: our fork of Zed carries the patch as our first topic, rebuilt on each stable release, and a second small topic gives Claude's Zed adapter the two tools that call it. Both are ours to schedule; sending them to Zed later is a separate step on his word. What it gives: an agent started in Zed uses the one rust-analyzer the author already has open, and he sees its edits as they land. What it does not give: our other agents, which run outside Zed; they keep the cheap-until-used helper. First in line is the rhizcut itself, which waits only on the order of the rhizoid lane's queue, not on any technical block.
 
 ### The languages, one by one
 
@@ -615,6 +631,7 @@ PROPOSED, for the author's review. Today the answer to 'will every agent use the
 - `rust-ide-scale-measured` - KDE Wayland at scale 1.0 and 92.5 dpi is a correct size on paper; the display cannot say how far the author sits, so the rule needs one declared distance and his try
 - `rust-ide-toml-schemas-measured` - Zed's TOML has colours only; Tombi adds schema completion and marks from #:schema; osfact files have schemas (27 of 119 pin one), tad and idealkb files none
 - `rust-ide-visual-studio-reference` - 42 rows against Visual Studio: navigation, editing, diagnostics are strong; gaps are test explorer, debugger, profiler, schema-aware config, languages beyond Rust, scale, font, agents
+- `rust-ide-zed-lsp-topic-plan` - Zed's ACP LSP side is a 578-line patch to rebase as our first topic; the adapter needs a second; the cutting needs rhizoid rank 3, not 4-7; it gives the author's Zed threads, not the fleet
 
 - [ACP PR #2154: propose LSP proxy methods](https://github.com/agentclientprotocol/agent-client-protocol/pull/2154)
 - [41 coding fonts tested (favtutor)](https://favtutor.com/best-coding-fonts)
