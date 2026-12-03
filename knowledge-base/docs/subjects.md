@@ -70,3 +70,10 @@ What
 
 What
 : Which sessions load the plugin, whether agents open a Zed window the author can watch, and how every agent that works on code gets the IDE
+
+
+<a id="ide-threads"></a>
+### Agents as threads in one Zed
+
+What
+: Builders and code-touching agents run as ACP threads inside a warm Zed per project in focus, sharing its one rust-analyzer, instead of desktop sessions beside the IDE

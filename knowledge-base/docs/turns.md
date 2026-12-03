@@ -495,3 +495,57 @@ Text
 
 About
 : rust-ide-composition-limits
+
+
+<a id="2026-12-03-143019"></a>
+### 2026-12-03-143019
+
+At
+: 2026-12-03T14:30:19+01:00
+
+By
+: author
+
+Text
+: (relayed by the Top, not verbatim) He agreed with the ACP route, and with the Top's point that agents as threads inside one Zed share Zed's single rust-analyzer per project, which is lighter than per-session bridges and is his "one home for humans and agents".
+
+About
+: 2026-12-03-agents-as-threads-in-one-zed
+
+
+<a id="2026-12-03-143020"></a>
+### 2026-12-03-143020
+
+At
+: 2026-12-03T14:30:20+01:00
+
+By
+: author
+
+Text
+: did it makes sense to be qued after changes from consultation party land and come into power ?
+
+About
+: 2026-12-03-agents-as-threads-in-one-zed
+
+After
+: 2026-12-03-143019
+
+
+<a id="2026-12-03-143021"></a>
+### 2026-12-03-143021
+
+At
+: 2026-12-03T14:30:21+01:00
+
+By
+: author
+
+Text
+: yes and those session of zed could stay up in the back while the project is in focus, so that it all doesnt have to coldstart between short builder, agent sessions
+
+About
+: 2026-12-03-agents-as-threads-in-one-zed
+
+After
+: 2026-12-03-143020

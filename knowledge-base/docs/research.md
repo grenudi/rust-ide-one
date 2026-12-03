@@ -771,3 +771,47 @@ Not measured: how the budget behaves with several real sessions at once; that th
 
 About
 : agent-bridge
+
+
+<a id="ide-threads-looked-around"></a>
+### ide-threads-looked-around
+
+Date
+: 2026-12-03
+
+Brief
+: Zed runs many ACP threads per project with one rust-analyzer, but nothing outside Zed can start one unattended; the adapter's settings, hooks and our messaging are the unknowns
+
+Question
+: What would it take to run builders and code agents as ACP threads in one warm Zed per project, started by coordinators, and what is lost against desktop sessions?
+
+Found
+: WHAT IS OURS (rows of this base, read 2026-12-03).
+- Topic 1 (rust-ide-zed-lsp-topic): Zed's side of ACP's LSP proxy, ojkelly/zed 2dc1c62 rebased onto the stable tag the cutting builds. Blocked by rust-ide-zed-rhizcut (rhizoid's zed-integration-cutting, rank 3 in rhizoid's backlog). Not started.
+- Topic 2 (rust-ide-adapter-lsp-topic): a fork of claude-agent-acp with the tool pair lsp servers / lsp request. Not started; whether the adapter lets a tool call a custom client method is unread.
+- Decision 2026-12-03-agents-through-zeds-rust-analyzer-by-our-topics (proposed): order cutting -> topics 1 and 2 -> integration-follows-releases -> our agent_servers setting. It says moving the fleet into Zed is "a different decision, not made here": this is that decision.
+- The broker (decision 2026-12-03-bridges-have-one-owner): one per user, in no session's group, one machine-wide memory budget (8192 MiB default, the lab keeper's number), shares a rust-analyzer per project across sessions, ends the idle-longest first. It was the answer to the 14:13 CET memory kill (research rust-ide-memory-kill-and-broker): systemd-oomd killed the whole Claude app cgroup at RAM and swap over 90 percent - every session and everything they started.
+- Windows: an agent's Zed window opens behind his and never takes focus (2026-12-03-agent-window-behind, -focus-by-desktop-adapter); a run's window is its own and closed by it (2026-12-03-a-runs-window-is-its-own, rust-ide-zed --close-mine); one folder trusted per agent (--trust).
+
+WHAT ZED GIVES (Zed 1.30.2 from the locked nixpkgs, its CLI read 2026-12-03; Zed docs read 2026-12-03).
+- One Zed process per user data folder; a second launch hands its paths to the running one (-n new window, -e existing, -a add). The CLI has no verb to start an agent thread.
+- The agent panel runs many threads at once, each its own agent, context and history; a threads sidebar groups them by project; a thread can be isolated in a git worktree; Zed notifies when a thread waits or is done; follow mode shows each file the agent touches; a review pane shows every hunk it changed.
+- From outside: zed://agent opens the panel; zed://agent?prompt= opens a new thread with the prompt filled in (PR #47959) but, since PR #50936, never sends it: the user reviews it, a guard against prompt injection from links. No route reaches an existing thread by session id (discussion #66184, open). So a program cannot today start a thread in a given project and have it work unattended - that is a third topic of ours.
+- External agents start per thread as ACP processes (claude-agent-acp for Claude); the docs warn that restoring history, token display and similar depend on the agent.
+
+WHAT THE ADAPTER GIVES (claude-agent-acp 0.114.0, its README read 2026-12-03): the Claude Agent SDK behind ACP - mentions, images, tool calls, edit review, terminals, stored sessions, MCP servers. NOT READ: whether it loads the user's settings, enabled plugins and hooks (ideal-agent's start and guard are a SessionStart and PreToolUse hook), whether skills and subagents work, which permission modes it offers.
+
+WHAT A DESKTOP SESSION HAS THAT A THREAD WILL NOT (from this session's own tools, 2026-12-03): SendMessage and the linked-sessions note (how reports reach the starter), start_session, the app's task list and wrap-up box, the artifacts and browser pane, scheduled tasks, the usage display, and CLAUDE_CODE_SESSION_ID (what rust-ide-zed keys window ownership on).
+
+VECTORS WEIGHED.
+A. Desktop sessions stay; each asks the broker's shared rust-analyzer (what is built today). Light in memory already; the author does not see the work live; nothing new.
+B. Threads in one warm Zed per project in focus, started by coordinators through a topic of ours (chosen, see the decision).
+C. Our own headless ACP client (no window) that also serves the LSP proxy from the broker's rust-analyzer: agents share one server without Zed, but the author sees nothing live and we would write a second editor-side client; it rebuilds what Zed is.
+D. Zed's remote server on localhost, headless, with threads attached: not known whether external-agent threads run without a window; more moving parts than B for a window the author wants anyway.
+E. A Zed instance per agent (its own data folder): already rejected in 2026-12-03-a-runs-window-is-its-own - a Zed and a rust-analyzer each, the memory the crash taught us to share.
+
+Sources
+: zed-agent-panel-docs,zed-external-agents,zed-agent-url-prompt,zed-deeplink-safeguards,zed-thread-url-discussion,claude-agent-acp-repo,zed-lsp-patch-ojkelly,acp-pr-2154-lsp-proxy
+
+About
+: ide-threads

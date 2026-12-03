@@ -439,3 +439,157 @@ State
 
 Opened
 : 2026-12-03
+
+
+<a id="ide-threads-in-his-zed"></a>
+### ide-threads-in-his-zed
+
+Asks
+: Should agents' project windows and threads live in your own Zed (one process: they appear in your window list and threads sidebar), rather than a second Zed of their own?
+
+About
+: ide-threads
+
+For
+: author
+
+Settle
+: Your word. The design assumes yes ('one home'); a second Zed would cost a Zed and a rust-analyzer per project again.
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-idle-limit"></a>
+### ide-threads-idle-limit
+
+Asks
+: How long should a project's warm window stay after its last hold ends - 20 minutes, as for bridges?
+
+About
+: ide-threads
+
+For
+: author
+
+Settle
+: Your word; the broker's setting, measured by the patrol afterwards.
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-who-is-a-thread"></a>
+### ide-threads-who-is-a-thread
+
+Asks
+: Builders, programmers and code keepers become threads; the Top, coordinators, research, patrol, stewards and hardware keepers stay desktop sessions - is that the line you want?
+
+About
+: ide-threads
+
+For
+: author
+
+Settle
+: Your word.
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-adapter-settings"></a>
+### ide-threads-adapter-settings
+
+Asks
+: Does claude-agent-acp load the user's settings, plugins and hooks (ideal-agent's start and guard), skills and subagents, and what permission modes and session id does a thread have?
+
+About
+: ide-threads
+
+For
+: build
+
+Settle
+: One thread in stock Zed 1.30.2 in a throwaway folder (backlog ide-threads-adapter-loads-our-start).
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-resume"></a>
+### ide-threads-resume
+
+Asks
+: Can a thread be continued after a usage limit, and loaded again after Zed restarts?
+
+About
+: ide-threads
+
+For
+: build
+
+Settle
+: In the same try: stop a thread, restart Zed, reopen it from history and send 'continue'.
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-memory"></a>
+### ide-threads-memory
+
+Asks
+: What does a warm project hold in memory - Zed's window, its rust-analyzer and each thread's adapter and Claude process - with one, two and four threads?
+
+About
+: ide-threads
+
+For
+: build
+
+Settle
+: The pilot, read by the broker's status (backlog ide-threads-pilot).
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="ide-threads-waking"></a>
+### ide-threads-waking
+
+Asks
+: Is there a lighter way than the waker's round for a desktop coordinator to learn that a thread finished - a command Zed runs when a thread stops?
+
+About
+: ide-threads
+
+For
+: research
+
+Settle
+: Read Zed's notify_when_agent_waiting code path; if none, a hook in topic 3.
+
+State
+: open
+
+Opened
+: 2026-12-03

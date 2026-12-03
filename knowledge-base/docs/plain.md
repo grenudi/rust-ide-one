@@ -240,3 +240,121 @@ Aspect
 
 Says
 : Zed can host a coding agent in its own panel, and the author can follow that agent's reading and editing. What it cannot do yet is let that agent ask Zed's own rust-analyzer a question (where is this used? rename this). A patch that does it already exists for Zed (578 lines, written in September by someone else), and the protocol's proposal is open. Our answer to 'why wait?' is: we do not. The rhizcut is for exactly this: our fork of Zed carries the patch as our first topic, rebuilt on each stable release, and a second small topic gives Claude's Zed adapter the two tools that call it. Both are ours to schedule; sending them to Zed later is a separate step on his word. What it gives: an agent started in Zed uses the one rust-analyzer the author already has open, and he sees its edits as they land. What it does not give: our other agents, which run outside Zed; they keep the cheap-until-used helper. First in line is the rhizcut itself, which waits only on the order of the rhizoid lane's queue, not on any technical block.
+
+
+### Row 21
+
+About
+: ide-threads
+
+Aspect
+: summary
+
+Says
+: Today our agents work beside the author's editor: each is a desktop session that edits files on disk and, for Rust, asks a rust-analyzer of its own or one the broker shares. The proposal is to move the agents that write code - builders, programmers, keepers of a project's code - into the editor itself: each becomes a thread in the agent panel of one Zed, in the window of its project. All threads in a project and the author share that window's one rust-analyzer, so nothing loads twice and nothing starts cold between two short sessions; the author can watch any thread's edits as they happen. A project's window stays warm while the project is in focus - while a coordinator has work queued there or its lane holds the slot - and closes itself after an idle limit once nobody needs it. Coordinators, research and the Top stay desktop sessions: they start and message other sessions, which a thread cannot. Three pieces of Zed and its adapter are ours to make first, then the hold, the launcher and the start in ideal-agent, then one builder as a pilot while the author watches. The first step needs nothing built: try one Claude thread in stock Zed and see whether our start and guard reach it.
+
+
+### Row 22
+
+About
+: ide-threads
+
+Aspect
+: world
+
+Says
+: Editors used to have one user. Coding agents arrived as separate programs: a terminal or a desktop app runs the agent, which reads and writes the same files the editor shows, and each agent that wants to understand the code starts its own language server - the program that knows which name is which - beside the editor's. Zed changed one part of that: through the Agent Client Protocol (ACP) any agent can run inside Zed's agent panel as a thread, many threads at once, each seeing the editor's open buffers and showing its edits in the author's window. What Zed does not offer is for another program to start such a thread and let it work alone: its link for that fills in the prompt but, on purpose, never sends it.
+
+
+### Row 23
+
+About
+: ide-threads
+
+Aspect
+: problem
+
+Says
+: Here, several agents work on the same projects on one lab machine, and their sessions are short. Each rust-analyzer on a large project holds about 2 GB and takes minutes to load; on 2026-12-03 at 14:13 the machine ran out of memory and the system killed the whole Claude app - every session at once. The broker now shares one rust-analyzer per project among sessions, under one memory budget. But the agents still work beside the author, not with him: he sees their edits only afterwards, in git. He wants one home for people and agents - the same IDE, the same language server, warm while the project is in focus.
+
+
+### Row 24
+
+About
+: ide-threads
+
+Aspect
+: example
+
+Says
+: A workshop with one big lathe. Today every worker who comes in for an hour wheels in a lathe of their own, warms it up, uses it for ten minutes and wheels it out; the room fills up, and once it was so full the fire marshal sent everybody home. The proposal is one lathe per job, kept running while that job is on the board, used in turn by whoever is working on it - and the owner of the shop at his bench in the same room, seeing each piece as it is cut. When a job comes off the board, its lathe is switched off after a while; the foreman (the broker) decides which lathe goes first when the room is full.
+
+
+### Row 25
+
+About
+: ide-threads
+
+Aspect
+: focus
+
+Says
+: A project is in focus while someone holds it. A coordinator takes a hold for a project while its queue has work there or its lane holds the slot, and renews it as it goes; each hold has an end written on it. The author's own window counts as a hold that nobody else ends. The broker - the one program that already owns every shared rust-analyzer and the machine's memory budget - owns the holds and the warm windows: when no hold is live and no thread in the window is working, it waits the idle limit and closes the window; if memory is short, it closes the project idle longest first, never one where a thread is working. Zed's language servers count in that one budget, and the broker starts no second rust-analyzer for a project Zed already holds. The Zed process the broker starts runs outside the Claude app, so the system cannot kill it together with every session. Windows open behind the author's and never take his keyboard; each agent trusts only its own folder.
+
+
+### Row 26
+
+About
+: ide-threads
+
+Aspect
+: start
+
+Says
+: A coordinator starts a builder much as now, with one command instead of a new desktop session: rust-ide-zed --thread with the role, the name, the brief and the project. It takes or renews the hold, opens the project's window if it is not open, starts a Claude thread there whose first message is the same four-line header a desktop session gets, and records the thread - who started it, its role, when - so that the coordinator, the lanes-waker and the patrol can list every thread and its state (working, waiting, stopped by an error). A thread cannot send messages to sessions: its report is what a report already is in substance - its change landed, its hand-over row, and a short report file in the starter's notes folder - and the starter sees it when the thread's state turns to waiting. After a usage limit, the coordinator sends the thread "continue". The slot hand-off between lanes is between coordinators and does not change. In ideal-agent, orchestrate-agents starts a builder as a thread where its project has a warm Zed; the start and the guard must reach a thread - whether they do by themselves is the first thing to try.
+
+
+### Row 27
+
+About
+: ide-threads
+
+Aspect
+: lost
+
+Says
+: What a thread will not have that a desktop session has: sending messages to and starting other sessions; the app's task list and wrap-up box, artifacts, the browser pane and scheduled tasks; the usage display; and possibly the plugin's hooks, skills and subagents, the permission modes and the session id our window ownership keys on - not known until tried. What is risky: threads do not appear in the app's linked-sessions list, so the coordinators and the author follow them through the launcher's listing and Zed's threads sidebar; many threads in one window can crowd the author's view, which Zed's sidebar groups by project and its notifications soften; the start verb is a door into a running editor, kept to the same user's local socket and never opened to links; and every Zed release must carry three topics of ours until upstream takes them.
+
+
+### Row 28
+
+About
+: ide-threads
+
+Aspect
+: things
+
+Says
+: | | The warm workspace | The hold | The thread | The thread record |
+|---|---|---|---|---|
+| What are you? | a thing that runs: a project's window in the user's one Zed, with its language servers | a wish written down: keep this project warm until T | a thing that runs: one agent's ACP session in the panel | something observed: who started which thread, when, its state |
+| Which one? | the project's root folder | project, holder session, until | its ACP session id | the session id |
+| Who answers for you? | the broker | the coordinator that took it (the author for his own window) | its starter | the launcher's state, read from Zed's listing |
+| How do I ask you? | rust-ide-broker --status | rust-ide-zed --hold, listed by --status | rust-ide-zed --threads (Zed's listing, topic 3) | rust-ide-zed --threads |
+| Who ends you? | the broker, after the idle limit once no hold is live and no thread works, or for the budget | its until, or its holder when the queue is empty there | its starter, archiving it after the report | ends with the thread |
+| Where from? | the first hold's launch | a coordinator's queue or slot | rust-ide-zed --thread with a brief | the launch, then Zed's state |
+| Why? | one rust-analyzer per project, nothing cold (the author, 2026-12-03) | "in focus" written down with an end | agents work through his IDE | the waker, the patrol and the starter must see threads |
+| Who may change you? | the broker only; the author's own window is never closed by it | its holder | its starter and the author | the launcher |
+| How do we know? | not known yet: the pilot measures it | not known yet | not known yet: the first try | not known yet |
+
+
+### Row 29
+
+About
+: ide-threads
+
+Aspect
+: order
+
+Says
+: First, needing nothing built: one Claude thread in stock Zed, to see what of our start, guard, skills and resume reach it. Then rhizoid's Zed cutting; then the LSP proxy in Zed and the tool pair in the adapter, together; then our start verb as a third Zed topic, and, beside it, the broker's warm holds; then the launcher and ideal-agent's start for threads; then one rust-ide-one builder as a thread while the author watches. Lane by lane after that.

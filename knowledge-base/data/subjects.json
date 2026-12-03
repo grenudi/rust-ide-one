@@ -8,3 +8,4 @@
 {"id":"ide-scale","name":"The IDE's scale on the display","what":"How big Zed draws on this machine's display, who decides it, and the rule from the display's own size"}
 {"id":"ide-fonts","name":"The IDE's font","what":"The free monospace fonts compared for compact, dense code, the default and the narrower alternative"}
 {"id":"ide-agents-use","name":"Every agent works through the IDE","what":"Which sessions load the plugin, whether agents open a Zed window the author can watch, and how every agent that works on code gets the IDE"}
+{"id":"ide-threads","name":"Agents as threads in one Zed","what":"Builders and code-touching agents run as ACP threads inside a warm Zed per project in focus, sharing its one rust-analyzer, instead of desktop sessions beside the IDE"}
