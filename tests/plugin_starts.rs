@@ -23,16 +23,13 @@ fn the_launcher_starts_the_installed_bridge_and_builds_nothing() {
         .expect("chmod");
 
     let declared: Value = serde_json::from_str(
-        &std::fs::read_to_string(common::checkout().join(".mcp.json")).expect(".mcp.json"),
+        &std::fs::read_to_string(common::plugin().join(".mcp.json")).expect(".mcp.json"),
     )
     .expect("JSON");
     let command = declared["mcpServers"]["rust"]["command"]
         .as_str()
         .expect("command")
-        .replace(
-            "${CLAUDE_PLUGIN_ROOT}",
-            &common::checkout().to_string_lossy(),
-        );
+        .replace("${CLAUDE_PLUGIN_ROOT}", &common::plugin().to_string_lossy());
     let mut launcher = Command::new(command);
     launcher
         .env("PATH", format!("{}:/usr/bin:/bin", trap.display()))

@@ -9,7 +9,7 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       each = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      root = nixpkgs.lib.removeSuffix "\n" (builtins.readFile ./install-root);
+      root = nixpkgs.lib.removeSuffix "\n" (builtins.readFile ./plugin/install-root);
     in
     {
       packages = each (pkgs: rec {

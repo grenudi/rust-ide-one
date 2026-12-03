@@ -430,3 +430,31 @@ Scope
 
 Tracked by
 : rust-ide-on-the-lab
+
+
+<a id="2026-12-03-plugin-enabled-per-rust-repository"></a>
+### 2026-12-03-plugin-enabled-per-rust-repository
+
+Date
+: 2026-12-03
+
+Brief
+: The plugin is enabled per Rust repository by its own .claude/settings.json, not for every session; the plugin lives in plugin/
+
+Decision
+: The plugin is enabled per Rust repository, not for every session: each Rust repository's own project settings (.claude/settings.json: extraKnownMarketplaces rust-ide-one from github grenudi/rust-ide-one, enabledPlugins rust-ide-one@rust-ide-one) are committed in that repository through its owner's way, so a session working in Rust has the bridge and a session elsewhere starts none (one bridge per worktree being worked in). rust-ide-one does it for itself first. The plugin moves to plugin/ (marketplace source ./plugin): at the repository's root its .mcp.json would also be read as a project MCP file, where ${CLAUDE_PLUGIN_ROOT} is unset. Rust repositories asked, by message to their owners, not pushed to: ideal-agent, ideal-knowledge-base, lab-tools, git-rhizoid (rhizoid), tad-engine.
+
+Why
+: The author (turn 2026-12-03): 'do what best fits our ways' on whether the plugin is for Rust repositories only or every session. Ways: per repository, declared in the repository, committed through its owner; one bridge per working worktree (limit bridge-lifetime) is a limit nobody should start in a non-Rust session.
+
+Rejected
+: Enabling it in the user's settings for every session: a 1.6 GB bridge in each session that never touches Rust. A project-level .mcp.json at the root: it would load beside the plugin's server with the plugin's variables unset. Pushing the settings into repositories we do not own: each owner commits its own.
+
+About
+: agent-bridge
+
+Scope
+: rust-ide-one; the owners of ideal-agent, ideal-knowledge-base, lab-tools, git-rhizoid, tad-engine; agents working in Rust
+
+Tracked by
+: rust-ide-agent-bridge
