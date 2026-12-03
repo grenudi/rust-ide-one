@@ -794,10 +794,10 @@ Status
 : in-progress
 
 Note
-: Half settled 2026-12-03 (research ide-threads-adapter-trial): plugins, skills and ideal-agent's start load in a thread; modes include bypassPermissions; resume is offered; the thread is not signed in. Next, after the author signs in once (in rust-ide-zed: agent panel, New Thread, Claude Agent, follow its login): a model turn that tries a push to main (the guard), session/load after a restart (resume), and whether CLAUDE_CODE_SESSION_ID reaches the thread's commands.
+: Settled so far (research ide-threads-adapter-trial, ide-threads-thread-login-and-peers): plugins, skills and ideal-agent's start load; modes include bypassPermissions; resume offered; a thread joins the desktop sessions' peer list; NOT signed in - his thread will refuse its first message. Next, after his sign-in: a headless turn that tries a push to main (guard), prints CLAUDE_CODE_SESSION_ID, then session/load after the adapter restarts (resume); and whether desktop sessions still run as before.
 
 Waits
-: the author's one sign-in of Claude for threads on the lab (the desktop app's login does not reach an adapter Zed starts)
+: the author's one sign-in for threads: in a terminal, the Claude Zed installed: $(ls -d ~/.local/share/rust-ide-one/zed/external_agents/registry/claude-acp/v_0.114.0_*)/claude auth login - his account, his word
 
 About
 : ide-threads

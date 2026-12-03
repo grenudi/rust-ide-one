@@ -854,3 +854,37 @@ About
 
 Material
 : research/ide-threads/2026-12-03/
+
+
+<a id="ide-threads-thread-login-and-peers"></a>
+### ide-threads-thread-login-and-peers
+
+Date
+: 2026-12-03
+
+Brief
+: The author's Zed thread is not signed in (empty API key, no credentials); its roles load without login; a thread joins the desktop sessions' peer list, so they can address it
+
+Question
+: Where does a Zed thread's login come from, and what does a thread change for the desktop app's sessions?
+
+Found
+: THE AUTHOR'S THREAD (opened 2026-12-03 16:41 CET in rust-ide-zed on rust-ide-one; Zed downloaded the pinned claude-acp 0.114.0 into its data folder). He saw no sign-in and took the thread as signed in because it showed ideal-agent's roles. Read 16:4x, without printing or copying any secret (names of variables and keys only; one value's length):
+
+WHERE ITS LOGIN COMES FROM: NOWHERE YET. Zed starts the adapter with ANTHROPIC_API_KEY set and EMPTY (length 0; Zed's own process has no such variable, no shell file sets it). There is no ~/.claude/.credentials.json and no CLAUDE_CODE_OAUTH_TOKEN. The same Claude the adapter carries, run headless in a throwaway folder with that environment, says "claude auth status": loggedIn false, authMethod none, and a one-word prompt returns "Not logged in · Please run /login". The adapter's log in Zed shows the same "no identity signal" as the headless try. Zed's "Authenticating ... AuthenticationError ... didn't receive login redirect" lines at 16:40-16:41 are Zed's own zed.dev account (client 0), not Claude. The roles he saw are the thread's command list, which loads with no login (research ide-threads-adapter-trial). He will see the refusal on his first message. The thread offers no /login command and the adapter no auth method, so the sign-in is the installed Claude's own "claude auth login", once, in a terminal; where it then keeps the login (a credentials file under ~/.claude is Claude Code's way on Linux) and whether desktop sessions read it is not known.
+
+WHAT A THREAD CHANGES FOR DESKTOP SESSIONS (observed):
+- It registers in Claude Code's live-session registry (~/.claude/sessions/PID.json, kind interactive, entrypoint sdk-ts, name rust-ide-one-b8, with a messaging socket and a key file, not read) and so appears in every desktop session's peer listing beside them. Desktop sessions can therefore address a thread by name; whether a thread can send back was not tried (it is not signed in, and it is the author's).
+- ideal-agent's start wrote its state file (role ?, kept first-prompt), as for any session.
+- ~/.claude.json, which desktop sessions also write, was rewritten at its start (three backups in ~/.claude/backups at 16:4x). No harm seen; concurrent writes were not tested.
+- Nothing else: no transcript (no message sent), desktop sessions' processes unchanged.
+
+SESSION ID: a desktop session's Claude process does not carry CLAUDE_CODE_SESSION_ID in its environment, yet its tool commands do - Claude Code sets it for them; the thread runs the same Claude Code, so its commands most likely get it too. Inferred from that, not observed in a thread.
+
+STILL WAITING ON A SIGNED-IN THREAD: the guard on a tool call; resume after Zed restarts (the adapter offers loadSession; nothing to reload yet); the session id observed.
+
+Sources
+: claude-agent-acp-repo
+
+About
+: ide-threads

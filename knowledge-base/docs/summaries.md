@@ -131,7 +131,7 @@ Date
 : 2026-12-03
 
 Says
-: Accepted by the author with the design's defaults (decision 2026-12-03-agents-as-threads-in-one-zed, amended by 2026-12-03-threads-design-accepted-with-defaults; THREADS.md). Step 1 is half settled (research ide-threads-adapter-trial): a Claude thread through Zed's pinned adapter loads ideal-agent and rust-ide-one, runs ideal-agent's start, offers bypassPermissions and resume - but is not signed in, since the desktop app's login does not reach it. ide-threads-adapter-loads-our-start waits on the author's one sign-in; then the guard, resume after restart and the session id are tried. Nothing else is started.
+: Accepted with the design's defaults (decision 2026-12-03-agents-as-threads-in-one-zed, amended by 2026-12-03-threads-design-accepted-with-defaults; THREADS.md). Step 1 (ide-threads-adapter-loads-our-start): a Claude thread loads ideal-agent and rust-ide-one, runs ideal-agent's start, offers bypassPermissions and resume (research ide-threads-adapter-trial), and joins the desktop sessions' peer list - but it is not signed in: Zed passes an empty API key and no credentials exist (research ide-threads-thread-login-and-peers). It waits on the author's one sign-in (claude auth login of the Zed-installed Claude); then the guard, the session id and resume are tried headless, and messaging both ways (question ide-threads-messaging).
 
 Condenses
-: 2026-12-03-agents-as-threads-in-one-zed, 2026-12-03-agents-as-zed-threads-design, 2026-12-03-threads-design-accepted-with-defaults, 2026-12-03-threads-trial-step-1, ide-threads-adapter-trial, ide-threads-looked-around
+: 2026-12-03-agents-as-threads-in-one-zed, 2026-12-03-agents-as-zed-threads-design, 2026-12-03-threads-design-accepted-with-defaults, 2026-12-03-threads-login-and-peers, 2026-12-03-threads-trial-step-1, ide-threads-adapter-trial, ide-threads-looked-around, ide-threads-thread-login-and-peers

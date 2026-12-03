@@ -568,3 +568,22 @@ About
 
 After
 : 2026-12-03-143021
+
+
+<a id="2026-12-03-164514"></a>
+### 2026-12-03-164514
+
+At
+: 2026-12-03T16:45:14+01:00
+
+By
+: author
+
+Text
+: done that just now. i dont see sign in, i think its signed in already as it sees ideal-agents roles i suppose its from our plugin or something
+
+About
+: ide-threads-adapter-loads-our-start
+
+After
+: 2026-12-03-160142

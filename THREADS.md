@@ -102,6 +102,7 @@ ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only pro
 
 - **Does claude-agent-acp load the user's settings, plugins and hooks (ideal-agent's start and guard), skills and subagents, and what permission modes and session id does a thread have?** One thread in stock Zed 1.30.2 in a throwaway folder (backlog ide-threads-adapter-loads-our-start). (`ide-threads-adapter-settings`)
 - **What does a warm project hold in memory - Zed's window, its rust-analyzer and each thread's adapter and Claude process - with one, two and four threads?** The pilot, read by the broker's status (backlog ide-threads-pilot). (`ide-threads-memory`)
+- **A thread appears in the desktop sessions' peer list: can a coordinator message a thread, and can a thread send its report back with SendMessage, instead of a report file?** Once a thread is signed in: one message each way between a throwaway thread and a throwaway desktop session. (`ide-threads-messaging`)
 - **Can a thread be continued after a usage limit, and loaded again after Zed restarts?** In the same try: stop a thread, restart Zed, reopen it from history and send 'continue'. (`ide-threads-resume`)
 
 ### For research to read
@@ -136,5 +137,5 @@ First, needing nothing built: one Claude thread in stock Zed, to see what of our
 - 2026-12-03T14:30:21+01:00: yes and those session of zed could stay up in the back while the project is in focus, so that it all doesnt have to coldstart between short builder, agent sessions
 - 2026-12-03T16:01:42+01:00: Approve, try it
 
-*Research behind it: `ide-threads-adapter-trial`, `ide-threads-looked-around` (`tad q row --id ID`).*
+*Research behind it: `ide-threads-adapter-trial`, `ide-threads-looked-around`, `ide-threads-thread-login-and-peers` (`tad q row --id ID`).*
 
