@@ -588,3 +588,16 @@ Url
 
 Takes
 : no route yet to reach a thread by session id from outside; the pieces (AgentPanel::load_agent_thread, ThreadMetadataStore) named
+
+
+<a id="zed-settings-store-v1-30-2"></a>
+### Zed v1.30.2 crates/settings settings_store.rs (recompute_values) and crates/paths paths.rs (global_settings_file)
+
+Url
+: https://github.com/zed-industries/zed/blob/v1.30.2/crates/settings/src/settings_store.rs
+
+Author
+: Zed Industries
+
+Year
+: 2026

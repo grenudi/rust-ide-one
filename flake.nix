@@ -111,8 +111,12 @@
           }) (pkgs.lib.filterAttrs (name: _: name != "rust-analyzer") languages.servers);
           languages = pkgs.lib.mapAttrs' (_: s: pkgs.lib.nameValuePair s.zed.language { language_servers = s.zed.language_servers; })
             (pkgs.lib.filterAttrs (_: s: s.zed ? language) languages.servers);
-          auto_install_extensions = pkgs.lib.mapAttrs' (_: s: pkgs.lib.nameValuePair s.zed.extension true)
-            (pkgs.lib.filterAttrs (_: s: s.zed ? extension) languages.servers);
+          # Zed installs these itself at its start, so it never suggests one: each kind's grammar extension and each
+          # server's own (Zed's setting takes ids only, never a version: the rung-1 limit, recorded as limit zed-extension-versions).
+          auto_install_extensions = pkgs.lib.listToAttrs (map (id: pkgs.lib.nameValuePair id true) (pkgs.lib.unique (
+            (map (k: k.zed_extension) (builtins.filter (k: k ? zed_extension) languages.kinds))
+            ++ (map (s: s.zed.extension) (builtins.filter (s: s.zed ? extension) (builtins.attrValues languages.servers)))
+          )));
         };
 
         # Zed's settings for the lab host: the wrapper's path, and no rust-analyzer option.

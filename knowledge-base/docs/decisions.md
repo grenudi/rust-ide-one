@@ -1244,3 +1244,37 @@ Scope
 
 Tracked by
 : ide-threads-launch
+
+
+<a id="2026-12-03-one-owner-per-zed-setting"></a>
+### 2026-12-03-one-owner-per-zed-setting
+
+Date
+: 2026-12-03
+
+Brief
+: The composition is Zed's global settings layer: it writes global_settings.json and never the author's settings.json; his keys override per key
+
+Decision
+: rust-ide-zed writes the composition's settings (settings/zed.json, the language table, the size rule, the font asked for) to Zed's global layer, config/global_settings.json, with a header comment saying whose it is, at every start. The author's settings.json is wholly his: Zed merges his keys over ours per key, as VS Code's user settings over defaults. The launcher never writes it, except one move while the layer is new: the old whole-file write had copied every declared key into it, so copies equal to ours, nix store paths where ours is one too, and computed sizes are taken out (each said with the value it had; comments and his other keys untouched; skipped, and said, when settings.json is a link). The move runs before the layer file is written, so a failed start meets it again. rust-ide-zed --settings shows which of his keys override a composition setting and which are only his; --promote KEY --into FILE writes his value of a key into a declaration file (a key already declared is refused). A settings.json that is not JSON stops the start and is left as it is. A consequence: Zed's zoom writes buffer_font_size into his file, and from then on it wins over the display's size rule until he removes it. Rung 1 of the customization ladder; no rung 2 or 3. It amends where the launcher's start wrote 'settings composed fresh at each start' (2026-12-03-launcher-is-rust-size-from-the-display).
+
+Why
+: The author chose B, one owner per setting on the proper rungs (his turn, 2026-12-03), and then asked for VS Code's shape: defaults written by us, his settings over them per present key. Zed has exactly that layer (research zed-settings-layers), so no merge into his file and no owner comments in it are needed. The whole-file write had dropped the claude-acp entry (research ide-threads-claude-agent-dropped).
+
+Rejected
+: Merging declared keys into his file in place with owner comments (built first, dropped): two owners of one file, his comments mixed with ours, keys restored over his choices. A whole file the composition owns (A): his changes lost silently. A rhizcut topic adding a layer: Zed already has one. Per-key stale removal of keys the composition stops declaring: not needed, the global file is rewritten whole.
+
+About
+: editor
+
+Research
+: zed-settings-layers
+
+Amends
+: 2026-12-03-launcher-is-rust-size-from-the-display
+
+Scope
+: rust-ide-zed, settings/zed.json, the author's Zed
+
+Tracked by
+: rust-ide-settings-one-owner

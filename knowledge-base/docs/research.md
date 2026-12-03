@@ -950,3 +950,25 @@ Sources
 
 About
 : ide-threads
+
+
+<a id="zed-settings-layers"></a>
+### zed-settings-layers
+
+Date
+: 2026-12-03
+
+Brief
+: Zed reads a global_settings.json below the user's settings.json, per key: the composition can write defaults and leave his file his
+
+Question
+: Does Zed have layers of settings, so ide-one writes defaults and the author's own settings override them per key, as VS Code's do?
+
+Found
+: Zed 1.30.2 recompute_values merges, later winning per key (objects key by key): built-in default.json, extension settings, the GLOBAL settings file (paths::global_settings_file = config_dir/global_settings.json, watched live), the user's settings.json then its release-channel and OS sections, the active profile, the server's. With --user-data-dir the config dir is DIR/config, so the layer is rust-ide-one/zed/config/global_settings.json beside his file. Zed's UI writes only settings.json. So the composition's settings go in the global file and his file is wholly his: rung 1, no topic. Not measured here: that Zed's UI shows his key over ours in a live window (read from source; a second Zed cannot start while the author's runs). Unknown-key behaviour: the JSON schema denies unknown fields (editor warnings in the file); not needed, the layer keeps comments out of his file.
+
+Sources
+: zed-settings-store-v1-30-2
+
+About
+: editor

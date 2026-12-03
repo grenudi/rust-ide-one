@@ -654,7 +654,10 @@ Settle
 : Your word; either is a small launcher change for the builder.
 
 State
-: open
+: answered
+
+Answer
+: B, then VS Code's shape (the author's words, 2026-12-03): the composition writes Zed's global layer, his settings.json is his and overrides per key (decision 2026-12-03-one-owner-per-zed-setting).
 
 Opened
 : 2026-12-03

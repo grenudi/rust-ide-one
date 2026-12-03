@@ -1,13 +1,13 @@
 {
   "kinds": [
-    { "id": "rust", "language_id": "rust", "extensions": [".rs"], "root": "cargo", "server": "rust-analyzer" },
-    { "id": "toml", "language_id": "toml", "extensions": [".toml"], "root": "git", "server": "tombi" },
-    { "id": "nix", "language_id": "nix", "extensions": [".nix"], "root": "git", "server": "nil" },
-    { "id": "json", "language_id": "json", "extensions": [".json", ".jsonc"], "root": "git", "server": "json" },
-    { "id": "yaml", "language_id": "yaml", "extensions": [".yml", ".yaml"], "root": "git", "server": "yaml" },
-    { "id": "markdown", "language_id": "markdown", "extensions": [".md", ".markdown"], "root": "git", "server": "marksman" },
-    { "id": "shell", "language_id": "shellscript", "extensions": [".sh", ".bash"], "root": "git", "server": "bash" },
-    { "id": "make", "language_id": "makefile", "extensions": [".mk"], "file_names": ["Makefile", "makefile", "GNUmakefile"], "root": "git", "lint": "checkmake" }
+    { "id": "rust", "language_id": "rust", "extensions": [".rs"], "root": "cargo", "server": "rust-analyzer", "zed_builtin": true },
+    { "id": "toml", "language_id": "toml", "extensions": [".toml"], "root": "git", "server": "tombi", "zed_extension": "toml" },
+    { "id": "nix", "language_id": "nix", "extensions": [".nix"], "root": "git", "server": "nil", "zed_extension": "nix" },
+    { "id": "json", "language_id": "json", "extensions": [".json", ".jsonc"], "root": "git", "server": "json", "zed_builtin": true },
+    { "id": "yaml", "language_id": "yaml", "extensions": [".yml", ".yaml"], "root": "git", "server": "yaml", "zed_builtin": true },
+    { "id": "markdown", "language_id": "markdown", "extensions": [".md", ".markdown"], "root": "git", "server": "marksman", "zed_builtin": true },
+    { "id": "shell", "language_id": "shellscript", "extensions": [".sh", ".bash"], "root": "git", "server": "bash", "zed_builtin": true },
+    { "id": "make", "language_id": "makefile", "extensions": [".mk"], "file_names": ["Makefile", "makefile", "GNUmakefile"], "root": "git", "lint": "checkmake", "zed_extension": "make" }
   ],
   "servers": {
     "rust-analyzer": { "memory_mib": 2000, "package": "rust-analyzer-wrapper", "binary": "rust-ide-analyzer", "args": [], "zed": { "name": "rust-analyzer" } },

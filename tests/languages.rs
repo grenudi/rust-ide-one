@@ -219,3 +219,35 @@ fn zed_is_told_every_server_of_the_table_by_its_installed_wrapper() {
         }
     }
 }
+
+/// Zed suggests an extension for a file kind it has none for. Each kind of the table names the extension that gives it a
+/// grammar (or says Zed has it), and the installed settings have Zed install every one itself: so no kind is left for
+/// Zed to suggest one for (the author, 2026-12-03: it still suggested make and toml).
+#[test]
+fn zed_installs_the_grammar_extension_of_every_kind_so_it_suggests_none() {
+    let zed: Value = serde_json::from_str(
+        &std::fs::read_to_string(common::installed().join("zed-settings.json"))
+            .expect("zed-settings.json"),
+    )
+    .expect("JSON");
+    let table: Value =
+        serde_json::from_str(include_str!("../settings/languages.json")).expect("table");
+    let mut named = 0;
+    for kind in table["kinds"].as_array().expect("kinds") {
+        let id = kind["id"].as_str().expect("id");
+        match kind["zed_extension"].as_str() {
+            Some(extension) => {
+                named += 1;
+                assert_eq!(
+                    zed["auto_install_extensions"][extension], true,
+                    "{id}: Zed is not told to install the {extension} extension"
+                );
+            }
+            None => assert_eq!(
+                kind["zed_builtin"], true,
+                "{id}: no extension and not built in"
+            ),
+        }
+    }
+    assert!(named >= 3, "toml, nix and make name an extension: {named}");
+}

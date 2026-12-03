@@ -122,10 +122,6 @@ ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only pro
 
 ## Open questions
 
-### For the author to decide
-
-- **rust-ide-zed rewrites Zed's settings at each launch, so a change you make inside Zed (a theme, a font, an agent) is lost at the next launch unless it is declared in the composition - should the launcher warn you of what it drops, or keep your own changes in a layer of their own?** Your word; either is a small launcher change for the builder. (`ide-threads-author-settings-lost`)
-
 ### For the build to measure first
 
 - **What does a warm project hold in memory - Zed's window, its rust-analyzer and each thread's adapter and Claude process - with one, two and four threads?** The pilot, read by the broker's status (backlog ide-threads-pilot). (`ide-threads-memory`)

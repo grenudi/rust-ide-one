@@ -51,7 +51,7 @@ pub struct Families<'a> {
 }
 
 /// Zed's settings: the composition's, with the sizes and, when chosen, the font families laid over them.
-pub fn compose_settings(base: &str, sizes: &Sizes, families: &Families) -> Result<String> {
+pub fn compose_settings(base: &str, sizes: &Sizes, families: &Families) -> Result<Value> {
     let mut settings: Value =
         serde_json::from_str(base).context("the composition's zed-settings")?;
     let object = settings
@@ -70,7 +70,7 @@ pub fn compose_settings(base: &str, sizes: &Sizes, families: &Families) -> Resul
     if let Some(ui) = families.ui.or(families.code) {
         object.insert("ui_font_family".into(), json!(ui));
     }
-    Ok(serde_json::to_string_pretty(&settings)? + "\n")
+    Ok(settings)
 }
 
 /// Zed's data folder: ~/.local/share/rust-ide-one/zed (under XDG_DATA_HOME).
@@ -82,14 +82,57 @@ pub fn data_dir() -> Result<PathBuf> {
     Ok(data.join("rust-ide-one/zed"))
 }
 
-/// Writes settings.json (a new file renamed over the old one, so a running Zed never sees it half-written) and
-/// makes the folder's gpu/ hold links to the host driver's userspace libraries: only links it made go, nothing else.
-pub fn prepare(dir: &Path, config: &Config, settings: &str) -> Result<()> {
+/// The author's settings file: Zed's own, in the data folder.
+pub fn settings_file(dir: &Path) -> PathBuf {
+    dir.join("config/settings.json")
+}
+
+/// The author's file as it is now (empty when Zed has not written one yet).
+pub fn read_settings(dir: &Path) -> Result<String> {
+    let path = settings_file(dir);
+    match std::fs::read_to_string(&path) {
+        Ok(text) => Ok(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(e).with_context(|| format!("{}", path.display())),
+    }
+}
+
+/// The composition's layer: Zed reads it below the author's settings.json (global_settings.json, beside it).
+pub fn global_file(dir: &Path) -> PathBuf {
+    dir.join("config/global_settings.json")
+}
+
+/// Writes the composition's settings as Zed's global layer (a new file renamed over the old one, so a running Zed never
+/// sees it half-written), never touching the author's settings.json - except once, when the layer is new: the old way
+/// wrote every declared key into his file, and those copies would shadow the layer for good, so they are taken out
+/// (`author_settings::migrate`). Also makes the folder's gpu/ hold links to the host driver's userspace libraries: only
+/// links it made go, nothing else. Returns the keys the move took out of his file.
+pub fn prepare(dir: &Path, config: &Config, declared: &Value) -> Result<Vec<(String, Value)>> {
     std::fs::create_dir_all(dir.join("config"))?;
-    let target = dir.join("config/settings.json");
-    let staged = dir.join("config/settings.json.new");
-    std::fs::write(&staged, settings)?;
-    std::fs::rename(&staged, &target)?;
+    // The move comes first and the layer's file last: that file is what says the move is done, so a failure in between
+    // (his file not JSON, a write that fails) is met again at the next start, never lost.
+    let mut moved = Vec::new();
+    let his = read_settings(dir)?;
+    let linked = settings_file(dir)
+        .symlink_metadata()
+        .is_ok_and(|m| m.file_type().is_symlink());
+    if !global_file(dir).exists() && !his.trim().is_empty() {
+        if linked {
+            eprintln!("rust-ide-zed: {} is a link: left as it is; copies of the composition's settings in it shadow the layer until you take them out (`--settings` lists them)", settings_file(dir).display());
+        } else {
+            let (text, removed) = crate::author_settings::migrate(&his, declared)
+                .with_context(|| format!("{}", settings_file(dir).display()))?;
+            if !removed.is_empty() {
+                let staged = dir.join("config/settings.json.new");
+                std::fs::write(&staged, text)?;
+                std::fs::rename(&staged, settings_file(dir))?;
+            }
+            moved = removed;
+        }
+    }
+    let staged = dir.join("config/global_settings.json.new");
+    std::fs::write(&staged, crate::author_settings::global_file_text(declared)?)?;
+    std::fs::rename(&staged, global_file(dir))?;
     let gpu = dir.join("gpu");
     std::fs::create_dir_all(&gpu)?;
     for old in std::fs::read_dir(&gpu)?.flatten() {
@@ -109,7 +152,7 @@ pub fn prepare(dir: &Path, config: &Config, settings: &str) -> Result<()> {
             std::os::unix::fs::symlink(lib.path(), gpu.join(&name))?;
         }
     }
-    Ok(())
+    Ok(moved)
 }
 
 /// Replaces this process with Zed, on the host GPU (the software driver listed after it as the fallback).
@@ -259,7 +302,7 @@ mod tests {
             },
         )
         .expect("composes");
-        let v: Value = serde_json::from_str(&out).expect("JSON");
+        let v = out;
         assert_eq!(v["buffer_font_size"], 17);
         assert_eq!(v["ui_font_size"], 18);
         assert_eq!(v["buffer_font_family"], "Iosevka");
@@ -280,7 +323,7 @@ mod tests {
             },
         )
         .expect("composes");
-        let a: Value = serde_json::from_str(&aile).expect("JSON");
+        let a = aile;
         assert_eq!(a["ui_font_family"], "Iosevka Aile");
         assert_eq!(a["buffer_font_family"], "Iosevka");
         assert_eq!(
@@ -297,7 +340,7 @@ mod tests {
         )
         .expect("composes");
         assert!(
-            !none.contains("font_family"),
+            !none.to_string().contains("font_family"),
             "no font asked leaves the composition's own settings"
         );
     }
