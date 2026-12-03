@@ -51,7 +51,7 @@ fn zed_settings_name_only_the_wrapper() {
 
 #[test]
 fn the_plugin_declares_launchers_and_no_options() {
-    let lsp = json(&common::checkout().join(".lsp.json"));
+    let lsp = json(&common::plugin().join(".lsp.json"));
     let server = lsp["rust"].as_object().expect("server rust");
     for key in OPTION_KEYS {
         assert!(
@@ -64,7 +64,7 @@ fn the_plugin_declares_launchers_and_no_options() {
         "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-analyzer"
     );
 
-    let mcp = json(&common::checkout().join(".mcp.json"));
+    let mcp = json(&common::plugin().join(".mcp.json"));
     let bridge = mcp["mcpServers"]["rust"].as_object().expect("server rust");
     for key in OPTION_KEYS {
         assert!(!bridge.contains_key(*key), ".mcp.json carries `{key}`");
@@ -73,7 +73,7 @@ fn the_plugin_declares_launchers_and_no_options() {
         bridge["command"],
         "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-bridge"
     );
-    let manifest = json(&common::checkout().join(".claude-plugin/plugin.json"));
+    let manifest = json(&common::plugin().join(".claude-plugin/plugin.json"));
     assert!(
         manifest.get("lspServers").is_none(),
         "lspServers live in .lsp.json, once"
@@ -81,5 +81,23 @@ fn the_plugin_declares_launchers_and_no_options() {
     assert!(
         manifest.get("version").is_none(),
         "flake.lock owns every version, plugin.json names none"
+    );
+}
+
+#[test]
+fn this_repository_enables_the_plugin_for_its_own_sessions() {
+    let settings = json(&common::checkout().join(".claude/settings.json"));
+    assert_eq!(
+        settings["enabledPlugins"]["rust-ide-one@rust-ide-one"],
+        true
+    );
+    assert_eq!(
+        settings["extraKnownMarketplaces"]["rust-ide-one"]["source"]["repo"],
+        "grenudi/rust-ide-one"
+    );
+    let marketplace = json(&common::checkout().join(".claude-plugin/marketplace.json"));
+    assert_eq!(
+        marketplace["plugins"][0]["source"], "./plugin",
+        "the marketplace points at the plugin's folder"
     );
 }

@@ -13,6 +13,11 @@ pub fn checkout() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// The plugin: what Claude Code copies when an agent installs it (its launchers read install-root from here).
+pub fn plugin() -> PathBuf {
+    checkout().join("plugin")
+}
+
 /// The gc root: the place install-root declares, under the user's data home.
 pub fn installed() -> PathBuf {
     let data = std::env::var_os("XDG_DATA_HOME")
@@ -20,7 +25,7 @@ pub fn installed() -> PathBuf {
         .unwrap_or_else(|| {
             PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".local/share")
         });
-    let declared = std::fs::read_to_string(checkout().join("install-root")).expect("install-root");
+    let declared = std::fs::read_to_string(plugin().join("install-root")).expect("install-root");
     data.join(declared.trim())
 }
 

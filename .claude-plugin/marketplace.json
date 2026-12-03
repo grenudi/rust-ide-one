@@ -2,6 +2,6 @@
   "name": "rust-ide-one",
   "owner": { "name": "grenudi" },
   "plugins": [
-    { "name": "rust-ide-one", "source": "./", "description": "Rename, references and diagnostics for Rust through rust-analyzer" }
+    { "name": "rust-ide-one", "source": "./plugin", "description": "Rename, references and diagnostics for Rust through rust-analyzer" }
   ]
 }

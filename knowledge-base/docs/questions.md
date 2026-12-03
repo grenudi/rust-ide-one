@@ -18,7 +18,10 @@ Settle
 : One line from you; an auto-updating client fetches a new lab server at each update (decision 2026-12-03-zed-server-follows-the-client), which is fine until the rhizcut.
 
 State
-: open
+: answered
+
+Answer
+: The same lab machine this work runs on: he uses Zed here directly (his turn 2026-12-03), no remote development, no other machine. Auto-update: not asked - Zed is installed from the composition, so it updates only with the pin.
 
 Opened
 : 2026-12-03
@@ -40,7 +43,10 @@ Settle
 : At 1.6-1.7 GB each (2026-12-02), eight would take about 14 GB of the lab's 31 GB beside the lanes' builds; a number from you, or from the lab's keeper with your word, becomes the budget orchestration counts against.
 
 State
-: open
+: answered
+
+Answer
+: No fixed cap: 'about bridges we'll see on practise' (his turn 2026-12-03). The composition records each bridge's memory when it runs (limit bridge-memory, proof bridge-memory) so a budget can come from data.
 
 Opened
 : 2026-12-03

@@ -175,3 +175,35 @@ Text
 
 About
 : rust-ide-repository
+
+
+<a id="2026-12-03-104512"></a>
+### 2026-12-03-104512
+
+At
+: 2026-12-03T10:45:12+01:00
+
+By
+: author
+
+Text
+: do what best fits our ways
+
+About
+: rust-ide-agent-bridge
+
+
+<a id="2026-12-03-104513"></a>
+### 2026-12-03-104513
+
+At
+: 2026-12-03T10:45:13+01:00
+
+By
+: author
+
+Text
+: its the same lab machine that we are on. about bridges we'll see on practise
+
+About
+: rust-ide-on-the-lab

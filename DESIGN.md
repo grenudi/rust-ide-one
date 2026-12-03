@@ -85,6 +85,18 @@ DECLARED SHAPES (one-research F2): the bridge's tools are what MCP tools/list an
 
 </details>
 
+**The plugin is enabled per Rust repository by its own .claude/settings.json, not for every session; the plugin lives in plugin/** (`2026-12-03-plugin-enabled-per-rust-repository`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The plugin is enabled per Rust repository, not for every session: each Rust repository's own project settings (.claude/settings.json: extraKnownMarketplaces rust-ide-one from github grenudi/rust-ide-one, enabledPlugins rust-ide-one@rust-ide-one) are committed in that repository through its owner's way, so a session working in Rust has the bridge and a session elsewhere starts none (one bridge per worktree being worked in). rust-ide-one does it for itself first. The plugin moves to plugin/ (marketplace source ./plugin): at the repository's root its .mcp.json would also be read as a project MCP file, where ${CLAUDE_PLUGIN_ROOT} is unset. Rust repositories asked, by message to their owners, not pushed to: ideal-agent, ideal-knowledge-base, lab-tools, git-rhizoid (rhizoid), tad-engine.
+
+*Why.* The author (turn 2026-12-03): 'do what best fits our ways' on whether the plugin is for Rust repositories only or every session. Ways: per repository, declared in the repository, committed through its owner; one bridge per working worktree (limit bridge-lifetime) is a limit nobody should start in a non-Rust session.
+
+*Rejected.* Enabling it in the user's settings for every session: a 1.6 GB bridge in each session that never touches Rust. A project-level .mcp.json at the root: it would load beside the plugin's server with the plugin's variables unset. Pushing the settings into repositories we do not own: each owner commits its own.
+
+</details>
+
 **Bridge: mcp-language-server with its open fixes carried (exit on EOF, fresh buffers), Claude Code's LSP tool for reading; rust-analyzer-mcp tried on the same proofs; ACP the end** (`2026-12-03-the-bridge-patched-then-tried`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -555,8 +567,6 @@ Plainly: the parts that were measured (rust-analyzer's rename against text searc
 
 ### For the author to decide
 
-- **Which machine and system will your Zed run on, and may it auto-update?** One line from you; an auto-updating client fetches a new lab server at each update (decision 2026-12-03-zed-server-follows-the-client), which is fine until the rhizcut. (`author-machine`)
-- **How many agents may hold a bridge at once on the lab?** At 1.6-1.7 GB each (2026-12-02), eight would take about 14 GB of the lab's 31 GB beside the lanes' builds; a number from you, or from the lab's keeper with your word, becomes the budget orchestration counts against. (`memory-budget`)
 - **May a weekly timer on the lab open a pin-move branch by itself?** Yes or no; without it the builder moves the pin by hand when a proof or a release asks. (`pin-move-timer`)
 
 ### For the build to measure first

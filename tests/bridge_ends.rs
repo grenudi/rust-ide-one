@@ -41,7 +41,7 @@ fn left_running_after_close(
 #[test]
 fn closing_the_input_ends_the_bridge_and_its_rust_analyzer() {
     let ws = common::lint_workspace("ends");
-    let mut launcher = Command::new(common::checkout().join("bin/rust-ide-bridge"));
+    let mut launcher = Command::new(common::plugin().join("bin/rust-ide-bridge"));
     launcher.env("CLAUDE_PROJECT_DIR", &ws);
     let left = left_running_after_close(launcher, &ws, Duration::from_secs(15));
     assert!(

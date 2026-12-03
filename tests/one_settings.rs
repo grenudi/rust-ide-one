@@ -37,13 +37,13 @@ fn clippy_shows_through_zed_binary_path() {
 #[test]
 fn clippy_shows_through_the_plugins_lsp_launcher() {
     let lsp: Value = serde_json::from_str(
-        &std::fs::read_to_string(common::checkout().join(".lsp.json")).expect(".lsp.json"),
+        &std::fs::read_to_string(common::plugin().join(".lsp.json")).expect(".lsp.json"),
     )
     .expect("JSON");
-    let declared = lsp["rust"]["command"].as_str().expect("command").replace(
-        "${CLAUDE_PLUGIN_ROOT}",
-        &common::checkout().to_string_lossy(),
-    );
+    let declared = lsp["rust"]["command"]
+        .as_str()
+        .expect("command")
+        .replace("${CLAUDE_PLUGIN_ROOT}", &common::plugin().to_string_lossy());
     let codes = lsp_through(Command::new(declared), "lsp", WAIT, "ptr_arg");
     assert!(
         codes.iter().any(|c| c.contains("ptr_arg")),
@@ -54,7 +54,7 @@ fn clippy_shows_through_the_plugins_lsp_launcher() {
 #[test]
 fn clippy_shows_through_the_bridge() {
     let ws = common::lint_workspace("bridge");
-    let launcher = common::checkout().join("bin/rust-ide-bridge");
+    let launcher = common::plugin().join("bin/rust-ide-bridge");
     let (mut bridge, _) = common::Mcp::start(Command::new(launcher), &ws);
     let file = ws.join("src/lib.rs");
     let began = std::time::Instant::now();
