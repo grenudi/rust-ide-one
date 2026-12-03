@@ -187,3 +187,18 @@ Done
 
 About
 : ide-threads
+
+---
+
+
+<a id="2026-12-03-threads-step-1-done"></a>
+### Step 1 done; Claude Agent restored
+
+Entry date
+: 2026-12-03
+
+Done
+: After the author's sign-in: the signed-in checks headless (research ide-threads-signed-in-checks) and decision 2026-12-03-threads-are-peers-and-run-unasked. On the Top's word, found why his Zed said claude-acp was not registered (research ide-threads-claude-agent-dropped), restored the entry in his live settings, and the composition now declares it (#33, landed and installed by the builder). Closed: the trial's sessions, transcripts and state files, the worktrees, the run folders; my first stuck adapter run was ended by its processes' folder, never by name, since his Zed runs the same binary.
+
+About
+: ide-threads

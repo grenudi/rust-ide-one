@@ -791,13 +791,10 @@ Needs
 ### Settle first: does a Claude thread in stock Zed 1.30.2 (claude-agent-acp) load the user's settings, the ideal-agent plugin's start and guard, skills and subagents, and which permission modes and session id it has
 
 Status
-: in-progress
+: done
 
 Note
-: Settled so far (research ide-threads-adapter-trial, ide-threads-thread-login-and-peers): plugins, skills and ideal-agent's start load; modes include bypassPermissions; resume offered; a thread joins the desktop sessions' peer list; NOT signed in - his thread will refuse its first message. Next, after his sign-in: a headless turn that tries a push to main (guard), prints CLAUDE_CODE_SESSION_ID, then session/load after the adapter restarts (resume); and whether desktop sessions still run as before.
-
-Waits
-: the author's one sign-in for threads: in a terminal, the Claude Zed installed: $(ls -d ~/.local/share/rust-ide-one/zed/external_agents/registry/claude-acp/v_0.114.0_*)/claude auth login - his account, his word
+: Done 2026-12-03 (research ide-threads-adapter-trial, ide-threads-thread-login-and-peers, ide-threads-signed-in-checks): plugins, skills and ideal-agent's start load; the guard refuses inside a thread (probed with python3, not a push, on purpose); resume from a fresh process; CLAUDE_CODE_SESSION_ID in commands; messaging both ways in matching modes. Not tried: a subagent in a thread, Zed's own reopening after restart.
 
 About
 : ide-threads
@@ -891,7 +888,7 @@ Status
 : open
 
 Note
-: Owned by ideal-agent; the Top sends it there. What the change is depends on ide-threads-adapter-loads-our-start.
+: Smaller than designed: the start and the guard already reach a thread (research ide-threads-signed-in-checks); what is left is orchestrate-agents starting a builder as a thread, in bypassPermissions, reporting by SendMessage. Owned by ideal-agent; the Top sends it there.
 
 Blocked by
 : ide-threads-adapter-loads-our-start

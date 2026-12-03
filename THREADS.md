@@ -98,6 +98,18 @@ settings/zed.json carries agent_servers: {claude-acp: {type: registry}}; the fla
 
 </details>
 
+**A thread is a peer session: it reports by SendMessage and can be messaged; started by a coordinator it runs in bypassPermissions, guarded by ideal-agent's hook** (`2026-12-03-threads-are-peers-and-run-unasked`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Amending the design in two points, from what step 1 observed. (1) Reports and waking: a thread is a peer session; its report is a SendMessage to its starter, as for desktop sessions, and a coordinator can message a thread (a "continue" after a usage limit, a correction). The report file in the starter's notes folder and the waker's round over --threads stay only as the fallback for a message held or lost. (2) A thread a coordinator starts runs in bypassPermissions, the mode desktop sessions run in here: in a mode that asks, the thread waits on its client for each tool, and messages between sessions of different modes are held. The guard, which a thread loads, stays the line that holds.
+
+*Why.* Observed 2026-12-03 (research ide-threads-signed-in-checks): messages crossed both ways once modes matched; held and expired while they differed; a thread in a mode that asks stalls on each tool; the guard refused inside a thread.
+
+*Rejected.* Report files and a waker round as the main path: slower and a second channel when the first works. A thread in the default mode with a client that answers permissions: our launcher would have to answer them, a second guard beside the one that holds.
+
+</details>
+
 **The author approved the threads design; its three open questions take the design's proposals as defaults until he says otherwise; step 1, the trial, goes first** (`2026-12-03-threads-design-accepted-with-defaults`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -116,33 +128,24 @@ ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only pro
 
 ### For the build to measure first
 
-- **Does claude-agent-acp load the user's settings, plugins and hooks (ideal-agent's start and guard), skills and subagents, and what permission modes and session id does a thread have?** One thread in stock Zed 1.30.2 in a throwaway folder (backlog ide-threads-adapter-loads-our-start). (`ide-threads-adapter-settings`)
 - **What does a warm project hold in memory - Zed's window, its rust-analyzer and each thread's adapter and Claude process - with one, two and four threads?** The pilot, read by the broker's status (backlog ide-threads-pilot). (`ide-threads-memory`)
-- **A thread appears in the desktop sessions' peer list: can a coordinator message a thread, and can a thread send its report back with SendMessage, instead of a report file?** Once a thread is signed in: one message each way between a throwaway thread and a throwaway desktop session. (`ide-threads-messaging`)
-- **Can a thread be continued after a usage limit, and loaded again after Zed restarts?** In the same try: stop a thread, restart Zed, reopen it from history and send 'continue'. (`ide-threads-resume`)
-
-### For research to read
-
-- **Is there a lighter way than the waker's round for a desktop coordinator to learn that a thread finished - a command Zed runs when a thread stops?** Read Zed's notify_when_agent_waiting code path; if none, a hook in topic 3. (`ide-threads-waking`)
 
 ## The work, in order
 
 First, needing nothing built: one Claude thread in stock Zed, to see what of our start, guard, skills and resume reach it. Then rhizoid's Zed cutting; then the LSP proxy in Zed and the tool pair in the adapter, together; then our start verb as a third Zed topic, and, beside it, the broker's warm holds; then the launcher and ideal-agent's start for threads; then one rust-ide-one builder as a thread while the author watches. Lane by lane after that.
 
-1. **ide-threads-adapter-loads-our-start** - Settle first: does a Claude thread in stock Zed 1.30.2 (claude-agent-acp) load the user's settings, the ideal-agent plugin's start and guard, skills and subagents, and which permission modes and session id it has
-   *Proof:* not written: a recorded try where the thread shows ideal-agent's start, the guard refuses a push to main, a skill and a subagent run; each observed, with the day
-2. **ide-threads-warm-holds** - The broker owns warm holds: rust-ide-zed --hold PROJECT --by SESSION --until T keeps a project's window in the user's one Zed; the window ends after the idle limit once no hold is live and no thread works; Zed's servers count in the one budget
-   *Proof:* not written: two holds under a small budget - the idle-longest project's window closed through the desktop adapter, never one with a thread generating; the Zed process outside the Claude app's group; rust-ide-broker --status shows each warm project's memory
-3. **ide-threads-ideal-agent-start** - In ideal-agent: orchestrate-agents starts a builder as its project's thread where a warm Zed exists; the start and the guard reach a thread; a thread's report is a file in the starter's notes folder and its rows
+1. **ide-threads-ideal-agent-start** - In ideal-agent: orchestrate-agents starts a builder as its project's thread where a warm Zed exists; the start and the guard reach a thread; a thread's report is a file in the starter's notes folder and its rows
    *Proof:* not written: ideal-agent's own test that a thread's first prompt carries the card and practices, and the guard refuses in a thread
    *Waits on:* ide-threads-adapter-loads-our-start
-4. **ide-threads-zed-start-verb** - Topic 3 on grenudi/zed: Zed's CLI starts an external-agent thread in a project's workspace with a first prompt sent, lists threads as JSON with their state, and sends a message to a thread by session id
+2. **ide-threads-warm-holds** - The broker owns warm holds: rust-ide-zed --hold PROJECT --by SESSION --until T keeps a project's window in the user's one Zed; the window ends after the idle limit once no hold is live and no thread works; Zed's servers count in the one budget
+   *Proof:* not written: two holds under a small budget - the idle-longest project's window closed through the desktop adapter, never one with a thread generating; the Zed process outside the Claude app's group; rust-ide-broker --status shows each warm project's memory
+3. **ide-threads-zed-start-verb** - Topic 3 on grenudi/zed: Zed's CLI starts an external-agent thread in a project's workspace with a first prompt sent, lists threads as JSON with their state, and sends a message to a thread by session id
    *Proof:* not written: a test in Zed's tree that the verb starts a thread in the named workspace, its first prompt is sent, the session id printed, the listing shows it generating then waiting
    *Waits on:* rust-ide-zed-rhizcut
-5. **ide-threads-launch** - rust-ide-zed --thread --role R --name N --brief FILE PROJECT starts an agent as a thread of the project's warm Zed with the launch header as its first prompt, records it, and --threads lists every thread with its starter and state
+4. **ide-threads-launch** - rust-ide-zed --thread --role R --name N --brief FILE PROJECT starts an agent as a thread of the project's warm Zed with the launch header as its first prompt, records it, and --threads lists every thread with its starter and state
    *Proof:* not written: a launch records the thread and --threads shows it generating, then waiting after its report file is written
    *Waits on:* ide-threads-zed-start-verb,ide-threads-warm-holds,rust-ide-adapter-lsp-topic
-6. **ide-threads-pilot** - Pilot: one rust-ide-one builder runs as a thread of rust-ide-one's warm Zed, lands its change, and its report reaches the starter, while the author watches it live
+5. **ide-threads-pilot** - Pilot: one rust-ide-one builder runs as a thread of rust-ide-one's warm Zed, lands its change, and its report reaches the starter, while the author watches it live
    *Proof:* not written: the builder's PR landed, its report read by its starter, one rust-analyzer for the project counted by the broker, the author saw the edits in his window
    *Waits on:* ide-threads-launch,ide-threads-ideal-agent-start
 
@@ -153,5 +156,5 @@ First, needing nothing built: one Claude thread in stock Zed, to see what of our
 - 2026-12-03T14:30:21+01:00: yes and those session of zed could stay up in the back while the project is in focus, so that it all doesnt have to coldstart between short builder, agent sessions
 - 2026-12-03T16:01:42+01:00: Approve, try it
 
-*Research behind it: `ide-threads-adapter-trial`, `ide-threads-claude-agent-dropped`, `ide-threads-looked-around`, `ide-threads-thread-login-and-peers` (`tad q row --id ID`).*
+*Research behind it: `ide-threads-adapter-trial`, `ide-threads-claude-agent-dropped`, `ide-threads-looked-around`, `ide-threads-signed-in-checks`, `ide-threads-thread-login-and-peers` (`tad q row --id ID`).*
 

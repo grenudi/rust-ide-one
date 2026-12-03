@@ -532,10 +532,10 @@ Settle
 : One thread in stock Zed 1.30.2 in a throwaway folder (backlog ide-threads-adapter-loads-our-start).
 
 State
-: open
+: answered
 
 Answer
-: In part (research ide-threads-adapter-trial, 2026-12-03): the adapter loads user, project and local settings, so both plugins, their skills and ideal-agent's SessionStart run; modes default, acceptEdits, plan, auto, bypassPermissions; its own session id. Not yet observed: the guard on a tool call and CLAUDE_CODE_SESSION_ID in commands - they need a signed-in turn.
+: Yes (research ide-threads-signed-in-checks): user, project and local settings load - both plugins, skills, ideal-agent's start and guard; modes default, acceptEdits, plan, auto, bypassPermissions; CLAUDE_CODE_SESSION_ID is the thread's own id in its commands.
 
 Opened
 : 2026-12-03
@@ -557,10 +557,10 @@ Settle
 : In the same try: stop a thread, restart Zed, reopen it from history and send 'continue'.
 
 State
-: open
+: answered
 
 Answer
-: In part (research ide-threads-adapter-trial): the adapter offers loadSession and resume, list, fork, close; not tried after a Zed restart - it needs a signed-in thread.
+: Yes at the agent (research ide-threads-signed-in-checks): a fresh adapter process loads the session, replays it and continues; Zed's own reopening after a restart not watched.
 
 Opened
 : 2026-12-03
@@ -604,7 +604,10 @@ Settle
 : Read Zed's notify_when_agent_waiting code path; if none, a hook in topic 3.
 
 State
-: open
+: answered
+
+Answer
+: A thread messages its starter (decision 2026-12-03-threads-are-peers-and-run-unasked); the waker's round over --threads is only the fallback.
 
 Opened
 : 2026-12-03
@@ -626,7 +629,10 @@ Settle
 : Once a thread is signed in: one message each way between a throwaway thread and a throwaway desktop session.
 
 State
-: open
+: answered
+
+Answer
+: Yes both ways when the permission modes match (research ide-threads-signed-in-checks); held and expired when they differ. Decision 2026-12-03-threads-are-peers-and-run-unasked.
 
 Opened
 : 2026-12-03
