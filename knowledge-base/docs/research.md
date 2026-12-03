@@ -707,3 +707,23 @@ Found
 
 About
 : editor
+
+
+<a id="rust-ide-window-behind-and-witness"></a>
+### rust-ide-window-behind-and-witness
+
+Date
+: 2026-12-03
+
+Brief
+: The new Zed window opens behind the one he works in (his window raised above it); he saw an agent's rename through Zed's git gutter
+
+Question
+: Can the agent's window open behind his, and does he see an agent's edit land in Zed?
+
+Found
+: The window behind his (2026-12-03, KDE Plasma 6.8.2): after the focus guard gave the focus back, the author's own look found the new Zed window 'stayed top visible window on top of already opened one'. Measured with KWin's stacking order (a script reading workspace.stackingOrder): the new window sat above his. Tried in the guard script, in order: keep-below set and released on the new window (the stacking index read right after showed it above his window - no effect seen); slotWindowLower() on the new window while it is the active one (still above); raising the window he works in after giving it the focus (workspace.raiseWindow(previous)): the end state read by a separate script, 15 s after the launch, is Claude (his window, active) at the top of the Zed windows, the new Zed window one below it - behind the window he works in, still visible and mapped. The stacking order read inside the same handler is stale (it still showed the new window above); only a later read is true, so the guard's log no longer prints indexes. The author's own opening, without --background, is unchanged.
+The author's own look (witness, 2026-12-03, through the Top's throwaway worktree demo-author-look): rust-ide-zed --trust --background asked no trust and did not take his focus; the rename through the bridge worked on the second try (the first returned 'content modified' while rust-analyzer indexed - the retry rule held): 4 occurrences in src/scale.rs, which he watched in Zed. He did not catch the exact moment (it happened too fast) but saw the change through Zed's git gutter: a yellow strip on the left marks the changed lines and shows what was there before - his words. So he sees an agent's edits after they happen, marked by Zed itself, with no work of ours; whether he can catch them live is not asked.
+
+About
+: editor

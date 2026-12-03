@@ -966,3 +966,37 @@ Scope
 
 Tracked by
 : rust-ide-font-default
+
+
+<a id="2026-12-03-agent-window-behind"></a>
+### 2026-12-03-agent-window-behind
+
+Date
+: 2026-12-03
+
+Brief
+: An agent's Zed window opens behind the window he works in: the focus guard raises his window after giving it the focus
+
+Decision
+: The focus guard also keeps the new window behind the one he works in: after giving the focus back it raises that window (workspace.raiseWindow), so the new window stays visible and mapped but below it. Lowering the new window (keep-below toggled, or slotWindowLower while it is active) was tried and did not take. Same adapter, same FocusAdapter interface, the same one-shot script; nothing new is hardcoded in the launcher.
+
+Why
+: The author's own look (2026-12-03): the window 'stayed top visible window on top of already opened one'. Measured by the stacking order (research rust-ide-window-behind-and-witness).
+
+Rejected
+: keepBelow toggled on the new window and slotWindowLower on it: measured, the window stayed above. Minimizing the new window or putting it on another desktop: he wants it visible, only not in front.
+
+About
+: editor
+
+Research
+: rust-ide-window-behind-and-witness
+
+Amends
+: 2026-12-03-focus-by-desktop-adapter
+
+Scope
+: agents opening Zed; the author's desktop
+
+Tracked by
+: rust-ide-agent-windows

@@ -250,7 +250,10 @@ Settle
 : Measured with the lab install: proof author-sees-edit. If Zed shows changed files only on focus, the gap goes to rust-ide-presence-later.
 
 State
-: open
+: answered
+
+Answer
+: He sees an agent's edit after it happens, marked by Zed's own git gutter (a yellow strip on the changed lines showing what was there before; witness 2026-12-03, research rust-ide-window-behind-and-witness); the rename of 4 occurrences in src/scale.rs was too fast to catch the moment. Zed reloads files changed on disk. Whether he can catch an edit live is not asked: he said it is ok.
 
 Opened
 : 2026-12-03

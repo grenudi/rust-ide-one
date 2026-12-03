@@ -5,7 +5,7 @@
 - [Answers](answers.md): 140
 - [Backlog](backlog.md): 30
 - [Changes](changes.md): 19
-- [Decisions](decisions.md): 30
+- [Decisions](decisions.md): 31
 - [Features](features.md): 42
 - [Hardware](hardware.md): 0
 - [Limits](limits.md): 7
@@ -14,11 +14,11 @@
 - [Plain](plain.md): 20
 - [Proofs](proofs.md): 16
 - [Questions](questions.md): 19
-- [Research](research.md): 24
+- [Research](research.md): 25
 - [Session Log](session_log.md): 7
 - [Sources](sources.md): 42
 - [Subjects](subjects.md): 10
 - [Summaries](summaries.md): 8
-- [Turns](turns.md): 25
+- [Turns](turns.md): 28
 - [Upstream Items](upstream_items.md): 0
 - [Upstreams](upstreams.md): 0
