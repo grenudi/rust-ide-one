@@ -206,3 +206,31 @@ Found
 
 About
 : agent-bridge
+
+
+<a id="rust-ide-bridge-trial-measured"></a>
+### rust-ide-bridge-trial-measured
+
+Date
+: 2026-12-03
+
+Brief
+: rust-analyzer-mcp passes rename, fresh-text and ends-with-input with no patches and waits for readiness itself; it returns edits the agent must apply (cost not measured)
+
+Question
+: Does zeenix/rust-analyzer-mcp pass the proofs the patched mcp-language-server passes, and what does applying its returned edits cost an agent?
+
+Found
+: Trial of zeenix/rust-analyzer-mcp 0.4.0 (commit 6b0e839, 2026-10-30; Rust, MIT; not in nixpkgs - packaged by the flake as .#rust-analyzer-mcp, builds as a user, 33 s with cargo) against the proofs the patched mcp-language-server passes, on the lab, 2026-12-03, started with the installed rust-analyzer wrapper (found on PATH, as its README says) and the same fixture (two functions named read). tests/bridge_trial.rs (ignored; run with --ignored):
+- Tools: hover, definition, references, completion, symbols, workspace_symbols, format, code_actions, rename, set_workspace, diagnostics, workspace_diagnostics (mcp-language-server: rename_symbol, references, definition, hover, diagnostics, edit_file).
+- Readiness: its rename waited for rust-analyzer itself and answered once, after 3.0 s - no retry loop, no 'No references found' while loading (the patched mcp-language-server needs the agent's retry; the fallback workaround would go).
+- Rename: returns the edits (3 edits in 2 files, 2649 bytes of JSON with byte ranges, lines and the untouched LSP WorkspaceEdit), applied:false - it changes no file. Applying them by byte range (later first) left plan::read_plan, the use in lib.rs renamed, part::read untouched, and cargo check passing. An agent must apply the edits itself, with the Edit tool or a script; what that costs an agent (tokens, mistakes, tool calls) is NOT measured - it needs a model session and the lab CLI is not logged in. mcp-language-server applies the edit itself.
+- Fresh text: a file edited on disk after the bridge opened it (hover first) was renamed from the new text (first edit on line 2, as in the edited file) - with no patch carried.
+- Ends: with its input closed the bridge and its rust-analyzer (a family of 4 processes) were gone within 15 s - no patch carried.
+- Settings: it also takes --config KEY=VALUE rust-analyzer settings; unused here, so the one settings file holds (a client option would beat it).
+- A non-ASCII character before the renamed name on the same line (the programmer review asked for it): its byte_range edits applied correctly, so the byte ranges are what an agent should apply, not the LSP columns (UTF-16). Its tool errors come as JSON-RPC error replies, not text. The ends proof snapshots the family 3 s after a first request, so a cargo child started later is not seen (same limit as bridge-ends).
+- Not measured: memory per bridge, behaviour of several at once, diagnostics output against the clippy proof, a workspace with many crates.
+Reading: on the design's tests it does better than the patched mcp-language-server (readiness, no carried patches, maintained, Rust) and costs one thing, the agent applying the edits. The design's decision (keep or replace) waits on that apply cost.
+
+About
+: agent-bridge
