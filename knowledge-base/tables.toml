@@ -407,6 +407,89 @@ to = ["subjects", "parts", "backlog"]
 field = "changes.decision"
 to = ["decisions"]
 
+# The features of a proper IDE, with Visual Studio for C# as the reference (decision
+# 2026-12-03-visual-studio-is-the-reference-the-list-is-rows): one row per feature or per language, what the
+# reference does, what the language's own server gives, what Zed exposes today, what agents reach, where it
+# stands, the gap and who owns closing it. The living list builders follow; FEATURES.md is made from it
+# (`tad q features-doc`). A value that was observed carries its day.
+[tables.features]
+key = ["id"]
+
+[[tables.features.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.features.fields]]
+name = "area"
+type = "string"
+required = true
+enum = ["navigation", "editing", "refactoring", "diagnostics", "running", "project", "config", "search", "vcs", "display", "agents", "language"]
+
+[[tables.features.fields]]
+name = "name"
+type = "string"
+required = true
+
+# what the reference (Visual Studio for C#) does; for a language row, what is wanted of it
+[[tables.features.fields]]
+name = "vs"
+type = "string"
+required = true
+
+# what the language's own server or tool gives (rust-analyzer for Rust)
+[[tables.features.fields]]
+name = "server"
+type = "string"
+required = true
+
+# what Zed exposes today (stable, the locked version)
+[[tables.features.fields]]
+name = "zed"
+type = "string"
+required = true
+
+# what agents reach through the bridge and Claude Code's LSP tool
+[[tables.features.fields]]
+name = "agents"
+type = "string"
+required = true
+
+[[tables.features.fields]]
+name = "status"
+type = "string"
+required = true
+enum = ["have", "partial", "gap", "later", "not-wanted", "not-known"]
+
+[[tables.features.fields]]
+name = "gap"
+type = "string"
+required = true
+
+# who closes the gap: the composition, zed, rust-analyzer, the bridge, a language server, or a format owner (named)
+[[tables.features.fields]]
+name = "owner"
+type = "string"
+required = true
+
+[[tables.features.fields]]
+name = "backlog"
+type = "string"
+
+[[tables.features.fields]]
+name = "day"
+type = "date"
+required = true
+
+[[tables.features.fields]]
+name = "source"
+type = "string"
+
+[[rules.references]]
+field = "features.backlog"
+to = ["backlog"]
+
 # idealkb:begin - the standing tables of a knowledge base, kept by grenudi/ideal-knowledge-base at the
 # release idealkb.toml names (change them there). Every record names what it is about in about; the base
 # says what about may name in its own [[rules.references]] (field = "TABLE.about", to = its subject tables).

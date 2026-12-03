@@ -39,7 +39,7 @@ cells AS (
       LEFT JOIN touched td ON td.part = p.id),
 gridrow AS (SELECT part, ppos, string_agg(mark, ' | ' ORDER BY qpos) FILTER (WHERE qid <> 'touch') AS marks,
                    string_agg(line, chr(10) ORDER BY qpos) AS lines FROM cells GROUP BY part, ppos),
-dec AS (SELECT * FROM decisions WHERE date >= DATE '2026-12-03' AND id <> '2026-12-03-the-composition-design'
+dec AS (SELECT * FROM decisions WHERE date >= DATE '2026-12-03' AND id <> '2026-12-03-the-composition-design' AND about NOT LIKE 'ide-%'
           AND id NOT IN (SELECT supersedes FROM decisions WHERE supersedes IS NOT NULL)),
 openwork AS (SELECT b.*, row_number() OVER (ORDER BY coalesce(b.rank, 999), b.opened, b.id) AS pos FROM backlog b
               WHERE b.status IN ('open', 'in-progress') AND b.about IN ('composition', 'agent-bridge', 'language-server', 'editor')),
@@ -101,8 +101,8 @@ UNION ALL SELECT 7, '## The proofs' || n || n
 UNION ALL SELECT 8, '## Where the research is thin' || n || n
     || (SELECT says FROM plain WHERE about = 'design' AND aspect = 'thin') || n || n
     || (SELECT string_agg('### ' || CASE f WHEN 'author' THEN 'For the author to decide' WHEN 'build' THEN 'For the build to measure first' ELSE 'For research to read' END || n || n
-            || (SELECT string_agg('- **' || q.asks || '** ' || q.settle || ' (`' || q.id || '`)', chr(10) ORDER BY q.opened, q.id) FROM questions q WHERE q."for" = f AND q.state = 'open'), chr(10) || chr(10) ORDER BY o)
-         FROM (VALUES ('author', 1), ('build', 2), ('research', 3)) v(f, o) WHERE EXISTS (SELECT 1 FROM questions q WHERE q."for" = f AND q.state = 'open')) || n FROM nl
+            || (SELECT string_agg('- **' || q.asks || '** ' || q.settle || ' (`' || q.id || '`)', chr(10) ORDER BY q.opened, q.id) FROM questions q WHERE q."for" = f AND q.state = 'open' AND q.about NOT LIKE 'ide-%'), chr(10) || chr(10) ORDER BY o)
+         FROM (VALUES ('author', 1), ('build', 2), ('research', 3)) v(f, o) WHERE EXISTS (SELECT 1 FROM questions q WHERE q."for" = f AND q.state = 'open' AND q.about NOT LIKE 'ide-%')) || n FROM nl
 -- 9: the build in order
 UNION ALL SELECT 9, '## The build, in order' || n || n
     || (SELECT says FROM plain WHERE about = 'design' AND aspect = 'build') || n || n
@@ -116,6 +116,6 @@ UNION ALL SELECT 9, '## The build, in order' || n || n
 UNION ALL SELECT 10, '## Sources' || n || n
     || (SELECT string_agg('- [' || title || '](' || url || ')', chr(10) ORDER BY id) FROM sources) || n || n
     || '*Research rows behind this design: ' || (SELECT string_agg('`' || id || '`', ', ' ORDER BY date, id) FROM research
-        WHERE id NOT IN (SELECT supersedes FROM research WHERE supersedes IS NOT NULL)) || ' (`tad q row --id ID`).*' || n FROM nl
+        WHERE about NOT LIKE 'ide-%' AND id NOT IN (SELECT supersedes FROM research WHERE supersedes IS NOT NULL)) || ' (`tad q row --id ID`).*' || n FROM nl
 )
 SELECT ord, md FROM blocks WHERE md IS NOT NULL ORDER BY ord

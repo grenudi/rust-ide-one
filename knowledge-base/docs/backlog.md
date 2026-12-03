@@ -8,6 +8,9 @@
 Status
 : open
 
+Note
+: 2026-12-03 (research rust-ide-agents-use-the-ide): ACP reaches only agents run inside Zed, not our fleet of desktop sessions; PR #2154 still open, one comment, last touched 2026-11-18. It helps the author's own Zed threads (Zed's rust-analyzer, no second one) but does not replace the lazy front (rust-ide-bridge-lazy-per-call) for the fleet. Features rows code-actions, quick-fix and agent-lsp-in-zed point here.
+
 Waits
 : the author's word before anything goes upstream
 
@@ -28,7 +31,7 @@ Status
 : open
 
 Note
-: Research once the IDE is in daily use; claims of intent are item intent-claims.
+: Research once the IDE is in daily use; claims of intent are item intent-claims. 2026-12-03: Zed's agent panel can follow an ACP agent (crosshair icon, ctrl on submit) - that half is answered for agents the author starts in Zed; for the fleet it stays open. Zed reloads files changed on disk, so edits in an open worktree appear without a window being opened. See research rust-ide-agents-use-the-ide.
 
 About
 : composition
@@ -276,3 +279,304 @@ Rank
 
 Witness
 : person
+
+
+<a id="rust-ide-toml-schemas-in-zed"></a>
+### TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
+
+Status
+: open
+
+Note
+: Zed has only the TOML extension (tree-sitter, no server) until the Tombi extension is added. Next step: put tombi in the flake, set lsp.tombi.binary.path in settings/zed.json beside the rust-analyzer path, auto_install_extensions toml and tombi. Tombi reads #:schema (Taplo-compatible) and fetches raw GitHub URLs, which are public here, caching 24 h. Decision 2026-12-03-toml-through-tombi-from-the-owners-schemas; research rust-ide-toml-schemas-measured.
+
+About
+: ide-schemas
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test in Rust that runs the pinned tombi lint on a part file with a misspelled key and fails unless it reports that key; then the author sees the mark in Zed
+
+
+<a id="rust-ide-schema-tad"></a>
+### tad-engine publishes the JSON Schema of tables.toml and tad.toml, generated from its types the way osfact does, and each file pins it in #:schema
+
+Status
+: open
+
+Note
+: Today neither file has a schema. osfact's way (schemars types, osfact schema --kind K, a test holding the file byte-equal) is the pattern. Not written here: the owner publishes, the composition only wires. Research toml-schemas-measured has the evidence.
+
+Waits
+: the owner of creation-guidelines/tad-engine (a message from the Top; read-only here)
+
+About
+: ide-schemas
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+
+<a id="rust-ide-schema-idealkb"></a>
+### ideal-knowledge-base publishes the JSON Schema of idealkb.toml, and every base's file pins it in #:schema
+
+Status
+: open
+
+Note
+: idealkb.toml has no schema. Same pattern as rust-ide-schema-tad.
+
+Waits
+: the owner of grenudi/ideal-knowledge-base (a message from the Top; read-only here)
+
+About
+: ide-schemas
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+
+<a id="rust-ide-schema-pins-missing"></a>
+### The osfact-family files that have a published schema but no #:schema line get one: device.toml (surya-lab has none; others pin a versioned URL), distribution files, oco.toml; Cargo.toml needs none (SchemaStore)
+
+Status
+: open
+
+Note
+: Measured 2026-12-03: 27 of 119 .toml files in linux-phone-oco carry #:schema (13 part, 9 distro, 2 declaration, 1 install, 2 device). A versioned URL (lpoco-lab-v0.55.10) gives a schema that matches the tool that reads the file; main's URL drifts - the owner decides which.
+
+Waits
+: the owners of linux-phone-oco/lab-tools and each device repository (a message from the Top)
+
+About
+: ide-schemas
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+
+<a id="rust-ide-nix-make-toml-support"></a>
+### Full support for the three file kinds the author named: Nix (nil with nixfmt, statix and deadnix), Makefile (the Make extension, checkmake and mbake for lint and format), TOML (Tombi), each pinned by flake.lock and set in settings/zed.json
+
+Status
+: open
+
+Note
+: Zed's Nix is the nix extension (nil on PATH), Makefile the community Make extension with no server, TOML as in rust-ide-toml-schemas-in-zed. Next step: look up the extension ids in Zed's registry (not verified here), add the packages to the flake, point lsp.NAME.binary.path at them, set languages.Nix.formatter. Research rust-ide-languages-measured.
+
+About
+: ide-languages
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: per language a test in Rust that starts the pinned server on a broken fixture and fails unless it answers a diagnostic or a format edit
+
+
+<a id="rust-ide-json-yaml-markdown-shell-support"></a>
+### Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
+
+Status
+: open
+
+Note
+: Zed downloads the JSON, YAML and Bash servers with npm at run time; the composition pins them through nix and sets lsp.NAME.binary.path so the server is the locked one. Markdown has no server in Zed until marksman is added.
+
+Blocked by
+: rust-ide-nix-make-toml-support
+
+About
+: ide-languages
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: the same per-language test as rust-ide-nix-make-toml-support
+
+
+<a id="rust-ide-scale-rule"></a>
+### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
+
+Status
+: open
+
+Note
+: Measured 2026-12-03: KDE on Wayland, scale 1, 92.5 dpi; Zed draws at 15 px (buffer) and 16 px (UI), about 11.7 pt and 12.5 pt at 92.5 dpi. The display's data cannot say how far the author sits. First step is a witness: he tries buffer 16, 17, 18 and UI 17, 18 and says which is right; the rule is then fitted to his choice and the monitor's dpi. Decision 2026-12-03-scale-is-three-owners-one-rule.
+
+About
+: ide-scale
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test in Rust that, for the lab monitor (1920x1080, 527x296 mm) and a 4K 27-inch, returns the declared sizes from the rule; the author says whether the lab monitor's size is right
+
+Witness
+: person
+
+
+<a id="rust-ide-font-default"></a>
+### The composition's font: Zed's bundled Lilex stays the default until the author picks; Iosevka (the narrow cell) is installed through nix as the denser alternative and the settings name both
+
+Status
+: open
+
+Note
+: Zed already ships Lilex (0.6 em cell) and IBM Plex Sans; an installed Iosevka (0.5 em cell, about 20 percent more columns) needs fontconfig to see the nix package: the launcher adds it to the data folder's fonts. Decision 2026-12-03-font-lilex-now-iosevka-narrow. Next: a side-by-side specimen in Zed for the author.
+
+About
+: ide-fonts
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test in Rust that the rust-ide-zed data folder's fontconfig finds the chosen family; the author sees both on the lab monitor
+
+Witness
+: person
+
+
+<a id="rust-ide-bridge-lazy-per-call"></a>
+### The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
+
+Status
+: open
+
+Note
+: Our launchers start in /home/mll, not a repository, so a plugin read from project settings never loads there, and a user-level plugin would start a 1.6 GB bridge in every session. mcp-language-server takes one --workspace; the front must route per call. Decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front.
+
+Blocked by
+: rust-ide-bridge-gaps
+
+About
+: ide-agents-use
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test in Rust: a front started in a folder with no Cargo.toml holds under 50 MB and starts no rust-analyzer; the first call naming a Rust path starts one; it ends after the idle time
+
+
+<a id="rust-ide-enable-for-every-session"></a>
+### The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
+
+Status
+: open
+
+Note
+: Today only ideal-agent, rust-ide-one and lab-tools enable it (measured 2026-12-03 from their .claude/settings.json). Supersedes decision 2026-12-03-plugin-enabled-per-rust-repository when taken.
+
+Waits
+: the author's word: it is his ~/.claude/settings.json
+
+Blocked by
+: rust-ide-bridge-lazy-per-call
+
+About
+: ide-agents-use
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a session started in /home/mll lists the rust tools and renames a symbol in a worktree under ~/.local/share/agent-worktrees
+
+
+<a id="rust-ide-show-in-the-ide"></a>
+### A skill in the plugin: when the author asks to see work, an agent opens the file at its line in his existing Zed window (rust-ide-zed --existing PATH:LINE), never a new window by default
+
+Status
+: open
+
+Note
+: Zed's CLI has -e/--existing, -n/--new, -a/--add and path:line:column (zeditor --help 1.30.2). Unsettled: whether the CLI started from an agent's session reaches the running instance through its own data folder and the display (the agent's WAYLAND_DISPLAY was set in this session). Settle with one try while the author is at the machine. Zed reloads files changed on disk, so edits in an open worktree already appear without any spawning.
+
+About
+: ide-agents-use
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: the author asks an agent to show him a function and it appears in his open window without a second window
+
+Witness
+: person
+
+
+<a id="rust-ide-run-debug-profile"></a>
+### Running and finding out: a test explorer (nextest through Zed tasks and rust-analyzer's runnables), the debugger (Zed's DAP with lldb or CodeLLDB), and a profiler (samply, cargo-flamegraph), each measured and pinned
+
+Status
+: open
+
+Note
+: The rows say partial or gap; nothing is tried yet. lldb 21.1.8, cargo-nextest 0.9.151, samply 0.13.1 are in the locked nixpkgs (checked 2026-12-03); codelldb is not. Visual Studio's code lens, test explorer, debugger and profiler are the reference.
+
+About
+: ide-features
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+
+<a id="rust-ide-features-list-kept"></a>
+### The features table is kept: a builder who lands a feature sets its row (status, day) in the same change; the author's review settles the statuses; FEATURES.md is re-rendered by make render
+
+Status
+: open
+
+Note
+: Made 2026-12-03 from research rust-ide-visual-studio-reference. Rows are in tad q features-doc; each gap names its owner and its item.
+
+About
+: ide-features
+
+Opened
+: 2026-12-03
+
+Needs
+: build

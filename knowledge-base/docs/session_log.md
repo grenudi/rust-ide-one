@@ -115,3 +115,24 @@ Rejected
 
 About
 : composition
+
+---
+
+
+<a id="2026-12-03-proper-ide-research"></a>
+### Research: what makes rust-ide-one a proper IDE
+
+Entry date
+: 2026-12-03
+
+Done
+: Recorded the author's three turns; measured the display, the plugin's reach, osfact's schema pins and the locked nixpkgs (servers and fonts); read Zed's docs and the Tombi docs; made the features table (42 rows), six research rows, six proposed decisions, 13 backlog items, seven questions and FEATURES.md rendered from the rows. Built and installed nothing.
+
+Considered
+: A second researcher per question: one agent at a time was asked. Running Tombi on a part file: nothing is installed in this run.
+
+Rejected
+: Writing schemas for tad and idealkb here: their owners publish. Opening a Zed window to test the CLI: the author is not at the machine; left as a witnessed item.
+
+About
+: ide-features

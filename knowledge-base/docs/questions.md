@@ -298,3 +298,135 @@ Answer
 
 Opened
 : 2026-12-03
+
+
+<a id="which-sizes-are-right"></a>
+### which-sizes-are-right
+
+Asks
+: Which text size is right for the author on the lab monitor, and from what distance does he work?
+
+About
+: ide-scale
+
+For
+: author
+
+Settle
+: Try buffer 16, 17, 18 px and UI 17, 18 px once on the lab monitor with rust-ide-zed; say which; the rule is then fitted (item rust-ide-scale-rule)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="which-font"></a>
+### which-font
+
+Asks
+: Lilex, Iosevka or JetBrains Mono?
+
+About
+: ide-fonts
+
+For
+: author
+
+Settle
+: A side-by-side of Lilex, Iosevka and JetBrains Mono in his Zed; he picks (item rust-ide-font-default)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="enable-plugin-for-all"></a>
+### enable-plugin-for-all
+
+Asks
+: May the plugin be enabled in his own settings for every session once an unused bridge costs almost nothing?
+
+About
+: ide-agents-use
+
+For
+: author
+
+Settle
+: After the lazy front is built and its memory measured: his word on enabling the plugin in ~/.claude/settings.json (item rust-ide-enable-for-every-session)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="window-on-request"></a>
+### window-on-request
+
+Asks
+: Should agents open Zed windows by default, or only when he asks?
+
+About
+: ide-agents-use
+
+For
+: author
+
+Settle
+: Agree that agents open a file in his existing window only when he asks to see it; one witnessed try of rust-ide-zed -e path:line from an agent's shell (item rust-ide-show-in-the-ide)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="sql-duckdb-server"></a>
+### sql-duckdb-server
+
+Asks
+: Does any free server understand the DuckDB dialect of our records/ and queries/?
+
+About
+: ide-languages
+
+For
+: research
+
+Settle
+: Run sqruff (and postgres-language-server) on three of the base's queries/ files in a scratch folder; record what each marks wrongly
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="zed-extension-ids"></a>
+### zed-extension-ids
+
+Asks
+: What are the exact Zed extension ids and do they run the pinned servers without downloading their own?
+
+About
+: ide-languages
+
+For
+: build
+
+Settle
+: Read the extension ids (toml, tombi, make, nix, ...) from Zed's registry when writing auto_install_extensions
+
+State
+: open
+
+Opened
+: 2026-12-03

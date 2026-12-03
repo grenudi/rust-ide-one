@@ -223,3 +223,35 @@ Text
 
 About
 : rust-ide-on-the-lab
+
+
+<a id="2026-12-03-112954"></a>
+### 2026-12-03-112954
+
+At
+: 2026-12-03T11:29:54+01:00
+
+By
+: author
+
+Text
+: and another thing, is to have full support, ide, at least for files that rust-ide-one project itself is using, like nix, makefile, and maybe others
+
+About
+: ide-languages
+
+
+<a id="2026-12-03-112955"></a>
+### 2026-12-03-112955
+
+At
+: 2026-12-03T11:29:55+01:00
+
+By
+: author
+
+Text
+: will every agent of our will use the ide from now on when they need to work on code ? (spawn the window that i could see if needed and so on)
+
+About
+: ide-agents-use

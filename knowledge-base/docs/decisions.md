@@ -492,3 +492,192 @@ Scope
 
 Tracked by
 : rust-ide-on-the-lab
+
+
+<a id="2026-12-03-the-features-are-rows-visual-studio-the-reference"></a>
+### 2026-12-03-the-features-are-rows-visual-studio-the-reference
+
+Date
+: 2026-12-03
+
+Brief
+: The list of what makes it an IDE is the features table (one row per feature or language, owner and gap), rendered as FEATURES.md; Visual Studio for C# is the reference
+
+Decision
+: PROPOSED, for the author's review. The features table in this base is the living list. Each row: what Visual Studio does, what the server, Zed and agents give, a status, the gap, its owner and the backlog item that closes it. A builder who lands a feature sets its row in the same change. FEATURES.md is rendered from the rows by tad q features-doc, in plain words, summary first.
+
+Why
+: The author asked for a list against Visual Studio and for something the work follows; rows are what this base keeps and renders (decision 2026-12-03-the-design-as-rows). A document of its own would drift from the work.
+
+Rejected
+: A one-off comparison document: it ends the day it is written. A checklist in AGENTS.md: instructions hold ways, not specifics (practice 46). Copying Visual Studio's menu one to one: many entries (designers, live unit testing) do not exist for Rust; the table says 'not wanted' for the ones we looked at.
+
+About
+: ide-features
+
+Research
+: rust-ide-visual-studio-reference
+
+Scope
+: rust-ide-one builders, the author's review
+
+Tracked by
+: rust-ide-features-list-kept
+
+
+<a id="2026-12-03-toml-through-tombi-from-the-owners-schemas"></a>
+### 2026-12-03-toml-through-tombi-from-the-owners-schemas
+
+Date
+: 2026-12-03
+
+Brief
+: TOML: the composition pins Tombi and its Zed extension; each format's owner publishes its schema and pins #:schema in the file; the composition writes no schema
+
+Decision
+: PROPOSED, for the author's review. The composition pins Tombi (nixpkgs) and enables the TOML and Tombi extensions; it points Zed at the pinned binary. Tombi reads the #:schema line each file carries, then SchemaStore for Cargo.toml and the like. The owner of a format (osfact for parts, distros, declarations, install and device files; tad-engine for tables.toml and tad.toml; ideal-knowledge-base for idealkb.toml) publishes the schema generated from its types and pins it in each file. Three items wait for a message from the Top to those owners.
+
+Why
+: osfact already does it (27 files pin a schema, held byte-equal by a test); a schema written beside the type drifts from it (practice 46, one-research's 'ask the owner in a declared shape'). Tombi is what Zed's docs name, maintained, MIT, in the locked nixpkgs.
+
+Rejected
+: Taplo: older, quieter, Zed has no extension pointing at it. Schemas written in this repository for others' files: they would drift and are not ours. A Zed-only association table in settings/zed.json mapping file names to schemas: it would be a second place that names each schema, beside the file's own line. VS Code's association settings: not our editor.
+
+About
+: ide-schemas
+
+Research
+: rust-ide-toml-schemas-measured
+
+Scope
+: rust-ide-one builders; owners of osfact, tad, idealkb formats
+
+Tracked by
+: rust-ide-toml-schemas-in-zed
+
+
+<a id="2026-12-03-font-lilex-now-iosevka-narrow"></a>
+### 2026-12-03-font-lilex-now-iosevka-narrow
+
+Date
+: 2026-12-03
+
+Brief
+: Font: Lilex (Zed's bundled, free) stays the default until the author has seen two; Iosevka, through nix, is the narrower alternative; JetBrains Mono the safe one beside it
+
+Decision
+: PROPOSED, for the author's review. The default stays Zed's bundled Lilex: free (OFL), ligatures, 0.6 em cell, nothing to install. The narrower alternative is Iosevka (0.5 em, about 20 percent more columns; the Term variant when ligatures should not span cells), installed through nix with fontconfig finding it from rust-ide-zed's data folder; the settings name both so he can switch by one line. JetBrains Mono is the taller, wider third to try. The author picks after seeing them side by side.
+
+Why
+: Rows, tables and long lines in sql, toml and markdown reward columns; Iosevka is the densest free font that is actively kept (34.9.1). The one measured table of x-heights and cells (favtutor) and Zed's own history (it shipped Iosevka before Lilex) agree. Every candidate is OFL in the locked nixpkgs.
+
+Rejected
+: Iosevka as the default now: a narrow cell makes the same px look smaller, and the author called it small already. Monaspace: 0.62 cell, five families, a style for readers not density. Martian Mono: 0.70. Maple: its CJK strength is not needed. Commit Mono and Recursive: not maintained. Source Code Pro, Hack, Fira Code, Cascadia: nothing over Lilex for our use. Sarasa: for mixed CJK only.
+
+About
+: ide-fonts
+
+Research
+: rust-ide-fonts-compared
+
+Scope
+: rust-ide-one builders, the author
+
+Tracked by
+: rust-ide-font-default
+
+
+<a id="2026-12-03-each-kind-gets-its-pinned-server"></a>
+### 2026-12-03-each-kind-gets-its-pinned-server
+
+Date
+: 2026-12-03
+
+Brief
+: Every file kind we use gets one pinned free server through the flake and settings/zed.json: nil, Tombi, marksman, yaml and json servers, bash with shellcheck; Make gets lint and format only
+
+Decision
+: PROPOSED, for the author's review. Nix: nil with nixfmt (nixd later). TOML: Tombi. Makefile: the Make extension for colours, checkmake and mbake for lint and format (no server exists; the row says so). JSON: vscode-langservers-extracted. YAML: yaml-language-server with the workflow schema, actionlint beside. Markdown: marksman. Shell: bash-language-server with shellcheck and shfmt. SQL and spelling: tried after, not decided. Each is a nixpkgs package from flake.lock, started by lsp.NAME.binary.path, never fetched by Zed at run time. The named three (Nix, Makefile, TOML) first, the rest after; each lands with a test that starts the server on a broken fixture.
+
+Why
+: The same rule as rust-analyzer: one version owner (flake.lock), the server the lab's agents and the author both run. All are in the locked nixpkgs (read by nix eval).
+
+Rejected
+: Zed's own download of servers (npm at run time): unpinned, not offline, two versions beside one lock. nixd first: needs evaluation and is heavier; nil gives the author's named need now. Writing a Make server: out of our work; a lint and a formatter give most of it. Giving agents these servers through the bridge: not asked, and a second server needs the bridge's per-call routing first.
+
+About
+: ide-languages
+
+Research
+: rust-ide-languages-measured
+
+Scope
+: rust-ide-one builders
+
+Tracked by
+: rust-ide-nix-make-toml-support
+
+
+<a id="2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front"></a>
+### 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front
+
+Date
+: 2026-12-03
+
+Brief
+: Every agent that works on code gets the IDE: a lazy bridge front first, then the plugin enabled for every session; windows are shown on the author's request through the Zed CLI, never by default
+
+Decision
+: PROPOSED, for the author's review. Today the answer to 'will every agent use the IDE' is no: the plugin loads only where a project's settings enable it, in sessions that start in one of three repositories, and our launchers start in /home/mll. The plan: (1) the bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so an unused bridge costs almost nothing; (2) the plugin is enabled in the user's settings for every session; the three repositories' own settings stay; (3) a skill in the plugin tells an agent to open a file at its line in the author's existing window (rust-ide-zed -e PATH:LINE) when he asks to see it. Until (1) and (2) are in, the Top says in every code-writing agent's brief: use the LSP or bridge where loaded, say when not, fall back to cargo check. ACP does not change this for the fleet: it reaches only agents run in Zed.
+
+Why
+: Measured: three repositories enable the plugin; the user's settings and cache hold ideal-agent only; most messages are made in /home/mll; a bridge costs about 1.6 GB per session, so enabling now would charge sessions that never touch Rust (the earlier decision's own reason). The cost is the fixed workspace and the eager start; fixing those removes the reason against enabling it everywhere.
+
+Rejected
+: Enable for every session now: 1.6 GB each. Per-repository only (stay as it is): does not reach sessions started in /home/mll, nor a worktree away from the start folder. Launchers starting inside repositories: a session works across several. Windows for every agent: nine would steal the author's focus. Moving the fleet into Zed through ACP: the fleet is Claude desktop sessions; ACP for them is not offered. Waiting for ACP PR #2154: open since 2026-11, and only for Zed-hosted agents.
+
+About
+: ide-agents-use
+
+Research
+: rust-ide-agents-use-the-ide
+
+Amends
+: 2026-12-03-plugin-enabled-per-rust-repository
+
+Scope
+: every session that works on code; the author's user settings; the Top Coordinator's briefs
+
+Tracked by
+: rust-ide-bridge-lazy-per-call
+
+
+<a id="2026-12-03-scale-is-three-owners-one-rule"></a>
+### 2026-12-03-scale-is-three-owners-one-rule
+
+Date
+: 2026-12-03
+
+Brief
+: Scale has three owners: KDE the screen's scale, Zed px to pixels, the composition only its two font sizes, set by one rule from the output's mm and a declared distance, fitted to the author's try
+
+Decision
+: PROPOSED, for the author's review. (1) If he wants every program bigger, that is KDE's scale, his desktop setting; the composition does not change it. (2) Zed turns a px and the desktop's scale into pixels; the composition does not fake a scale (no GPUI_X11_SCALE_FACTOR set by us). (3) The composition declares buffer_font_size and ui_font_size. A rule in the rust-ide-zed launcher computes them from the active output's pixels and millimetres (kscreen-doctor -j on KDE; the same on other desktops by their tool) and one declared target, and writes them into the settings it links at each start. The target is fitted once, from the author trying 16, 17, 18 px (UI 17, 18) on the lab monitor.
+
+Why
+: Measured: this machine reports scale 1.0 and 92.5 dpi, so the display's data alone changes nothing; what is small to him is distance, which no display reports. The kmscon work reached the same shape: the physical size is the input, a target by device and distance is the policy, and compositors each carry their own.
+
+Rejected
+: Setting GPUI_X11_SCALE_FACTOR or Xft.dpi: it would scale only Zed through a path Wayland does not use. A fixed bigger size: right for this monitor, wrong on a 4K one and on the lab's other screens. Asking the author for KDE's scale: it is his to change, not a default we set. Reading the scale in Zed's source and patching it: no upstream need yet.
+
+About
+: ide-scale
+
+Research
+: rust-ide-scale-measured
+
+Scope
+: rust-ide-one builders, the author
+
+Tracked by
+: rust-ide-scale-rule
