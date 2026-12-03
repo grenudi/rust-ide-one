@@ -187,3 +187,60 @@ Rejected
 
 About
 : composition
+
+
+<a id="2026-12-03-the-composition-design"></a>
+### 2026-12-03-the-composition-design
+
+Date
+: 2026-12-03
+
+Brief
+: The composition's design: settings/, plugin/, a nix flake, one rust-analyzer.toml both read, a bridge per worktree, tests; for the author's review before building
+
+Decision
+: The composition's design: layout, nix, one settings file, the agent side, the author's side, updates, tests. Whole, so the build follows it.
+
+LAYOUT (one meaning per folder; the repository's root stays for its own entry files):
+- flake.nix, flake.lock - the pins and what is built from them: packages rust-analyzer, mcp-language-server, bridge (the one command agents run), zed-settings, later zed. Nothing else holds a version.
+- settings/ - what is configured, as data: rust-analyzer.toml (THE one set of rust-analyzer settings), zed.json (Zed's own settings, with no rust-analyzer option in it).
+- plugin/ - the Claude Code plugin agents install: .claude-plugin/plugin.json, .mcp.json (server rust), lspServers for Claude Code's LSP tool, one launcher that execs the flake's bridge. The repository's .claude-plugin/marketplace.json points at it.
+- tests/ - the composition's own Rust checks; knowledge-base/ - the base (unchanged).
+- ideal-agent's tests/ide_rename.rs stays where it is: it is the proof an agent's work meets, run with RUST_IDE at a checkout of this repository.
+
+NIX: a flake. It pins nixpkgs by revision (478c831 today: rust-analyzer 2026-11-23, mcp-language-server 0.1.1) and flake.lock holds the hash. It builds as a user: the machine's nix daemon builds, we need no root and install nothing system-wide; the lab's nix needs flakes turned on (a user-level ~/.config/nix/nix.conf line, or the flag in the launcher). The built outputs are kept by a gc root at a fixed place (nix build --out-link under ~/.local/share/rust-ide-one/), so a garbage collection never takes the IDE from a running session; the research's stand-in used the same.
+
+ONE SET OF rust-analyzer SETTINGS: settings/rust-analyzer.toml is the only place they live. rust-analyzer reads that file itself, whichever client starts it - Zed (through the flake's zed-settings, which carries only the binary path) or the bridge (the flake's bridge starts the pinned rust-analyzer, which finds the same file through the user config path the flake sets). Enforced by two checks: zed-settings is built from settings/zed.json and a check refuses a rust-analyzer option in it (initialization_options), and a test asks rust-analyzer, started once as Zed would and once as the bridge does, for its effective configuration and compares them. If the first test shows rust-analyzer.toml is not read from the path we can set, this decision is amended: the flake then renders both clients' options from settings/rust-analyzer.toml.
+
+THE AGENT SIDE: an agent installs the plugin once (/plugin marketplace add grenudi/rust-ide-one, then install); its .mcp.json starts the bridge for ${CLAUDE_PROJECT_DIR}, so each worktree gets its own bridge, with its own CARGO_TARGET_DIR (two on one target dir failed). The bridge exposes mcp-language-server's tools: rename_symbol, references, definition, hover, diagnostics, edit_file; Claude Code's LSP tool adds navigation and diagnostics after each edit. Agents use rename and references for Rust instead of sed; cargo stays build and test. Fallback: while rust-analyzer indexes or is down ("No references found", "content modified", no answer), an agent asks again a few times, then falls back to cargo check and to grep on a qualified name, and says that it did. Memory: 1.6-1.7 GB per bridge, 2.8 GB peak per whole workspace; one bridge per working worktree is the budget until the bridge's lack of an exit when its input closes is fixed (backlog rust-ide-bridge-gaps) - the launcher runs the bridge so that it ends with its session.
+
+THE AUTHOR'S SIDE: Zed on the lab, window on his machine by Zed's remote development. Once: install Zed on his machine and add the lab as a remote host; the lab side is the composition's own build (zed-settings and the pinned rust-analyzer), installed by the lab's keeper (backlog rust-ide-on-the-lab) - never by hand. Until the rhizcut is built, upstream Zed's stable tag is pinned.
+
+UPDATES: pins move only by `nix flake update` on a branch, and the move lands only when tests/ide_rename.rs and the composition's checks pass on it; a timer can open that branch weekly. The Zed rhizcut (decision 2026-12-02-zed-through-our-rhizcut) changes one input: the zed package builds from grenudi/zed's assembled tag instead of upstream's stable tag; nothing else in the layout moves. When ACP's LSP proxy (PR #2154) lands in Zed, agents work through Zed's own rust-analyzer, and the bridge and plugin's .mcp.json are retired - upstream only on the author's word.
+
+TESTS THAT PROVE IT: tests/ide_rename.rs (ideal-agent) with RUST_IDE at this checkout - rename of one of two functions named read, cargo checks what is left (passed against the stand-in, 6.6 s warm); the settings test above; a plugin test that .mcp.json parses, its launcher starts, answers initialize and exits when its input closes (the exit is the gap being fixed); a fallback test that a first answer of "No references found" is asked again, not taken.
+
+HOW IT FITS: practice 46 - the composition gets a row in the tools table (what it models: Rust's symbols, references and diagnostics of a workspace; how to ask: the bridge's tools, or `rust-ide-bridge` for a workspace) so an agent asks the owner and never greps rust-analyzer's files; the tools table is ideal-agent/docs', and the row is a change to it by its owner. Toward one (one-research decision 2026-12-02-one-is-the-join-among-owners): rust-analyzer is the owner of Rust's own typed graph, the composition the one declared shape it is asked in, and agents and the author the views over it; the later join (osfact's parts referring to crates) goes through this answer, never around it.
+
+Build order after the author's review: rust-ide-repository (the layout, flake, plugin, settings, the first test of the settings mechanism), then rust-ide-agent-bridge (lspServers, fallback, launcher exit), then rust-ide-on-the-lab.
+
+Why
+: The author (turn 2026-12-03-012257): asked, before building, whether there is a design and whether the research is solid. This note is built from rust-ide-landscape, rust-ide-rename-measured, the stand-in that passes tests/ide_rename.rs and a look around (rust-ide-composition-looked-around), which says where it is thin.
+
+Rejected
+: A non-flake nix (npins or a channel): no lock for the whole closure, and no `nix run` for the plugin's launcher; flakes need a one-line user setting, no root. rustnix's way as it is: per project. Static store paths in .mcp.json or Zed's settings (what the stand-in did): they break on each pin move; the flake writes them. rust-analyzer options carried by each client (initializationOptions in Zed and the bridge both): the drift the author warned of, kept only as the fallback if rust-analyzer.toml is not read. The ide_rename test copied into this repository: two copies drift; it stays with ideal-agent, the proof agents meet. Installing Zed, nix settings or the bridge system-wide or with root: the author's limit. A bridge per agent session with no budget: 1.6 GB each. Building before the author had seen the design: the author asked (2026-12-03) - the code built that morning (a flake with the bridge and zed-settings, a plugin, the test green) is set aside on a branch, not landed.
+
+About
+: composition
+
+Research
+: rust-ide-composition-looked-around
+
+Amends
+: 2026-12-02-composition-is-rust-ide-one
+
+Scope
+: the author; whoever builds rust-ide-one; the lab's keeper; ideal-agent's tools table
+
+Tracked by
+: rust-ide-repository
