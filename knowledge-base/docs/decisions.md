@@ -1210,3 +1210,37 @@ Scope
 
 Tracked by
 : ide-threads-adapter-loads-our-start
+
+
+<a id="2026-12-03-threads-are-peers-and-run-unasked"></a>
+### 2026-12-03-threads-are-peers-and-run-unasked
+
+Date
+: 2026-12-03
+
+Brief
+: A thread is a peer session: it reports by SendMessage and can be messaged; started by a coordinator it runs in bypassPermissions, guarded by ideal-agent's hook
+
+Decision
+: Amending the design in two points, from what step 1 observed. (1) Reports and waking: a thread is a peer session; its report is a SendMessage to its starter, as for desktop sessions, and a coordinator can message a thread (a "continue" after a usage limit, a correction). The report file in the starter's notes folder and the waker's round over --threads stay only as the fallback for a message held or lost. (2) A thread a coordinator starts runs in bypassPermissions, the mode desktop sessions run in here: in a mode that asks, the thread waits on its client for each tool, and messages between sessions of different modes are held. The guard, which a thread loads, stays the line that holds.
+
+Why
+: Observed 2026-12-03 (research ide-threads-signed-in-checks): messages crossed both ways once modes matched; held and expired while they differed; a thread in a mode that asks stalls on each tool; the guard refused inside a thread.
+
+Rejected
+: Report files and a waker round as the main path: slower and a second channel when the first works. A thread in the default mode with a client that answers permissions: our launcher would have to answer them, a second guard beside the one that holds.
+
+About
+: ide-threads
+
+Research
+: ide-threads-signed-in-checks
+
+Amends
+: 2026-12-03-agents-as-threads-in-one-zed
+
+Scope
+: rust-ide-zed --thread, coordinators, ideal-agent's orchestrate-agents, the lanes-waker
+
+Tracked by
+: ide-threads-launch

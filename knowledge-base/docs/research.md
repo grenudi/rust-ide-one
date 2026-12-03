@@ -918,3 +918,35 @@ Sources
 
 About
 : ide-threads
+
+
+<a id="ide-threads-signed-in-checks"></a>
+### ide-threads-signed-in-checks
+
+Date
+: 2026-12-03
+
+Brief
+: Signed in, a thread resumes from a fresh process, is refused by ideal-agent's guard, has its session id in commands, and messages desktop sessions both ways when modes match
+
+Question
+: Step 1's checks that needed a signed-in thread: the guard, resume, the session id, messaging both ways, and the desktop sessions
+
+Found
+: THE RUN (2026-12-03, 16:5x-17:0x CET), after the author signed in once (claude.ai, 16:48). Headless: the adapter and Claude that Zed installed (claude-acp 0.114.0) driven over ACP by a fixed sequence of lines, in a throwaway rust-ide-one worktree, with Zed's environment (an empty ANTHROPIC_API_KEY, the desktop app's variables taken away). A first session was made by that Claude in print mode with a chosen id; then a fresh adapter process loaded it (session/load), set its mode and ran two turns. Everything it made was removed after (its transcript, ideal-agent's state file, the worktree, the run folder).
+
+SETTLED, OBSERVED:
+- Resume: a fresh adapter process loaded the session and replayed its transcript (the first prompt and its "ready"), then continued with new turns - twice, from two processes. This is what Zed does when it reopens a thread after a restart; Zed's own reopening was not watched.
+- The guard holds inside a thread: ideal-agent's PreToolUse guard (0.3.94) refused `python3 -c "print(41+1)"` with its usual words; the command did not run. A push to main was deliberately not used as the probe, so that a guard that failed could do no harm.
+- CLAUDE_CODE_SESSION_ID reaches a thread's commands: `echo SID=$CLAUDE_CODE_SESSION_ID` printed the thread's own session id. rust-ide-zed's window ownership works for threads as it is.
+- Messaging works both ways when the permission modes match. Desktop session -> thread: held and then expired undelivered while the thread was in its default mode (the desktop session runs in bypassPermissions); delivered and quoted by the thread once it was set to bypassPermissions. Thread -> desktop session: the thread found the desktop session by ListAgents and SendMessage delivered its words ("thread 624ea0d8 here: hello from a Zed thread"). A thread is a peer like any session.
+- A permission request is a request to the client: in a mode that asks, a thread waits for its client's answer (Zed shows Yes/No); a coordinator-started thread must run in a mode that does not ask, as desktop sessions here do.
+- The desktop sessions: the sign-in is the same account and organization as theirs (compared, not printed); ~/.claude/.credentials.json is new, mode 600, written at the sign-in; ~/.claude.json still parses after both kinds wrote it; every desktop session kept working and listed; threads appear in their peer lists.
+
+NOT TRIED: a subagent inside a thread; Zed's own window reopening a thread after a restart; two desktop and thread sessions writing ~/.claude.json at the same moment.
+
+Sources
+: claude-agent-acp-repo
+
+About
+: ide-threads
