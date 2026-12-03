@@ -84,31 +84,6 @@ Opened
 : 2026-12-02
 
 
-<a id="rust-ide-bridge-trial"></a>
-### Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
-
-Status
-: open
-
-Blocked by
-: rust-ide-agent-bridge
-
-About
-: agent-bridge
-
-Opened
-: 2026-12-03
-
-Needs
-: research
-
-Proof
-: the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
-
-Rank
-: 3
-
-
 <a id="rust-ide-on-the-lab"></a>
 ### The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
 
@@ -160,31 +135,6 @@ Proof
 
 Rank
 : 5
-
-
-<a id="rust-ide-tools-table-row"></a>
-### The composition's row in ideal-agent's tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to ideal-agent's owner, made by it
-
-Status
-: open
-
-Blocked by
-: rust-ide-agent-bridge
-
-About
-: composition
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: ideal-agent's tools table answers for rust-ide-one with no version in its row
-
-Rank
-: 6
 
 
 <a id="rust-ide-effective-config"></a>
@@ -253,17 +203,17 @@ Proof
 : one-settings, no-client-options, plugin-starts, installed-is-main (tests/, cargo test after nix run .#install)
 
 
-<a id="rust-ide-agent-bridge"></a>
-### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+<a id="rust-ide-bridge-trial"></a>
+### Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
 
 Status
 : in-progress
 
 Note
-: Built 2026-12-03; bridge-ends, rename-after-edit and ide-rename pass. Env checked (research rust-ide-plugin-env-checked): CLAUDE_PROJECT_DIR, CLAUDE_PLUGIN_ROOT and AGENT_BUILD reach the MCP server. Left: the LSP tool and the bridge driven by a model in a real session (the lab CLI is not logged in); the ignore on ide_rename.rs; CI for the proofs.
+: Trial run 2026-12-03 (research rust-ide-bridge-trial-measured): passes rename, fresh text, ends with its input, needs no retry and no patch; returns edits that the agent applies. Packaged as .#rust-analyzer-mcp, tests/bridge_trial.rs. The keep-or-replace decision waits on the apply cost.
 
 Waits
-: a logged-in Claude Code session with the plugin installed (the author's or the Top's go) for the model-driven run; ideal-agent's owner taking the ignore off ide_rename.rs
+: a model session to measure what applying the returned edits costs an agent (the lab CLI is not logged in): the Top's or the author's go for a logged-in session
 
 About
 : agent-bridge
@@ -275,4 +225,54 @@ Needs
 : build
 
 Proof
-: ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends
+: the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
+
+
+<a id="rust-ide-tools-table-row"></a>
+### The composition's row in docs' tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to the table's owner, made by it
+
+Status
+: done
+
+Note
+: Done 2026-12-03: orchestration added the row (docs #1232, project grenudi/rust-ide-one, id rust-ide-one), asked with tad q tools --project grenudi/rust-ide-one; row text from this item, no version in it.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: docs' tools table answers for rust-ide-one with no version in its row
+
+Rank
+: 6
+
+
+<a id="rust-ide-agent-bridge"></a>
+### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+
+Status
+: in-progress
+
+Note
+: Built 2026-12-03; bridge-ends, rename-after-edit and ide-rename pass. Env checked (research rust-ide-plugin-env-checked). ideal-agent keeps ide_rename.rs ignored (its CI has no nix; decision 2026-12-03-ide-rename-stays-ignored-here) - the proof is rust-ide-one's, so it may move here; ide-agent's write-code-by-the-canon points agents at the plugin (ideal-agent 0.3.88). Left: the model-driven run (lab CLI not logged in); CI for the proofs; where ide-rename lives.
+
+Waits
+: a logged-in Claude Code session with the plugin installed (the author's or the Top's go) for the model-driven run of the LSP tool and the bridge
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: ide-rename (ideal-agent tests/ide_rename.rs with RUST_IDE), rename-after-edit, bridge-ends

@@ -22,6 +22,22 @@
         # The bridge as nixpkgs builds it, without our patches: the control proofs compare the patched one with.
         mcp-language-server-bare = pkgs.mcp-language-server;
 
+        # The trial bridge (backlog rust-ide-bridge-trial): zeenix/rust-analyzer-mcp, not in nixpkgs. Not part of the
+        # composition until a decision keeps it; the trial test builds it from here.
+        rust-analyzer-mcp = pkgs.rustPlatform.buildRustPackage {
+          pname = "rust-analyzer-mcp";
+          version = "0.4.0";
+          src = pkgs.fetchFromGitHub {
+            owner = "zeenix";
+            repo = "rust-analyzer-mcp";
+            rev = "6b0e839d06017a5a5ac6b4e28a4a5bf389e53993";
+            hash = "sha256-sNT1lIca4KEaKhwJS7nmACZ2TjiRKjnELfaO9Asn/Dc=";
+          };
+          cargoHash = "sha256-LcX9VO1ArCdiq5j57JB/Tkfw6pAl6QvckhzMRv5C5dA=";
+          # Its tests start a real rust-analyzer.
+          doCheck = false;
+        };
+
         # The pinned rust-analyzer as nixpkgs builds it: the control a proof compares the wrapper with.
         rust-analyzer-bare = pkgs.rust-analyzer;
 

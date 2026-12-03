@@ -334,3 +334,42 @@ pub fn bare_bridge(workspace: &Path) -> Command {
         .arg(workspace);
     command
 }
+
+/// Running: its /proc entry exists and is not a zombie (an exited child waits for its parent to collect it).
+pub fn alive(pid: u32) -> bool {
+    let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
+        return false;
+    };
+    stat.rsplit(") ")
+        .next()
+        .is_some_and(|rest| !rest.starts_with('Z'))
+}
+
+/// Every process whose parent is a thread of `pid`, asked of /proc.
+fn children(pid: u32) -> Vec<u32> {
+    let mut found = Vec::new();
+    for task in std::fs::read_dir(format!("/proc/{pid}/task"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let text = std::fs::read_to_string(task.path().join("children")).unwrap_or_default();
+        found.extend(
+            text.split_whitespace()
+                .filter_map(|p| p.parse::<u32>().ok()),
+        );
+    }
+    found
+}
+
+/// `pid` and everything it started, as /proc shows it now.
+pub fn family(pid: u32) -> Vec<u32> {
+    let mut family = vec![pid];
+    let mut i = 0;
+    while i < family.len() {
+        let more = children(family[i]);
+        family.extend(more);
+        i += 1;
+    }
+    family
+}
