@@ -715,3 +715,51 @@ Text
 
 About
 : 2026-12-03-kernel-tools-by-when-they-help
+
+
+<a id="2026-12-03-204200"></a>
+### 2026-12-03-204200
+
+At
+: 2026-12-03T20:42:00+01:00
+
+By
+: author
+
+Text
+: and basically we converge this on a custom plugin for linux-kernel-ide-one or something(worth a little crack on most fitting name) , so that we have one like developer console for work ? so we dont have to scatter all this in just instructions but it would all be actually backed by one integrated development environment, after all isnt thats what ide's are for ? that works both for agents and humans, and as we templated before agents will use it through the same key hole as users for benefits that we have stated before
+
+About
+: ide-kernel-tools
+
+
+<a id="2026-12-03-204000"></a>
+### 2026-12-03-204000
+
+At
+: 2026-12-03T20:40:00+01:00
+
+By
+: author
+
+Text
+: yes, obviously
+
+About
+: 2026-12-03-kernel-tools-by-when-they-help
+
+
+<a id="2026-12-03-204100"></a>
+### 2026-12-03-204100
+
+At
+: 2026-12-03T20:41:00+01:00
+
+By
+: author
+
+Text
+: yes if its free, worth a trial
+
+About
+: 2026-12-03-kernel-tools-by-when-they-help

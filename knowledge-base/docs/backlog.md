@@ -1049,7 +1049,7 @@ Needs
 
 
 <a id="kernel-checks-in-the-table"></a>
-### The table gains checks: a program, its scopes (file, diff, range, tree), its output shape and its kinds; a library runs one and reads compiler-style lines; rust-ide-check list|run; a kind may have a server and checks
+### The kernel pack's first step: packs/kernel/ declares the c, dts and kconfig kinds with their servers (moved from settings/languages.json) and the checks (a program, scopes file/diff/range/tree, output shape, kinds); the table reads settings/languages.json plus every enabled pack (flake option packs); a library runs a check and reads compiler-style lines; rust-ide-check list|run; a kind may have a server and checks
 
 Status
 : open
@@ -1093,7 +1093,7 @@ Proof
 
 
 <a id="kernel-check-tool"></a>
-### The front's check NAME [PATH] tool and rust-ide-check run NAME --scope S --root TREE: named checks answer their lines (or a diff, for Coccinelle) and a run record naming the tools that ran
+### The front's check NAME [PATH] tool and rust-ide-check run NAME --scope S --root TREE: named checks answer their lines (or a diff, for Coccinelle) and a run record naming the tools that ran; rust-ide-check list is the one list (command line, the front's menu, Zed's task list) saying for each check its scope, needs, installed and measured
 
 Status
 : open
@@ -1203,7 +1203,7 @@ Proof
 
 
 <a id="kernel-plugin-skill"></a>
-### The plugin's rust-ide skill says: in kernel C, devicetree and Kconfig files use the front's definition, references, rename, diagnostics and check; not grep and sed
+### The plugin's rust-ide skill shrinks to pointers: use the front's tools for every kind the table lists, never grep and sed, ask rust-ide-check list for what a tree offers; its kinds list is rendered from the table and held equal by a proof
 
 Status
 : open
@@ -1300,7 +1300,7 @@ Waits
 : routed by the Top to the walleye coordinator: item for its builder
 
 Blocked by
-: kernel-checks-in-the-table
+: kernel-b4-config-verb
 
 About
 : ide-kernel-tools
@@ -1341,13 +1341,16 @@ Proof
 
 
 <a id="kernel-send-skill"></a>
-### ideal-agent: one skill for sending a kernel patch - the loop of the kernel's coding-assistants document (reproduce, fix, build, run the gate, Assisted-by from the run record, no agent Signed-off-by, recipients from get_maintainer, say what could not be tested), never send; points to rust-ide-check list for the specifics; bring-up-a-part's upstream step points to it
+### ideal-agent: one short skill for sending a kernel patch, as pointers: the order (reproduce, fix, build, rust-ide-check gate, trailers from its record, hand to the author, never send, dry-run read by him), no flag or version in it; bring-up-a-part's upstream step points to it
 
 Status
 : open
 
 Waits
 : routed by the Top to the ideal-agent coordinator (grenudi/ideal-agent): item for its builder; a skill, short, ways not specifics (practice 46)
+
+Blocked by
+: kernel-trailers-verb
 
 About
 : ide-kernel-tools
@@ -1360,3 +1363,94 @@ Needs
 
 Proof
 : a skill-lint test that the skill names no tool version or flag (those are asked of rust-ide-check list), and that bring-up-a-part links it
+
+
+<a id="kernel-sashiko-trial"></a>
+### One Sashiko trial: sashiko review on one already-public series (a FROMLIST topic on lore), provider chosen by the author (Claude Code CLI keeps the code with Anthropic; Gemini sends it to Google), recording tokens or cost and what it finds that checkpatch, W=1 and dtbs_check did not
+
+Status
+: open
+
+Note
+: The author said yes if free (2026-12-03). Free as a tool; the model calls cost. Needs his go and his choice of provider (and a key kept in a mode-600 file, never in a repository). Public patch only: nothing private leaves.
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: a research row with the run's cost, the provider named, the findings and which of them the other checks had missed; then the author decides whether it joins the gate as an optional step
+
+Witness
+: person
+
+
+<a id="kernel-trailers-verb"></a>
+### rust-ide-check trailers RANGE: validates each commit (no agent Signed-off-by, no Co-Authored-By on upstream-bound topics, Assisted-by present) and prints the Assisted-by line the run record supports; the gate calls it (decision 2026-12-03-kernel-trailers-assisted-by)
+
+Status
+: open
+
+Blocked by
+: kernel-check-tool
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-trailers-from-the-record: a test that a commit naming a tool the record does not show is refused, and a clean one prints the line
+
+
+<a id="kernel-b4-config-verb"></a>
+### rust-ide-check b4-config prints the b4 lines of the pack (prep-perpatch-check-cmd set to the pack's own checkpatch command) for a worktree's git config; the lane adds only its recipients
+
+Status
+: open
+
+Blocked by
+: kernel-checks-in-the-table
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test that the printed check command equals the gate's checkpatch command
+
+
+<a id="kernel-pack-name-applied"></a>
+### Apply the name the author chooses for the kernel pack (default: kernel): folder, flake option, list --pack, the text of KERNEL.md; the composition's own rename is a separate question (composition-name-later)
+
+Status
+: open
+
+Waits
+: the author's word on the name (question kernel-pack-name)
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test that the pack's folder name is the id its table rows and flake option use

@@ -1048,3 +1048,50 @@ About
 
 Material
 : research/ide-kernel-tools/2026-12-03/
+
+
+<a id="sashiko-free-and-where-it-sends"></a>
+### sashiko-free-and-where-it-sends
+
+Date
+: 2026-12-03
+
+Brief
+: Sashiko is free software (Apache-2.0) but each review sends code to a paid model provider; Gemini (Google) by default, Claude, local-compatible endpoints or agent CLIs possible
+
+Question
+: Is Sashiko free, and where does the author's code go when it runs?
+
+Found
+: Read from Sashiko's README and licence file on 2026-12-03 (github.com/sashiko-dev/sashiko, v0.9.7). Free: the tool is open source under the Apache License 2.0, installed by `cargo install sashiko` (Rust 1.90+, Git); `sashiko review [RANGE]` reviews commits straight from a local git checkout, with no daemon or database, and leaves the working tree untouched; a local run keeps each request and answer under $XDG_DATA_HOME/sashiko so `--resume` replays them. Not free: it needs a model provider's API key and its README warns that multi-stage reviews 'can incur significant API costs'. Where the code goes: 'Sashiko sends patch data and relevant surrounding files/history from your repository to your configured LLM provider'. The default provider is Gemini, so by default the author's code goes to Google's service. Other providers it lists: Claude, OpenAI-compatible endpoints (which may be a model on a machine of ours), AWS Bedrock, Vertex AI, and the Claude Code CLI, GitHub Copilot CLI and other agent CLIs. Its benchmark (76.6% of known Linux bugs found, Gemini 4 Neon, high effort) is Google's own figure on its own model. It is a Rust program with Linux review prompts built from Chris Mason's; maintainers keep it optional (LWN 1064830).
+Trial, then: one run on a patch that is already public (a series on lore, so no private code leaves), with the provider the author picks - the Claude Code CLI provider keeps the code with Anthropic, to whom our agents already send it; Gemini only for public patches, or if he chooses it. Measure the tokens or cost and what it finds that checkpatch, a W=1 build and dtbs_check did not. A private topic is never sent to a provider the author did not name.
+
+Sources
+: src-sashiko
+
+About
+: ide-kernel-tools
+
+
+<a id="kernel-pack-prior-art"></a>
+### kernel-pack-prior-art
+
+Date
+: 2026-12-03
+
+Brief
+: VS Code profiles and extension packs, Emacs layers and modules bundle a domain's tools as one declared, switchable unit; which words are taken in our commons
+
+Question
+: How do others package a domain's tools into an IDE, what do they call it, and which words are free here?
+
+Found
+: How others bundle a domain's tools into an editor. VS Code: a PROFILE is a named set of settings, extensions and layout for one workflow (read: its docs, 2026-12-03); an EXTENSION PACK is an extension whose manifest only lists other extensions to install together; a DEV CONTAINER (devcontainer.json) declares the environment, extensions and settings for one project in one file. Emacs: Spacemacs LAYERS and Doom MODULES each bundle the packages, configuration and key bindings for one language or purpose, switched on by one line in a list. JetBrains: a PLUGIN per language, installed from one place. Eclipse: a PERSPECTIVE arranges the tools for one job (its C/C++ and Linux Tools ones are the kernel's). (The last three and the pack and container manifests are from the tools' well-known design, not re-read today.) What they share: the bundle is declared once, names its parts, and is switched on as one thing; none of them makes a second editor.
+Word collisions in our commons, looked up: 'layer' is taken (Zed's settings layers in this base, 13 uses; lab-tools' [layer.kernel] and lpoco-layer); 'profile' is Zed's and VS Code's own word for a saved set of settings; 'module' is the kernel's and Rust's; 'plugin' is the Claude plugin, 'extension' is Zed's; 'console' is the serial console in the lab (console/readable, kmscon); 'pack' is free in this base (0 uses in decisions, parts and DESIGN.md) but lab-tools has `image pack` as a verb and Sashiko has a notes-pack. 'ide-one' is one letter from 'idea-one', the author's new direction (he asked to be reminded of it). The '-one' suffix is the commons' family mark (rust-ide-one, logik-one, one-research): it says 'the one composed whole', which a pack is not.
+What our parts say about packaging: the Claude plugin is the agents' one keyhole (one MCP front, one broker with one memory budget; the 2026-12-03 out-of-memory incident came from many servers per agent), the language table is the one owner of kinds and servers (the plugin's .lsp.json and Zed's settings are rendered from it and held equal by proofs), and Zed's customization ladder puts declared files first and one extension of our own second.
+
+Sources
+: src-vscode-profiles
+
+About
+: ide-kernel-tools

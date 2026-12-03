@@ -454,3 +454,63 @@ Aspect
 
 Says
 : What the author decides: whether upstream-bound kernel commits swap our Co-Authored-By trailer for the kernel's Assisted-by (question kernel-trailers), and whether Google's Sashiko reviewer is worth one trial (question kernel-sashiko). What waits on messages from the Top to the owners: the items for lab-tools, the walleye lane and ideal-agent, marked as routed.
+
+
+### Row 38
+
+About
+: ide-kernel-tools
+
+Aspect
+: pack
+
+Says
+: The author asked for one thing, 'a developer console for work', so that the kernel tools are backed by the IDE and not scattered in instructions. The answer: a pack inside the one composition, not a second plugin. A pack is a folder that declares, once, everything one domain adds: its file kinds and language servers, its checks, the tools to install, the Zed tasks, the b4 settings and the text of its skill. The composition switches it on as one thing. Agents still have one front and one broker, and the author still has one Zed, so there is one keyhole for both. The 'console' is the pack's one list of what can be asked of a kernel tree, shown three ways from the same rows: on the command line, in the agents' tool menu and in Zed's task list. What is true of any kernel tree lives in the pack; what is true of the Pixel 2 (which topics are gated, its recipients) stays in the walleye lane, which calls the pack.
+
+
+### Row 39
+
+About
+: ide-kernel-tools
+
+Aspect
+: name
+
+Says
+: Others call such a bundle a profile or extension pack (VS Code), a layer or module (Emacs). Here 'layer', 'profile', 'module', 'plugin', 'extension' and 'console' already mean something else, so the proposal is 'pack', and for the kernel one the plain 'kernel': the kernel pack. Alternatives: kernel-one, linux-kernel-ide-one (the author's first try), kdev. The composition itself, now called rust-ide-one, serves far more than Rust; renaming it is a separate, later, mechanical change. Recommended then: dev-one. 'ide-one' is one letter from the author's own idea-one and is rejected. The author decides both names.
+
+
+### Row 40
+
+About
+: ide-kernel-tools
+
+Aspect
+: skills
+
+Says
+: A skill keeps the way and where to ask, never a flag or a version. The plugin's rust-ide skill becomes a few lines: use the front's tools for every kind of file the table lists, never grep and sed, ask the list what a tree offers; its list of kinds is produced from the table. The skill for sending a kernel patch becomes the order of steps (reproduce, fix, build, run the gate, take the trailer lines from the gate's record, hand to the author, never send). The lanes drop copied command lines for one pointer. Their tests ask the list instead of reading files.
+
+
+### Row 41
+
+About
+: ide-kernel-tools
+
+Aspect
+: trailers
+
+Says
+: The author said yes to the kernel's own rule: patches that go to the kernel carry an Assisted-by line naming the tools that were run, no Signed-off-by from an agent (his is added when he sends), and not our Co-Authored-By. The line is printed from the gate's record of what ran, so it cannot name a tool that did not.
+
+
+### Row 42
+
+About
+: ide-kernel-tools
+
+Aspect
+: sashiko
+
+Says
+: Sashiko, Google's patch reviewer, is free software, but each review sends the patch and the files around it to a paid model provider, by default Google's Gemini; it can use Claude, a compatible endpoint, or an agent CLI instead. The author said to try it if free. One trial is filed: one already-public series, a provider he picks, cost and findings recorded; private code is never sent without his word on the provider.

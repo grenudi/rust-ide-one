@@ -3,22 +3,22 @@
 # Index
 
 - [Answers](answers.md): 140
-- [Backlog](backlog.md): 61
+- [Backlog](backlog.md): 65
 - [Changes](changes.md): 19
-- [Decisions](decisions.md): 42
-- [Features](features.md): 50
+- [Decisions](decisions.md): 44
+- [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Limits](limits.md): 10
 - [Links](links.md): 17
 - [Parts](parts.md): 14
-- [Plain](plain.md): 37
+- [Plain](plain.md): 42
 - [Proofs](proofs.md): 32
-- [Questions](questions.md): 33
-- [Research](research.md): 36
-- [Session Log](session_log.md): 12
-- [Sources](sources.md): 56
+- [Questions](questions.md): 35
+- [Research](research.md): 38
+- [Session Log](session_log.md): 13
+- [Sources](sources.md): 57
 - [Subjects](subjects.md): 12
 - [Summaries](summaries.md): 10
-- [Turns](turns.md): 43
+- [Turns](turns.md): 46
 - [Upstream Items](upstream_items.md): 0
 - [Upstreams](upstreams.md): 0

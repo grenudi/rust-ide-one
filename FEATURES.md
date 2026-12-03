@@ -14,7 +14,7 @@
 |---|---|---|
 | have | 16 | works, for the author and as far as it matters for agents |
 | partial | 15 | works for some of the people or kinds of file; the gap is named |
-| GAP | 8 | missing; an owner and an item exist |
+| GAP | 9 | missing; an owner and an item exist |
 | later | 6 | wanted, after the gaps |
 | not known yet | 3 | not looked at yet - the work is to look |
 | not wanted | 2 | does not apply to Rust or to our files |
@@ -47,6 +47,7 @@
 | Running and finding out | Profiler and diagnostic tools | later | composition | `rust-ide-run-debug-profile` |
 | Running and finding out | Hot reload and edit-and-continue | not wanted | - | - |
 | The project | Solution Explorer and workspace | have | - | - |
+| The project | One installable kernel pack (VS Code's profile or extension pack, Emacs' layer) | GAP | the composition | `kernel-checks-in-the-table` |
 | The project | Package management | later | composition | - |
 | Configuration files | One declared configuration | have | - | - |
 | Configuration files | Schema-aware config editing | GAP | the format owners publish, the composition wires | `rust-ide-toml-schemas-in-zed` |
@@ -375,6 +376,18 @@
 - *Agents:* A bridge per worktree (about 1.6 GB each)
 - *Gap:* none
 - *Owner:* composition
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>One installable kernel pack (VS Code's profile or extension pack, Emacs' layer)</b> - GAP</summary>
+
+- *Visual Studio:* a workspace that knows its project kind: its language servers, tasks and checks come together
+- *The language's server:* packs/kernel/ declares the kinds, servers, checks, tasks, pins and b4 lines once; rust-ide-check list is the one list
+- *Zed today:* its grammar extensions, tasks and (later) server registration, from the pack
+- *Agents:* the same front's tools and check tool; the skill is pointers into the list
+- *Gap:* nothing built: the table does not read packs yet
+- *Owner:* the composition; item `kernel-checks-in-the-table`
 - *Looked at:* 2026-12-03
 
 </details>
