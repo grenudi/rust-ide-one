@@ -1179,3 +1179,34 @@ Scope
 
 Tracked by
 : ide-threads-adapter-loads-our-start
+
+
+<a id="2026-12-03-the-composition-declares-the-claude-agent"></a>
+### 2026-12-03-the-composition-declares-the-claude-agent
+
+Date
+: 2026-12-03
+
+Brief
+: The composition declares Zed's Claude Agent (agent_servers.claude-acp, type registry) in settings/zed.json, so a launch that writes Zed's settings never drops it
+
+Decision
+: settings/zed.json carries agent_servers: {claude-acp: {type: registry}}; the flake puts it in zed-settings.json and rust-ide-zed writes it with the rest. An agent or option the author wants kept across launches is declared there the same way.
+
+Why
+: The author's thread broke on 2026-12-03 when a launch rewrote settings.json without the entry Zed had written (research ide-threads-claude-agent-dropped); the Top asked that the composition declare it as data so no launch breaks it.
+
+Rejected
+: Letting the launcher merge Zed's own file with the composition's: two owners of one setting, and the composition no longer says what Zed runs with. Leaving it to the author to re-add after each launch: it breaks his threads silently. A custom agent_servers entry pointing at a pinned adapter path: the registry entry is what Zed itself writes and keeps current; a pin of our own adapter is topic 2's later step.
+
+About
+: ide-threads
+
+Research
+: ide-threads-claude-agent-dropped
+
+Scope
+: settings/zed.json, rust-ide-zed, the author's Zed
+
+Tracked by
+: ide-threads-adapter-loads-our-start

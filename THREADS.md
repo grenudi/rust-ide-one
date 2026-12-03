@@ -86,6 +86,18 @@ THE THINGS IT MAKES, each answering the questions (know-the-thing; detail in the
 
 </details>
 
+**The composition declares Zed's Claude Agent (agent_servers.claude-acp, type registry) in settings/zed.json, so a launch that writes Zed's settings never drops it** (`2026-12-03-the-composition-declares-the-claude-agent`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+settings/zed.json carries agent_servers: {claude-acp: {type: registry}}; the flake puts it in zed-settings.json and rust-ide-zed writes it with the rest. An agent or option the author wants kept across launches is declared there the same way.
+
+*Why.* The author's thread broke on 2026-12-03 when a launch rewrote settings.json without the entry Zed had written (research ide-threads-claude-agent-dropped); the Top asked that the composition declare it as data so no launch breaks it.
+
+*Rejected.* Letting the launcher merge Zed's own file with the composition's: two owners of one setting, and the composition no longer says what Zed runs with. Leaving it to the author to re-add after each launch: it breaks his threads silently. A custom agent_servers entry pointing at a pinned adapter path: the registry entry is what Zed itself writes and keeps current; a pin of our own adapter is topic 2's later step.
+
+</details>
+
 **The author approved the threads design; its three open questions take the design's proposals as defaults until he says otherwise; step 1, the trial, goes first** (`2026-12-03-threads-design-accepted-with-defaults`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -97,6 +109,10 @@ ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only pro
 </details>
 
 ## Open questions
+
+### For the author to decide
+
+- **rust-ide-zed rewrites Zed's settings at each launch, so a change you make inside Zed (a theme, a font, an agent) is lost at the next launch unless it is declared in the composition - should the launcher warn you of what it drops, or keep your own changes in a layer of their own?** Your word; either is a small launcher change for the builder. (`ide-threads-author-settings-lost`)
 
 ### For the build to measure first
 
@@ -137,5 +153,5 @@ First, needing nothing built: one Claude thread in stock Zed, to see what of our
 - 2026-12-03T14:30:21+01:00: yes and those session of zed could stay up in the back while the project is in focus, so that it all doesnt have to coldstart between short builder, agent sessions
 - 2026-12-03T16:01:42+01:00: Approve, try it
 
-*Research behind it: `ide-threads-adapter-trial`, `ide-threads-looked-around`, `ide-threads-thread-login-and-peers` (`tad q row --id ID`).*
+*Research behind it: `ide-threads-adapter-trial`, `ide-threads-claude-agent-dropped`, `ide-threads-looked-around`, `ide-threads-thread-login-and-peers` (`tad q row --id ID`).*
 

@@ -2,5 +2,6 @@
   "auto_update": false,
   "buffer_font_family": "Iosevka",
   "ui_font_family": "Iosevka",
-  "terminal": { "font_family": "Iosevka" }
+  "terminal": { "font_family": "Iosevka" },
+  "agent_servers": { "claude-acp": { "type": "registry" } }
 }

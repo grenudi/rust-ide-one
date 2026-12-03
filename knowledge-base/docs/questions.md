@@ -630,3 +630,25 @@ State
 
 Opened
 : 2026-12-03
+
+
+<a id="ide-threads-author-settings-lost"></a>
+### ide-threads-author-settings-lost
+
+Asks
+: rust-ide-zed rewrites Zed's settings at each launch, so a change you make inside Zed (a theme, a font, an agent) is lost at the next launch unless it is declared in the composition - should the launcher warn you of what it drops, or keep your own changes in a layer of their own?
+
+About
+: ide-threads
+
+For
+: author
+
+Settle
+: Your word; either is a small launcher change for the builder.
+
+State
+: open
+
+Opened
+: 2026-12-03
