@@ -94,3 +94,24 @@ Considered
 
 About
 : agent-bridge
+
+---
+
+
+<a id="2026-12-03-zed-and-memory"></a>
+### Zed local on the host GPU, remote kept, bridge memory measured
+
+Entry date
+: 2026-12-03
+
+Done
+: rust-ide-zed from the composition (nixpkgs Zed on the GTX 1080 through the host's driver), remote development kept declared, the plugin key checked byte for byte, bridge memory measured on the fixture and lab-tools.
+
+Considered
+: nixGL with NVIDIA's installer for the version; ZED_ALLOW_EMULATED_GPU.
+
+Rejected
+: Removing the remote server part: the author keeps remote development.
+
+About
+: composition

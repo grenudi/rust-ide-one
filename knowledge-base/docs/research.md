@@ -279,3 +279,26 @@ Found
 
 About
 : editor
+
+
+<a id="rust-ide-bridge-memory-measured"></a>
+### rust-ide-bridge-memory-measured
+
+Date
+: 2026-12-03
+
+Brief
+: A bridge on lab-tools holds about 1.9 GB steady (rust-analyzer 1.85 GB), 2.9 GB with clippy running beside it; the fixture 0.6 GB
+
+Question
+: What does a running bridge hold, on the fixture and on the biggest Rust workspace?
+
+Found
+: Measured 2026-12-03 by the proof bridge-memory (tests/bridge_memory.rs; /proc: VmHWM peak resident and Pss per process of the bridge's family), the bridge started through the plugin's launcher, one hover asked, 5 s after rust-analyzer answered:
+- The test fixture (one crate): rust-analyzer 545 MB peak; with the bridge (13 MB) and two proc-macro servers (43 MB each) the family's peaks sum to 644 MB, proportional 593 MB; loaded in 5.0 s.
+- lab-tools (167 crates; origin/main f03e5fea): rust-analyzer 1847 MB peak (proportional the same), the bridge 19 MB, two proc-macro servers 73 and 69 MB; at that moment its flycheck (cargo clippy) was also running with 7 rustc processes of 147-361 MB, which are transient and not the bridge's steady figure. The family's peaks sum to 3726 MB, proportional 2856 MB; loaded in 8.9 s. So a bridge's steady cost on the biggest Rust workspace here is about 1.9-2.0 GB (rust-analyzer plus the bridge and proc-macro servers), up to about 2.9 GB while clippy runs beside it.
+- The earlier figure (1.6-1.7 GB, cold, one rename on osfact) agrees with the steady cost.
+- No budget is set ("we'll see in practice", the author, 2026-12-03); several bridges at once (question memory-at-n) and a lane build beside them are not measured; the proof is the way to measure each when it runs.
+
+About
+: agent-bridge

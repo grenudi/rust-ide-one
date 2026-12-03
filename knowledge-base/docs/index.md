@@ -11,10 +11,10 @@
 - [Links](links.md): 17
 - [Parts](parts.md): 14
 - [Plain](plain.md): 11
-- [Proofs](proofs.md): 8
+- [Proofs](proofs.md): 9
 - [Questions](questions.md): 13
-- [Research](research.md): 10
-- [Session Log](session_log.md): 5
+- [Research](research.md): 11
+- [Session Log](session_log.md): 6
 - [Sources](sources.md): 23
 - [Subjects](subjects.md): 4
 - [Summaries](summaries.md): 2
