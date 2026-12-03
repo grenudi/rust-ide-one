@@ -991,3 +991,60 @@ Found
 
 About
 : editor
+
+
+<a id="kernel-tools-how-they-are-used"></a>
+### kernel-tools-how-they-are-used
+
+Date
+: 2026-12-03
+
+Brief
+: How kernel developers and maintainers use clangd, cscope/Elixir, checkpatch, sparse, smatch, W=1, dtbs_check, Coccinelle, kernel-doc and b4 today, read from v7.3 and the docs
+
+Question
+: What do the world's kernel workflows do with these tools, which are asked of an agent by the kernel's own rules, and which already run in our lanes?
+
+Found
+: Navigation: the usual setup today is clangd on a compile_commands.json made after a build (the kernel's own gen_compile_commands.py, run by `make compile_commands.json`); cscope, ctags and gtags (`make cscope tags gtags`) are the older way and still in teaching material; Bootlin's Elixir is the web cross-reference of every tag, including Kconfig and devicetree, with a REST ident query - for versions and trees not on disk. Our rust-ide-compdb already makes the database from kbuild's .cmd records, so none of the three needs a place in the IDE beyond clangd.
+What a maintainer asks of a patch (v7.3): checkpatch.pl (Perl) on every patch; a W=1 build; sparse (`make C=1`, which runs sparse on the compile's own flags plus the arch's CHECKFLAGS); for SoC devicetrees no new `dtbs_check W=1` warning (maintainer-soc-clean-dts.rst) and `dt_binding_check` for bindings; kernel-doc comments checked by the W=1 build; Coccinelle's 76 in-tree semantic patches through `make coccicheck` (report, patch, context or org mode); get_maintainer.pl for recipients; b4 to prepare and send (`b4 prep --check` runs checkpatch per patch, the command replaceable by a config key; `--auto-to-cc` runs get_maintainer). smatch (Dan Carpenter) is the heavier cross-function analyser; clang-tidy and the clang analyzer have `make clang-tidy` and `make clang-analyzer` on the compilation database, with no .clang-tidy in the tree. Bots run the same on the lists (0-day, patchwork checks) and, since March 2026, Google's open-source Sashiko reviews patches with an LLM, locally too (`sashiko review RANGE`), which maintainers keep optional.
+What the kernel asks of an agent (v7.3, Documentation/process/coding-assistants.rst, generated-content.rst): never a Signed-off-by from an agent; an `Assisted-by: LLM [tools]` trailer naming the analysis tools that were used (coccinelle, sparse, smatch, clang-tidy, not git, gcc, make or an editor); a fix must build, pass checkpatch, name recipients with get_maintainer.pl, say what could not be tested, and the agent never sends anything itself. Our commits carry a Co-Authored-By trailer, which checkpatch already flagged in the walleye lane's own runs (log 2026-11-27-walleye-builder-s2-type-topic).
+What already runs in our lanes: the walleye lane builds with LLVM=1 and W=1 in the Nix sandbox (lab-tools bringup kernel.nix), runs `lpoco-bringup dt-check binding|dtbs` (dtschema in a pinned container) and checkpatch --strict by hand in builders' sessions - recorded in research text only, not as a check anyone can run or a gate that refuses; Coccinelle, sparse, smatch, cscope and Elixir are not used; b4 is the distro package.
+The tools' languages (the practice-21 question): checkpatch, get_maintainer, checkstack: Perl. coccicheck and tags.sh: bash. gen_compile_commands.py, checkkconfigsymbols.py, spdxcheck.py and (now) kernel-doc: Python, and dt-schema: Python. spatch is OCaml but 73 of the 76 in-tree .cocci files use `script:python` for their report text. sparse and smatch: C. b4: Python (distro package).
+
+Sources
+: src-kernel-coding-assistants,src-kernel-soc-clean-dts,src-kernel-coccinelle-doc,src-kernel-sparse-doc,src-b4-prep-docs,src-bootlin-elixir,src-kernel-clangd-setups,src-sashiko
+
+About
+: ide-kernel-tools
+
+Material
+: research/ide-kernel-tools/2026-12-03/
+
+
+<a id="kernel-checks-measured"></a>
+### kernel-checks-measured
+
+Date
+: 2026-12-03
+
+Brief
+: checkpatch on the working tree's diff reports only changed lines in compiler-style form; the pinned nixpkgs has every tool; Zed has no problem matcher and no way for us to ship tasks for C
+
+Question
+: Which kernel checks can be run per file, in what output shape, from what the composition already holds, and what does Zed let us attach?
+
+Found
+: Measured with v7.3's checkpatch.pl (perl, --no-tree) on a scratch repository: one line per finding, `FILE:LINE: LEVEL:TYPE: message`, exit status 1 when it finds anything - the compiler-style line clangd, gcc, clang, sparse and smatch also print, so one parser serves all. Given the working tree's diff on standard input with --showfile, it reports only the lines the change added, numbered in the new file (an old problem on line 6 was not reported, the two new ones on lines 11 and 12 were); given the whole file with -f it judges legacy lines too. That is the inline signal worth having: what the maintainers will see of this change.
+sparse's command in the kernel is `$(CHECK) $(CHECKFLAGS) $(c_flags) file` - the compile's own flags, which rust-ide-compdb already has from the .cmd record; the arch's CHECKFLAGS (arm64: -D__aarch64__) are not in it. Not known yet: whether sparse 0.6.4 runs on the LLVM=1 flags without noise, and whether `make C=2 file.o` checks without recompiling.
+The pinned nixpkgs (c56a87d8, nixos-26.05) has coccinelle 1.3.1 (OCaml, built with pyml so its Python scripting works), sparse 0.6.4-unstable-2024-02-03, smatch 1.74, cscope 15.9, universal-ctags 6.2.1, global 6.6.14, b4 0.15.2, clang-tools 21.1.8, dtc 1.7.2, dt-schema 2026.04, efm-langserver 0.0.56, dts-lsp 0.1.5, bear 4.0.4; checkpatch.pl and get_maintainer.pl are not packaged but are files of the kernel tree itself (read from the tree being worked on, so they match its rules).
+Zed: a task runs a command in the terminal with ZED_FILE and friends; there is no problem matcher, so a task's output never becomes diagnostics. Diagnostics inline come only from a language server, and a new server is registered by an extension (rung 2), which our composition has none of and cannot yet ship (extensions are installed by id from the store: DESIGN.md row 727). An extension may ship tasks only for a language it defines (zed-industries/zed discussion 64026), so tasks for C are not an extension's; Zed reads a global tasks.json (the author's file) and a worktree's .zed/tasks.json.
+
+Sources
+: src-zed-tasks-docs,src-zed-extension-tasks-64012,src-kernel-sparse-doc
+
+About
+: ide-kernel-tools
+
+Material
+: research/ide-kernel-tools/2026-12-03/

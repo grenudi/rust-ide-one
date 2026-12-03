@@ -683,3 +683,35 @@ Text
 
 About
 : editor
+
+
+<a id="2026-12-03-200700"></a>
+### 2026-12-03-200700
+
+At
+: 2026-12-03T20:07:00+01:00
+
+By
+: author
+
+Text
+: would it be fitting to first do a propper full research on how best setups in the world work with vast linux codebase, or is it transparent by itself ?
+
+About
+: 2026-12-03-kernel-tools-by-when-they-help
+
+
+<a id="2026-12-03-200730"></a>
+### 2026-12-03-200730
+
+At
+: 2026-12-03T20:07:30+01:00
+
+By
+: author
+
+Text
+: would it be fitting to see how it then can be properly integrated into ide ?
+
+About
+: 2026-12-03-kernel-tools-by-when-they-help

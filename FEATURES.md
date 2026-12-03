@@ -13,10 +13,10 @@
 | Status | How many | What it means |
 |---|---|---|
 | have | 16 | works, for the author and as far as it matters for agents |
-| partial | 12 | works for some of the people or kinds of file; the gap is named |
-| GAP | 5 | missing; an owner and an item exist |
-| later | 5 | wanted, after the gaps |
-| not known yet | 2 | not looked at yet - the work is to look |
+| partial | 15 | works for some of the people or kinds of file; the gap is named |
+| GAP | 8 | missing; an owner and an item exist |
+| later | 6 | wanted, after the gaps |
+| not known yet | 3 | not looked at yet - the work is to look |
 | not wanted | 2 | does not apply to Rust or to our files |
 
 ## The features at a glance
@@ -27,14 +27,19 @@
 | Finding your way | Outline and symbol search | have | - | - |
 | Finding your way | Call hierarchy | partial | zed | - |
 | Finding your way | Find all references | partial | the bridge | `rust-ide-bridge-gaps` |
+| Finding your way | cscope, ctags and Elixir for files clangd cannot see | later | research (the count), then the composition | `kernel-unbuilt-files-count` |
 | Finding your way | Code lens | not known yet | zed | - |
 | Writing | Completion, signature help, inlay hints | have | - | - |
 | Writing | Organize imports and format | have | - | - |
 | Changing safely | Quick actions and refactorings | partial | the bridge | `rust-ide-acp-lsp-upstream` |
 | Changing safely | Rename symbol | partial | the bridge | `rust-ide-bridge-gaps` |
+| Changing safely | Semantic patches over the whole tree (Coccinelle) | GAP | the composition (task, tool), the lane (the patches) | `kernel-cocci-named-check` |
 | Seeing mistakes | Code analysis and style rules | have | - | - |
 | Seeing mistakes | Live errors and warnings | have | - | - |
+| Seeing mistakes | Devicetree against its bindings (dtbs_check, dt_binding_check) | partial | lab-tools (the gate), the composition (the named check, dts-lsp) | `kernel-gate-in-lab-tools` |
 | Seeing mistakes | Quick fix for a diagnostic | partial | the bridge | `rust-ide-acp-lsp-upstream` |
+| Seeing mistakes | Kernel style findings on what you changed (checkpatch) | GAP | the composition (table, library, front), then Zed's adapter | `kernel-checks-in-the-table` |
+| Seeing mistakes | Sparse: the kernel's own type checker for C (endianness, locks, address spaces) | not known yet | the composition | `kernel-sparse-measured` |
 | Running and finding out | Run and debug from the code | partial | composition | `rust-ide-run-debug-profile` |
 | Running and finding out | Debugger | GAP | composition | `rust-ide-run-debug-profile` |
 | Running and finding out | Test explorer | GAP | zed | `rust-ide-run-debug-profile` |
@@ -47,6 +52,8 @@
 | Configuration files | Schema-aware config editing | GAP | the format owners publish, the composition wires | `rust-ide-toml-schemas-in-zed` |
 | Searching | Find and replace in files | have | - | - |
 | Version control | Git: changes, diff, commit, blame, history | have | - | - |
+| Version control | Preparing and sending patch series (b4, get_maintainer) | partial | the walleye lane, ideal-agent (the skill) | `kernel-send-skill` |
+| Version control | The gate before a series leaves (checkpatch strict, W=1, dtbs_check, trailers) | GAP | lab-tools and the walleye lane | `kernel-gate-in-lab-tools` |
 | Version control | Pull requests and code review in the IDE | later | zed | - |
 | The screen | Themes and contrast | have | - | - |
 | The screen | A good free font | partial | composition | `rust-ide-font-default` |
@@ -59,6 +66,7 @@
 | Languages | Rust (9 files here, 282 in lab-tools) | have | - | - |
 | Languages | Shell (sh scripts: 30 in lab-tools, 3 here) | have | - | `rust-ide-json-yaml-markdown-shell-support` |
 | Languages | TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | have | - | `rust-ide-toml-schemas-in-zed` |
+| Languages | C in the kernel (clangd, from kbuild's own records) | partial | lab-tools (compdb after a build), the composition (memory) | `rust-ide-compdb-in-kernel-builds` |
 | Languages | JSON (the base's data/, workflows' schema files, plugin manifests) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
 | Languages | Makefile (Makefile in every repository) | partial | the composition (no upstream server) | `rust-ide-nix-make-toml-support` |
 | Languages | YAML (.github/workflows/*.yml) | partial | the composition pins | `rust-ide-json-yaml-markdown-shell-support` |
@@ -112,6 +120,18 @@
 - *Agents:* Yes: the bridge's references tool, the LSP tool; 'No references found' while rust-analyzer still loads (item rust-ide-bridge-gaps)
 - *Gap:* The bridge gives no readiness signal, so an early empty answer looks like no uses
 - *Owner:* the bridge; item `rust-ide-bridge-gaps`
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>cscope, ctags and Elixir for files clangd cannot see</b> - later</summary>
+
+- *Visual Studio:* go to definition in code that is not part of the build
+- *The language's server:* universal-ctags, gtags, Bootlin's Elixir (public)
+- *Zed today:* not wanted beside clangd; Zed's outline reads any file
+- *Agents:* git show TAG:PATH and git grep for unbuilt files; the public Elixir for a tag we do not hold
+- *Gap:* unknown how many touched files lack a compile entry
+- *Owner:* research (the count), then the composition; item `kernel-unbuilt-files-count`
 - *Looked at:* 2026-12-03
 
 </details>
@@ -182,6 +202,18 @@
 
 </details>
 
+<details><summary><b>Semantic patches over the whole tree (Coccinelle)</b> - GAP</summary>
+
+- *Visual Studio:* a refactoring that understands the code and changes every call site
+- *The language's server:* spatch 1.3.1 with SmPL files; patch mode answers a diff; the tree has 76 ready-made ones and a .cocciconfig
+- *Zed today:* a task on a file or directory; the result is a diff in the git panel
+- *Agents:* the front's check tool with a .cocci file, answering the diff
+- *Gap:* not in the lab's pins; no home for our own semantic patches
+- *Owner:* the composition (task, tool), the lane (the patches); item `kernel-cocci-named-check`
+- *Looked at:* 2026-12-03
+
+</details>
+
 
 ### Seeing mistakes
 
@@ -209,6 +241,18 @@
 
 </details>
 
+<details><summary><b>Devicetree against its bindings (dtbs_check, dt_binding_check)</b> - partial</summary>
+
+- *Visual Studio:* a config file checked against the schema it must follow
+- *The language's server:* dt-schema's two make targets; kylebonnici's dts-lsp checks bindings inline
+- *Zed today:* dts-lsp when packaged (inline); a task for the dtb of the open file
+- *Agents:* lpoco-bringup dt-check in a container today; the front's check tool next
+- *Gap:* runs only by hand in the lane; not a gate; not a named check; dts-lsp not packaged
+- *Owner:* lab-tools (the gate), the composition (the named check, dts-lsp); item `kernel-gate-in-lab-tools`
+- *Looked at:* 2026-12-03
+
+</details>
+
 <details><summary><b>Quick fix for a diagnostic</b> - partial</summary>
 
 - *Visual Studio:* The lightbulb on an error offers the fix (add using, implement member, fix spelling)
@@ -217,6 +261,30 @@
 - *Agents:* No (same as code-actions)
 - *Gap:* Agents read the suggestion in the message and apply it as text
 - *Owner:* the bridge; item `rust-ide-acp-lsp-upstream`
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>Kernel style findings on what you changed (checkpatch)</b> - GAP</summary>
+
+- *Visual Studio:* Visual Studio marks style breaks as you type; the kernel's reviewers mark them on the patch
+- *The language's server:* checkpatch.pl from the kernel tree, run on the working tree's diff: only the changed lines, one 'file:line: level: text' per finding (measured)
+- *Zed today:* nothing yet: a task shows the text in the terminal; marks inline need our small language server (rung 2)
+- *Agents:* nothing yet: the front's diagnostics will return it beside clangd's
+- *Gap:* the table has no checks section; no runner; no adapter
+- *Owner:* the composition (table, library, front), then Zed's adapter; item `kernel-checks-in-the-table`
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>Sparse: the kernel's own type checker for C (endianness, locks, address spaces)</b> - not known yet</summary>
+
+- *Visual Studio:* a deeper analyser than the compiler, run on request or in the build
+- *The language's server:* sparse (nixpkgs 0.6.4), run on the compile's own flags plus the arch's CHECKFLAGS; make C=1 does it in the build
+- *Zed today:* a task on the current file, once measured
+- *Agents:* the front's check tool, once measured
+- *Gap:* not measured on this tree's LLVM=1 flags; whether C=2 checks without recompiling
+- *Owner:* the composition; item `kernel-sparse-measured`
 - *Looked at:* 2026-12-03
 
 </details>
@@ -376,6 +444,30 @@
 - *Agents:* git and gh in the shell; land for our changes
 - *Gap:* none
 - *Owner:* zed
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>Preparing and sending patch series (b4, get_maintainer)</b> - partial</summary>
+
+- *Visual Studio:* pull requests: prepare, review, merge in the IDE
+- *The language's server:* b4 prep, am, shazam; send by mail only
+- *Zed today:* not in the IDE
+- *Agents:* b4 am and mbox for fetching series; prep --check set to the lane's checkpatch; never send
+- *Gap:* send only on the author's word (the guard refuses it already); b4's check command not yet set to ours
+- *Owner:* the walleye lane, ideal-agent (the skill); item `kernel-send-skill`
+- *Looked at:* 2026-12-03
+
+</details>
+
+<details><summary><b>The gate before a series leaves (checkpatch strict, W=1, dtbs_check, trailers)</b> - GAP</summary>
+
+- *Visual Studio:* a build server refusing a pull request that fails its checks
+- *The language's server:* the same checks at range scope, run by one binary; the run's record lists the tools that ran
+- *Zed today:* not in the IDE on purpose: a refusal in an editor is skipped
+- *Agents:* the lane's land-check refuses; agents read its record
+- *Gap:* checks ran by hand in builders' sessions; trailers (Co-Authored-By versus the kernel's Assisted-by) undecided
+- *Owner:* lab-tools and the walleye lane; item `kernel-gate-in-lab-tools`
 - *Looked at:* 2026-12-03
 
 </details>
@@ -581,6 +673,7 @@ Zed can host a coding agent in its own panel, and the author can follow that age
 | Rust (9 files here, 282 in lab-tools) | have | rust-analyzer, pinned by flake.lock, one settings file | Native, with the composition's rust-analyzer | none |
 | Shell (sh scripts: 30 in lab-tools, 3 here) | have | bash-language-server 5.8.1 (MIT) with shellcheck 0.11.0 (GPL-3.0, run as a program) and shfmt 3.14.1 (BSD-3) | Native bash; server fetched with npm (unverified detail) | shfmt formatting not wired |
 | TOML (Cargo.toml, tad.toml, tables.toml, idealkb.toml, osfact parts, device.toml) | have | Tombi 1.11.3 pinned by flake.lock, one wrapper | TOML extension: colours only; Tombi extension adds the server | Schemas stay with their owners: tad's and idealkb's files have none yet and some osfact-family files lack the #:schema line |
+| C in the kernel (clangd, from kbuild's own records) | partial | clangd on the compile database rust-ide-compdb makes from the .cmd records of the build in O= | Zed's own C server is replaced by our wrapper: all of it | the build tooling does not yet run rust-ide-compdb after a build; clangd's full-tree memory is not measured (586 MiB peak on 275 compiles) |
 | JSON (the base's data/, workflows' schema files, plugin manifests) | partial | vscode-json-languageserver from vscode-langservers-extracted 1.143 (MIT), schemas from SchemaStore or a $schema key | Native; Zed fetches the server itself with npm (unverified detail) | Schemas from SchemaStore need settings the bridge cannot send (issue #41); a $schema key in the file works |
 | Makefile (Makefile in every repository) | partial | No full language server exists: checkmake 0.3.2 (MIT) lints; mbake 1.4.6 (MIT) formats and lints | The community Make extension (caius/zed-make): tree-sitter only, no server | No language server exists; mbake formatting not wired |
 | YAML (.github/workflows/*.yml) | partial | yaml-language-server 2.0.0 (MIT): schemas from SchemaStore by file name, so workflows get theirs; actionlint 1.7.12 (MIT) checks the logic | Native with redhat yaml-language-server; Prettier formats (zed docs) | Workflow schemas from SchemaStore need settings the bridge cannot send; a modeline pins one; actionlint not wired |

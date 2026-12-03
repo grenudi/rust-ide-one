@@ -13,11 +13,12 @@ check:            ## every row and every rule across tables (tables.toml)
 	$(TAD) check
 canon:            ## rewrite data/ in canonical form (only when it checks out)
 	$(TAD) canon
-render:           ## data/ -> docs/, and DESIGN.md, FEATURES.md, THREADS.md from their named queries
+render:           ## data/ -> docs/, and DESIGN.md, FEATURES.md, THREADS.md, KERNEL.md from their named queries
 	$(TAD) render
 	set -o pipefail; $(TAD) q design --format json | jq -r '.[].md' > DESIGN.md.new && mv DESIGN.md.new DESIGN.md
 	set -o pipefail; $(TAD) q features-doc --format json | jq -r '.[].md' > FEATURES.md.new && mv FEATURES.md.new FEATURES.md
 	set -o pipefail; $(TAD) q threads-doc --format json | jq -r '.[].md' > THREADS.md.new && mv THREADS.md.new THREADS.md
+	set -o pipefail; $(TAD) q kernel-doc --format json | jq -r '.[].md' > KERNEL.md.new && mv KERNEL.md.new KERNEL.md
 sql:              ## ask the data in SQL: make sql Q="SELECT ..." (a change is kept only if every rule holds)
 	$(TAD) sql "$(Q)"
 verify: check     ## what CI runs: data is valid and canonical, docs are fresh

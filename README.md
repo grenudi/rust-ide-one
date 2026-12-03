@@ -26,6 +26,7 @@ that led to them are this repository's tad base; ask it (`tad q about`), never r
 - `DESIGN.md` - the design for people, rendered from the base's rows by `tad q design` (`make render`); change the rows, never the page
 - `FEATURES.md` - what makes it a proper IDE against Visual Studio for C#: the features table, the languages, schemas, scale, fonts and agents, rendered by `tad q features-doc` (`make render`); change the rows, never the page
 - `THREADS.md` - the design of agents as threads in one warm Zed per project, for the author's review, rendered by `tad q threads-doc` (`make render`); change the rows, never the page
+- `KERNEL.md` - the kernel toolset for agents and the IDE: where each kernel tool goes, for the author's review, rendered by `tad q kernel-doc` (`make render`); change the rows, never the page
 - `knowledge-base/` - the tad base: its tables, data, records, queries, pages, research and tools ([its README](knowledge-base/README.md)); `tad.toml` names it, `idealkb.toml` pins the idealkb release it follows
 - `.github/` - CI: `make verify` and the licence check
 - `LICENSE`, `REUSE.toml` - 0BSD for everything written here; what comes from Zed stays GPL/AGPL in grenudi/zed

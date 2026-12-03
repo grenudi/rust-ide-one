@@ -77,3 +77,10 @@ What
 
 What
 : Builders and code-touching agents run as ACP threads inside a warm Zed per project in focus, sharing its one rust-analyzer, instead of desktop sessions beside the IDE
+
+
+<a id="ide-kernel-tools"></a>
+### Kernel tools in the IDE
+
+What
+: Where each Linux kernel tool (clangd, checkpatch, sparse, smatch, Coccinelle, dtbs_check, cscope, Elixir, b4) belongs: the IDE, the skills or a lane's checks

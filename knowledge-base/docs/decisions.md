@@ -1309,3 +1309,65 @@ Scope
 
 Tracked by
 : rust-ide-c-kernel
+
+
+<a id="2026-12-03-kernel-tools-by-when-they-help"></a>
+### 2026-12-03-kernel-tools-by-when-they-help
+
+Date
+: 2026-12-03
+
+Brief
+: Kernel tools sit by when their answer helps: clangd and checkpatch-on-the-diff inline; sparse, dtbs_check, Coccinelle on request; the lane's gate before landing; b4 sends only on the author's word
+
+Decision
+: A tool goes where its answer is useful in time, not where it is convenient to run. Three places and a fourth outside, one table.
+THE UNIT is a check: a program the composition pins, with a scope (a file, the working tree's diff, a commit range, the tree), the output shape it prints (compiler-style lines `file:line[:col]: level: text`, the shape of checkpatch --terse --showfile, sparse, smatch, gcc and clang) and the kinds it applies to. Checks are declared in settings/languages.json beside the servers, where `lints` already is: a kind may have a server and checks (today's test 'a server or a lint, not both' changes), and a library in rust-ide-one runs a check and reads its lines. The front (agents) and the Zed adapter (the author) both call that one library, so both get the same findings; the lane's gate calls the same binary (`rust-ide-check`), as lab-tools already runs `rust-ide-compdb`. The lane declares which checks gate which topic; it does not redeclare how a check is run.
+1 INLINE, while editing (seconds, per file): clangd (have: references, rename, compile warnings with the build's own flags, from the database rust-ide-compdb makes from kbuild's records); checkpatch run on the working tree's diff of the file (`git diff HEAD -- FILE | checkpatch.pl --terse --showfile --show-types -`: measured to report only the lines this change added, numbered in the new file: what the maintainers will see of this change); the devicetree and Kconfig servers (have; the binding checks of kylebonnici's dts-lsp are the devicetree's inline check once packaged). Agents get these through the front's `diagnostics`, which for a kind returns its server's findings and its inline checks' together, each line named by its tool. The author gets them in Zed from a small language server of ours (rung 2: the same library behind LSP): a later step, after its two unknowns are settled - how the composition ships an extension of its own, and that the adapter earns its keep beside tasks.
+2 ON REQUEST, one named check (seconds to minutes; a file, a directory or a dtb): sparse on a file (the compile's own flags from the compdb entry plus the arch's CHECKFLAGS), `dtbs_check` for the dtb of the dts being edited, Coccinelle's spatch with a chosen semantic patch on a file or directory in patch mode (its answer is a diff, which the author sees in Zed's git panel and an agent in the tool's reply), checkpatch on a range. Agents: the front's `check NAME [PATH]` tool. The author: Zed tasks (rung 1; Zed has no problem matcher, so a task's output is read in the terminal pane, not as marks), declared in the opened kernel worktree's .zed/tasks.json (git-excluded) by the launcher - the global tasks.json is his, and an extension may ship tasks only for a language it defines, which for C is not ours.
+3 THE GATE, before landing or sending a series (it refuses): in the lane, never in the IDE: checkpatch --strict on the commit range, the W=1 build of the touched directories, `dtbs_check W=1` for touched dtbs (the SoC tree's rule: no new warnings) and `dt_binding_check` for touched bindings, and the trailer rules of the kernel's coding-assistants document (the agent adds no Signed-off-by; `Assisted-by:` names the tools the run record says ran). Owner: lab-tools' `lpoco bringup` (the sandbox, the pins, the containers) running rust-ide-check; the walleye lane's land-check names which topics it applies to (the ones with an upstream item). get_maintainer.pl names the recipients and prints them: a gate output, not an IDE feature.
+4 OUTSIDE, on the author's word only: `b4 send` and every mail-sending variant (the ideal-agent guard already refuses them; the author reads the dry-run's recipient lines first). b4 is otherwise welcome and read-only for agents: `b4 am`, `mbox` and `shazam` fetch others' series from lore for FROMLIST topics; `b4 prep --check` is set (`b4.prep-perpatch-check-cmd`) to the lane's own checkpatch command so that b4's check and ours cannot differ.
+PER TOOL: clangd keep; checkpatch inline on the diff, and strict in the gate; get_maintainer in the gate; sparse a named check and a gate step for touched directories once measured on LLVM=1 builds; smatch later (heavy, a cross-function database; not now); W=1 in the gate (clangd shows its warnings inline only when the build was W=1); dtbs_check and dt_binding_check a named check and in the gate; kernel-doc only through the W=1 build; Coccinelle a named check, our own semantic patches kept in the lane's repository in patch mode; cscope, ctags, gtags and Elixir not in the IDE (see rejected; a ctags fallback is a measured question); b4 outside as above; Sashiko (Google's LLM patch reviewer, which runs locally) a possible extra gate step - the author's call and a cost, recorded as a question.
+
+Why
+: The author asked (2026-12-03) for the best setups in the world for a vast Linux codebase and for how they integrate properly into the IDE, so that agents and he stop using grep and sed. The world's answer is not one place: clangd inline for navigation, a patch checker at the patch (checkpatch, per patch, which b4 itself runs), maintainers' rules at the series (W=1, sparse, dtbs_check), mail by hand. Placing each tool by when its answer helps matches that, and it keeps the IDE's inline marks to what is fast and truthful (a diagnostic that takes minutes or judges legacy lines teaches people to ignore the marks). One declared table is the shape the languages already have (one table, one owner), so the author and the agents get the same thing and the lane does not carry a second list. checkpatch on the diff is the one inline signal that exists nowhere else as a language server and costs a Perl script that is already in the tree. The kernel's own rules for agents (coding-assistants.rst) make the gate's trailer and 'never send' checks a requirement, not a taste.
+
+Rejected
+: Everything inline in Zed through efm-langserver (Go, nixpkgs 0.0.56): it needs the same rung-2 extension to be registered, keeps a second configuration (errorformat strings per language) beside the table, runs per file only (the gate and tree-scope checks do not fit), and gives agents nothing, who do not speak LSP through Zed; the check library is a few hundred lines of Rust and serves both. Kept as the fallback if our adapter proves heavy. A generic Zed task for everything and no server: tasks have no problem matcher, so findings are text in a terminal, not marks. checkpatch -f on the whole file as the inline check: it judges legacy lines the change never touched, so every old file is red. Running sparse, smatch or Coccinelle on save: minutes on a tree, wrong place in time. Self-hosting Elixir (Python, an index per tag, a server): `git show TAG:PATH`, git grep and clangd already answer for every tag in the clone; the public Elixir is for a look at a tag we do not hold. cscope/gtags beside clangd: a second, approximate index of the same built files; only the files outside the built config are a gap, and that is measured before adding ctags (question kernel-unbuilt-files). bear around the kernel build: rejected already (decision 2026-12-03-c-devicetree-kconfig-served). smatch now: its cross-function database is a build of its own; sparse first. Putting the gate into the IDE: a refusing step in an editor is skipped; the lane's land-check is where a refusal holds.
+
+About
+: ide-kernel-tools
+
+Research
+: kernel-tools-how-they-are-used
+
+Scope
+: rust-ide-one (table, front, launcher, plugin skill), lab-tools (kernel build tooling and gate), the walleye lane, ideal-agent (one skill), agents and the author
+
+
+<a id="2026-12-03-kernel-python-tools-are-not-ours"></a>
+### 2026-12-03-kernel-python-tools-are-not-ours
+
+Date
+: 2026-12-03
+
+Brief
+: No Python of ours around the kernel's tools: gen_compile_commands.py is replaced by Rust, the kernel's own W=1, dtbs_check and spatch Python stay inside their pinned packages and are named as a limit
+
+Decision
+: We write no Python for the kernel's tools, and nothing of ours calls a kernel script that is Python. Three classes. (1) Python of ours: none (practice 21). (2) The kernel's Python scripts that someone would call around the build: gen_compile_commands.py is replaced by rust-ide-compdb (done); checkkconfigsymbols.py and spdxcheck.py are not used (checkpatch checks the SPDX line; kconfig-lsp checks symbol references); a need for another is met by a Rust reader of the same records, as the compdb was. (3) Python inside a pinned package or the kernel's own build, which runs because we ran the package's own command: kbuild's W=1 build runs kernel-doc (Python) itself, `dtbs_check` runs dt-schema (Python, pinned: nixpkgs 2026.04, or the lane's container by digest), and spatch (OCaml, built with pyml) runs the `script:python` of the in-tree semantic patches (73 of 76) in report mode. These stay, are named as a limit (Python inside the kernel's own build and the pinned packages), and are entered only through the package's command (`make W=1`, `make dtbs_check`, `spatch`), never imported, wrapped or parsed by us. Our own semantic patches are written in patch mode, pure SmPL, with no `script:python` and no report text of Python's. b4 is Python and is the distro package the ideal-agent guard lets through; it is run, never written to or imported. checkpatch.pl and get_maintainer.pl are Perl: not Python, not a package of ours - read from the kernel tree being worked on, so that they carry that tree's own rules.
+
+Why
+: The author's rule (practice 21) is that our work does not depend on Python; the kernel's tools are partly Python (read from v7.3, research kernel-tools-how-they-are-used), and the kernel's own W=1 build and dtbs_check cannot be had without it. The line that holds is between code we author or call around the build, and a package's own command that the kernel's build runs for itself: the first we replace (as gen_compile_commands.py was), the second we pin and name as a limit with its owner (the kernel, upstream).
+
+Rejected
+: Forbidding every tool with Python inside: no W=1 build, no dtbs_check, the maintainers' own checks lost - the gate would be weaker than what maintainers run. Porting kernel-doc, dt-schema or the .cocci library to Rust: a fork of upstream's rules that would drift; the rules are theirs. Vendoring Python helpers of our own around them: the very thing practice 21 says no to.
+
+About
+: ide-kernel-tools
+
+Research
+: kernel-tools-how-they-are-used
+
+Scope
+: rust-ide-one, lab-tools, the walleye lane
