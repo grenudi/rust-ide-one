@@ -661,3 +661,113 @@ Answer
 
 Opened
 : 2026-12-03
+
+
+<a id="kernel-trailers"></a>
+### kernel-trailers
+
+Asks
+: On kernel topics that go upstream, may the gate require 'Assisted-by: Claude tools-that-ran' in place of our Co-Authored-By trailer, and no Signed-off-by from an agent (yours is added when you send)? The kernel's own coding-assistants document asks exactly that; checkpatch already flagged our Co-Authored-By in the lane
+
+About
+: ide-kernel-tools
+
+For
+: author
+
+Settle
+: his yes or no; the gate's trailer step waits on it (item kernel-gate-in-walleye-land-check)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="kernel-sashiko"></a>
+### kernel-sashiko
+
+Asks
+: Should Google's open-source Sashiko (an LLM patch reviewer that runs on a local checkout, 'sashiko review RANGE') be an optional step of the gate? It costs model calls and a key, and the maintainers keep it optional
+
+About
+: ide-kernel-tools
+
+For
+: author
+
+Settle
+: his choice, after the trailers; a measure of one run on a walleye topic first (cost and what it finds)
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="kernel-extension-shipping"></a>
+### kernel-extension-shipping
+
+Asks
+: How does the composition ship a Zed extension of its own with no store entry (extensions are installed by id)? Is a dev extension placed in Zed's data folder read at start?
+
+About
+: ide-kernel-tools
+
+For
+: build
+
+Settle
+: the spike that opens item kernel-zed-adapter: place a one-line extension, start Zed, see the server named
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="kernel-unbuilt-files"></a>
+### kernel-unbuilt-files
+
+Asks
+: How many of the files the walleye topics change have no compile entry, so clangd guesses their flags? Is a ctags fallback worth it?
+
+About
+: ide-kernel-tools
+
+For
+: research
+
+Settle
+: item kernel-unbuilt-files-count: git diff --name-only over each topic against the database's files
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="kernel-sparse-llvm"></a>
+### kernel-sparse-llvm
+
+Asks
+: Does sparse 0.6.4 run on this tree's LLVM=1 flags without drowning in unknown-option noise, and does make C=2 FILE.o check without recompiling?
+
+About
+: ide-kernel-tools
+
+For
+: research
+
+Settle
+: item kernel-sparse-measured: one file of drivers/clk/qcom on the built tree
+
+State
+: open
+
+Opened
+: 2026-12-03

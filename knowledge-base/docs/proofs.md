@@ -744,3 +744,53 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="kernel-checks-table-declares"></a>
+### kernel-checks-table-declares
+
+Proves
+: the table declares checkpatch with a diff scope and its library returns only the new problem, numbered in the new file
+
+Part
+: bridge
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one tests/kernel_checks.rs
+
+State
+: not-written
+
+Backlog
+: kernel-checks-in-the-table
+
+Day
+: 2026-12-03
+
+
+<a id="kernel-front-answers-checkpatch"></a>
+### kernel-front-answers-checkpatch
+
+Proves
+: the front's diagnostics for a kernel file returns clangd's and checkpatch's findings, each named by its tool
+
+Part
+: bridge
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one tests/kernel_checks.rs
+
+State
+: not-written
+
+Backlog
+: kernel-checkpatch-on-the-diff
+
+Day
+: 2026-12-03

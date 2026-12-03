@@ -202,3 +202,24 @@ Done
 
 About
 : ide-threads
+
+---
+
+
+<a id="2026-12-03-kernel-toolset-research"></a>
+### Research: the kernel toolset for agents and the IDE
+
+Entry date
+: 2026-12-03
+
+Done
+: Read the kernel tools at v7.3 (languages, scripts, the kernel's own rules for agents), the pinned nixpkgs, b4's docs, Zed's task and extension limits; measured checkpatch on a diff; recorded 2 research rows with sources and material, 2 decisions, 8 feature rows, 14 backlog items (4 routed to other owners), 5 questions, 2 proofs not written, KERNEL.md rendered by tad q kernel-doc. Nothing built.
+
+Considered
+: efm-langserver for inline marks; a task-only IDE; sparse and smatch inline; Elixir self-hosted; ctags beside clangd
+
+Rejected
+: see decision 2026-12-03-kernel-tools-by-when-they-help
+
+About
+: ide-kernel-tools

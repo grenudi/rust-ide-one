@@ -601,3 +601,136 @@ Author
 
 Year
 : 2026
+
+
+<a id="src-kernel-coding-assistants"></a>
+### Linux v7.3: Documentation/process/coding-assistants.rst
+
+Url
+: https://docs.kernel.org/process/coding-assistants.html
+
+By
+: Linux kernel
+
+Takes
+: agents never add Signed-off-by; Assisted-by names the analysis tools used; checkpatch, get_maintainer, never send
+
+
+<a id="src-kernel-soc-clean-dts"></a>
+### Linux v7.3: Documentation/process/maintainer-soc-clean-dts.rst
+
+Url
+: https://docs.kernel.org/process/maintainer-soc-clean-dts.html
+
+By
+: Linux kernel
+
+Takes
+: SoC DTS changes may add no new dtbs_check W=1 warnings
+
+
+<a id="src-kernel-coccinelle-doc"></a>
+### Linux v7.3: Documentation/dev-tools/coccinelle.rst
+
+Url
+: https://docs.kernel.org/dev-tools/coccinelle.html
+
+By
+: Linux kernel
+
+Takes
+: coccicheck modes patch/report/context/org; COCCI, M, C=1; .cocciconfig
+
+
+<a id="src-kernel-sparse-doc"></a>
+### Linux v7.3: Documentation/dev-tools/sparse.rst and scripts/Makefile.build
+
+Url
+: https://docs.kernel.org/dev-tools/sparse.html
+
+By
+: Linux kernel
+
+Takes
+: C=1/C=2; sparse runs on the compile's own flags plus the arch's CHECKFLAGS
+
+
+<a id="src-b4-prep-docs"></a>
+### b4 end-user docs: prep, preparing your patch series
+
+Url
+: https://b4.docs.kernel.org/en/latest/contributor/prep.html
+
+Author
+: Konstantin Ryabitsev
+
+By
+: kernel.org
+
+Takes
+: prep --check runs checkpatch per patch, command replaceable by prep-perpatch-check-cmd; --auto-to-cc uses get_maintainer
+
+
+<a id="src-bootlin-elixir"></a>
+### Bootlin Elixir cross referencer
+
+Url
+: https://github.com/bootlin/elixir
+
+By
+: Bootlin
+
+Takes
+: web cross-reference of all kernel tags incl. Kconfig and devicetree; REST API /api/ident/PROJECT/IDENT?version=&family=; self-host needs its own index
+
+
+<a id="src-zed-tasks-docs"></a>
+### Zed docs: Tasks
+
+Url
+: https://zed.dev/docs/tasks
+
+By
+: Zed
+
+Takes
+: tasks run commands in the terminal with ZED_FILE etc.; no problem matcher; tasks.json global or per worktree
+
+
+<a id="src-zed-extension-tasks-64012"></a>
+### zed-industries/zed #64012 (now discussion 64026): extensions can only ship tasks for languages they define
+
+Url
+: https://github.com/zed-industries/zed/issues/64012
+
+By
+: Zed community
+
+Takes
+: an extension ships tasks only as languages/LANG/tasks.json in a language it owns; no variable for the extension's folder
+
+
+<a id="src-sashiko"></a>
+### Sashiko: agentic code review for the Linux kernel
+
+Url
+: https://github.com/sashiko-dev/sashiko
+
+By
+: Google
+
+Takes
+: open-source local patch review (sashiko review RANGE) on Chris Mason's kernel review prompts; people put it in agent loops; maintainers keep it optional
+
+
+<a id="src-kernel-clangd-setups"></a>
+### How kernel developers set up clangd (bobankh 2025, donaldh 2025, linux-kernel-labs)
+
+Url
+: https://bobankh.com/posts/kernel-dev-lsp/
+
+By
+: kernel developers
+
+Takes
+: clangd with compile_commands.json from gen_compile_commands.py after a build; cscope/tags are the older way (make cscope tags)

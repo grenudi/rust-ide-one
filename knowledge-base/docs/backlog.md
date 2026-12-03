@@ -1046,3 +1046,317 @@ Opened
 
 Needs
 : build
+
+
+<a id="kernel-checks-in-the-table"></a>
+### The table gains checks: a program, its scopes (file, diff, range, tree), its output shape and its kinds; a library runs one and reads compiler-style lines; rust-ide-check list|run; a kind may have a server and checks
+
+Status
+: open
+
+Note
+: First step of decision 2026-12-03-kernel-tools-by-when-they-help. Also records the limit kernel-build-python (decision 2026-12-03-kernel-python-tools-are-not-ours) with its part once the library exists. lint (checkmake) becomes a check.
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-checks-table-declares: a Rust test over a scratch git repository: the table's checkpatch check on a diff of a file with one old and one new style problem returns exactly the new one, line numbered in the new file (the case measured 2026-12-03); and the table test no longer says 'a server or a lint, not both'
+
+
+<a id="kernel-checkpatch-on-the-diff"></a>
+### checkpatch.pl, from the kernel tree being worked on, is the first check: the front's diagnostics for a C or devicetree file returns clangd's findings and checkpatch's on the working tree's diff, each line named by its tool
+
+Status
+: open
+
+Blocked by
+: kernel-checks-in-the-table
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-front-answers-checkpatch: the front test on a fixture worktree: diagnostics for a file with a new style break lists it beside a compile error, and lists nothing for an untouched file
+
+
+<a id="kernel-check-tool"></a>
+### The front's check NAME [PATH] tool and rust-ide-check run NAME --scope S --root TREE: named checks answer their lines (or a diff, for Coccinelle) and a run record naming the tools that ran
+
+Status
+: open
+
+Blocked by
+: kernel-checks-in-the-table
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-check-run-record: a test that a run of two checks prints the lines and a final record listing both tools, and that a check not installed says so
+
+
+<a id="kernel-sparse-measured"></a>
+### Measure sparse on the walleye tree: runs on the LLVM=1 flags plus the arch's CHECKFLAGS without unknown-option noise? does make C=2 FILE.o check without recompiling? time per file
+
+Status
+: open
+
+Blocked by
+: rust-ide-compdb-in-kernel-builds
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: a research row with the measure and the day; then sparse is declared as a check or dropped, with the reason
+
+
+<a id="kernel-cocci-named-check"></a>
+### Coccinelle 1.3.1 pinned (nixpkgs, with Python scripting inside the package); spatch --sp-file F.cocci PATH in patch mode as a named check answering the diff, with the tree's .cocciconfig; Zed shows the diff in the git panel
+
+Status
+: open
+
+Blocked by
+: kernel-check-tool
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-cocci-patch-mode: a test that a one-rule SmPL file with no script:python renames a call in a fixture file and the check's answer is the diff
+
+
+<a id="kernel-zed-tasks"></a>
+### The launcher writes a git-excluded .zed/tasks.json into an opened kernel worktree (checkpatch on the diff, sparse on the file, cocci on the file, dtbs_check for the dtb), each calling rust-ide-check
+
+Status
+: open
+
+Blocked by
+: kernel-check-tool
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: kernel-zed-tasks-written: a launcher test: a tree with Kbuild gets the file and its exclude line; a tree without gets neither; the author's tasks.json is never touched
+
+
+<a id="kernel-zed-adapter"></a>
+### Rung 2: a small language server of ours (rust-ide-checks, the same library behind LSP) and the extension that registers it for C and devicetree; first a spike: can the composition ship an extension of its own with no store, and does the mark appear in Zed
+
+Status
+: open
+
+Blocked by
+: kernel-checkpatch-on-the-diff
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a Zed window test: a kernel file with a new style break shows the mark checkpatch's line names; the spike's finding is a research row
+
+
+<a id="kernel-plugin-skill"></a>
+### The plugin's rust-ide skill says: in kernel C, devicetree and Kconfig files use the front's definition, references, rename, diagnostics and check; not grep and sed
+
+Status
+: open
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: plugin-skill-names-kernel-kinds: the skill text names every kind of the table that has a server (a test reads the table)
+
+
+<a id="kernel-unbuilt-files-count"></a>
+### Count: of the files the walleye topics change, how many have no entry in the compile database (clangd guesses their flags)? Decides whether a ctags fallback is worth adding
+
+Status
+: open
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: a research row with the count and the day; the question kernel-unbuilt-files is answered from it
+
+
+<a id="kernel-gate-in-lab-tools"></a>
+### lab-tools (lpoco bringup): a kernel check verb runs the gate at range scope in the sandbox: rust-ide-check checkpatch --strict on the range, the W=1 LLVM=1 build of the touched directories, dtbs_check W=1 for touched dtbs and dt_binding_check for touched bindings (the existing dt-check), and prints the run record; also runs rust-ide-compdb after a build (rust-ide-compdb-in-kernel-builds); coccinelle and sparse pinned beside the build's tools
+
+Status
+: open
+
+Waits
+: routed by the Top to the lab-tools coordinator (linux-phone-oco/lab-tools): item for its builder
+
+Blocked by
+: kernel-checks-in-the-table
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a lab-tools test that the verb exits non-zero on a fixture series with a new warning and zero on a clean one, and prints which tools ran
+
+
+<a id="kernel-gate-in-walleye-land-check"></a>
+### The walleye lane's land-check runs the gate for each topic with an upstream item (tad q upstreaming) and refuses on a finding; the trailer rule waits for the author's answer (question kernel-trailers)
+
+Status
+: open
+
+Waits
+: routed by the Top to the walleye coordinator (linux-phone-oco/google-walleye-lab): item for its builder
+
+Blocked by
+: kernel-gate-in-lab-tools
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a land-check test that a topic with a new checkpatch finding is refused and the same topic fixed passes
+
+
+<a id="kernel-b4-config-in-lane"></a>
+### The lane's b4 config sets b4.prep-perpatch-check-cmd to the lane's own checkpatch command (rust-ide-check), so b4 prep --check and the gate cannot differ; b4 am for FROMLIST topics; sending stays the author's word
+
+Status
+: open
+
+Waits
+: routed by the Top to the walleye coordinator: item for its builder
+
+Blocked by
+: kernel-checks-in-the-table
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test that the config's check command is the gate's command
+
+
+<a id="kernel-cocci-library-in-lane"></a>
+### A home for our own semantic patches (patch mode, pure SmPL, no script:python) in the lane's repository, each with the fixture it was written against
+
+Status
+: open
+
+Waits
+: routed by the Top to the walleye coordinator: item for its builder
+
+Blocked by
+: kernel-cocci-named-check
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test that each .cocci file has a fixture, and applies cleanly to it
+
+
+<a id="kernel-send-skill"></a>
+### ideal-agent: one skill for sending a kernel patch - the loop of the kernel's coding-assistants document (reproduce, fix, build, run the gate, Assisted-by from the run record, no agent Signed-off-by, recipients from get_maintainer, say what could not be tested), never send; points to rust-ide-check list for the specifics; bring-up-a-part's upstream step points to it
+
+Status
+: open
+
+Waits
+: routed by the Top to the ideal-agent coordinator (grenudi/ideal-agent): item for its builder; a skill, short, ways not specifics (practice 46)
+
+About
+: ide-kernel-tools
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a skill-lint test that the skill names no tool version or flag (those are asked of rust-ide-check list), and that bring-up-a-part links it

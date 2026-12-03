@@ -751,6 +751,8 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `front-serves-a-project` | A tool call that works in a project elsewhere starts a bridge for it and renames; a call by name goes to the project last worked in | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `front-starts-nothing` | A session in a folder with no Rust project starts no bridge and no rust-analyzer; the front answers at once | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `front-tools-are-the-bridges` | The front's tool list is the bridge's own answer | the live process | grenudi/rust-ide-one tests/front.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `kernel-checks-table-declares` | the table declares checkpatch with a diff scope and its library returns only the new problem, numbered in the new file | what is written | grenudi/rust-ide-one tests/kernel_checks.rs | not-written (2026-12-03) | `kernel-checks-in-the-table` |
+| `kernel-front-answers-checkpatch` | the front's diagnostics for a kernel file returns clangd's and checkpatch's findings, each named by its tool | what is written | grenudi/rust-ide-one tests/kernel_checks.rs | not-written (2026-12-03) | `kernel-checkpatch-on-the-diff` |
 | `kinds-served-lazily` | Markdown, shell, JSON, YAML and Make are served (Make linted) through the front, each kind starting its own server for its project only when touched | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `language-table-one-owner` | Zed's settings and the plugin's .lsp.json come from the one language table: every server's installed wrapper in Zed, the .lsp.json equal to its rendering | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `nix-diagnostics` | A Nix file gets nil's diagnostics through the front | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
@@ -866,6 +868,16 @@ flowchart TD
 - [rust-analyzer config.rs at tag 2026-11-23](https://github.com/rust-lang/rust-analyzer/blob/2026-11-23/crates/rust-analyzer/src/config.rs)
 - [zeenix/rust-analyzer-mcp](https://github.com/zeenix/rust-analyzer-mcp)
 - [Serena](https://github.com/oraios/serena)
+- [b4 end-user docs: prep, preparing your patch series](https://b4.docs.kernel.org/en/latest/contributor/prep.html)
+- [Bootlin Elixir cross referencer](https://github.com/bootlin/elixir)
+- [How kernel developers set up clangd (bobankh 2025, donaldh 2025, linux-kernel-labs)](https://bobankh.com/posts/kernel-dev-lsp/)
+- [Linux v7.3: Documentation/dev-tools/coccinelle.rst](https://docs.kernel.org/dev-tools/coccinelle.html)
+- [Linux v7.3: Documentation/process/coding-assistants.rst](https://docs.kernel.org/process/coding-assistants.html)
+- [Linux v7.3: Documentation/process/maintainer-soc-clean-dts.rst](https://docs.kernel.org/process/maintainer-soc-clean-dts.html)
+- [Linux v7.3: Documentation/dev-tools/sparse.rst and scripts/Makefile.build](https://docs.kernel.org/dev-tools/sparse.html)
+- [Sashiko: agentic code review for the Linux kernel](https://github.com/sashiko-dev/sashiko)
+- [zed-industries/zed #64012 (now discussion 64026): extensions can only ship tasks for languages they define](https://github.com/zed-industries/zed/issues/64012)
+- [Zed docs: Tasks](https://zed.dev/docs/tasks)
 - [Taplo: directives](https://taplo.tamasfe.dev/configuration/directives.html)
 - [Tombi: JSON Schema](https://tombi-toml.github.io/tombi/docs/json-schema/)
 - [Visual Studio Code Server license](https://code.visualstudio.com/license/server)

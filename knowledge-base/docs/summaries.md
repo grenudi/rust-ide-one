@@ -135,3 +135,18 @@ Says
 
 Condenses
 : 2026-12-03-agents-as-threads-in-one-zed, 2026-12-03-agents-as-zed-threads-design, 2026-12-03-the-composition-declares-the-claude-agent, 2026-12-03-threads-are-peers-and-run-unasked, 2026-12-03-threads-design-accepted-with-defaults, 2026-12-03-threads-login-and-peers, 2026-12-03-threads-step-1-done, 2026-12-03-threads-trial-step-1, ide-threads-adapter-trial, ide-threads-claude-agent-dropped, ide-threads-looked-around, ide-threads-signed-in-checks, ide-threads-thread-login-and-peers
+
+
+### Row 10
+
+About
+: ide-kernel-tools
+
+Date
+: 2026-12-03
+
+Says
+: Kernel tools sit by when their answer helps (decision 2026-12-03-kernel-tools-by-when-they-help): clangd and checkpatch on the working tree's diff inline (measured: only changed lines, compiler-style output); sparse, dtbs_check and Coccinelle as named checks on request (Zed tasks for the author, a check tool for agents); a gate in the lane before a series leaves; b4 sending only on the author's word. One table of checks beside the servers; no Python of ours (decision 2026-12-03-kernel-python-tools-are-not-ours). Nothing built: 14 backlog items, 5 open questions (research kernel-tools-how-they-are-used, kernel-checks-measured; KERNEL.md).
+
+Condenses
+: 2026-12-03-kernel-python-tools-are-not-ours, 2026-12-03-kernel-tools-by-when-they-help, kernel-checks-measured, kernel-tools-how-they-are-used

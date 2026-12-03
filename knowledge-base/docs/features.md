@@ -1491,3 +1491,299 @@ Day
 
 Source
 : rust-ide-languages-measured
+
+
+<a id="lang-c-kernel"></a>
+### C in the kernel (clangd, from kbuild's own records)
+
+Area
+: language
+
+Vs
+: references, rename, hover and live compile errors on a big C project
+
+Server
+: clangd on the compile database rust-ide-compdb makes from the .cmd records of the build in O=
+
+Zed
+: Zed's own C server is replaced by our wrapper: all of it
+
+Agents
+: the front's definition, references, rename, diagnostics, by name too
+
+Status
+: partial
+
+Gap
+: the build tooling does not yet run rust-ide-compdb after a build; clangd's full-tree memory is not measured (586 MiB peak on 275 compiles)
+
+Owner
+: lab-tools (compdb after a build), the composition (memory)
+
+Backlog
+: rust-ide-compdb-in-kernel-builds
+
+Day
+: 2026-12-03
+
+Source
+: c-kernel-dts-kconfig-servers
+
+
+<a id="kernel-style-check"></a>
+### Kernel style findings on what you changed (checkpatch)
+
+Area
+: diagnostics
+
+Vs
+: Visual Studio marks style breaks as you type; the kernel's reviewers mark them on the patch
+
+Server
+: checkpatch.pl from the kernel tree, run on the working tree's diff: only the changed lines, one 'file:line: level: text' per finding (measured)
+
+Zed
+: nothing yet: a task shows the text in the terminal; marks inline need our small language server (rung 2)
+
+Agents
+: nothing yet: the front's diagnostics will return it beside clangd's
+
+Status
+: gap
+
+Gap
+: the table has no checks section; no runner; no adapter
+
+Owner
+: the composition (table, library, front), then Zed's adapter
+
+Backlog
+: kernel-checks-in-the-table
+
+Day
+: 2026-12-03
+
+Source
+: kernel-checks-measured
+
+
+<a id="kernel-sparse"></a>
+### Sparse: the kernel's own type checker for C (endianness, locks, address spaces)
+
+Area
+: diagnostics
+
+Vs
+: a deeper analyser than the compiler, run on request or in the build
+
+Server
+: sparse (nixpkgs 0.6.4), run on the compile's own flags plus the arch's CHECKFLAGS; make C=1 does it in the build
+
+Zed
+: a task on the current file, once measured
+
+Agents
+: the front's check tool, once measured
+
+Status
+: not-known
+
+Gap
+: not measured on this tree's LLVM=1 flags; whether C=2 checks without recompiling
+
+Owner
+: the composition
+
+Backlog
+: kernel-sparse-measured
+
+Day
+: 2026-12-03
+
+Source
+: kernel-checks-measured
+
+
+<a id="kernel-dt-checks"></a>
+### Devicetree against its bindings (dtbs_check, dt_binding_check)
+
+Area
+: diagnostics
+
+Vs
+: a config file checked against the schema it must follow
+
+Server
+: dt-schema's two make targets; kylebonnici's dts-lsp checks bindings inline
+
+Zed
+: dts-lsp when packaged (inline); a task for the dtb of the open file
+
+Agents
+: lpoco-bringup dt-check in a container today; the front's check tool next
+
+Status
+: partial
+
+Gap
+: runs only by hand in the lane; not a gate; not a named check; dts-lsp not packaged
+
+Owner
+: lab-tools (the gate), the composition (the named check, dts-lsp)
+
+Backlog
+: kernel-gate-in-lab-tools
+
+Day
+: 2026-12-03
+
+Source
+: kernel-tools-how-they-are-used
+
+
+<a id="kernel-semantic-patch"></a>
+### Semantic patches over the whole tree (Coccinelle)
+
+Area
+: refactoring
+
+Vs
+: a refactoring that understands the code and changes every call site
+
+Server
+: spatch 1.3.1 with SmPL files; patch mode answers a diff; the tree has 76 ready-made ones and a .cocciconfig
+
+Zed
+: a task on a file or directory; the result is a diff in the git panel
+
+Agents
+: the front's check tool with a .cocci file, answering the diff
+
+Status
+: gap
+
+Gap
+: not in the lab's pins; no home for our own semantic patches
+
+Owner
+: the composition (task, tool), the lane (the patches)
+
+Backlog
+: kernel-cocci-named-check
+
+Day
+: 2026-12-03
+
+Source
+: kernel-tools-how-they-are-used
+
+
+<a id="kernel-gate"></a>
+### The gate before a series leaves (checkpatch strict, W=1, dtbs_check, trailers)
+
+Area
+: vcs
+
+Vs
+: a build server refusing a pull request that fails its checks
+
+Server
+: the same checks at range scope, run by one binary; the run's record lists the tools that ran
+
+Zed
+: not in the IDE on purpose: a refusal in an editor is skipped
+
+Agents
+: the lane's land-check refuses; agents read its record
+
+Status
+: gap
+
+Gap
+: checks ran by hand in builders' sessions; trailers (Co-Authored-By versus the kernel's Assisted-by) undecided
+
+Owner
+: lab-tools and the walleye lane
+
+Backlog
+: kernel-gate-in-lab-tools
+
+Day
+: 2026-12-03
+
+Source
+: kernel-tools-how-they-are-used
+
+
+<a id="kernel-mail"></a>
+### Preparing and sending patch series (b4, get_maintainer)
+
+Area
+: vcs
+
+Vs
+: pull requests: prepare, review, merge in the IDE
+
+Server
+: b4 prep, am, shazam; send by mail only
+
+Zed
+: not in the IDE
+
+Agents
+: b4 am and mbox for fetching series; prep --check set to the lane's checkpatch; never send
+
+Status
+: partial
+
+Gap
+: send only on the author's word (the guard refuses it already); b4's check command not yet set to ours
+
+Owner
+: the walleye lane, ideal-agent (the skill)
+
+Backlog
+: kernel-send-skill
+
+Day
+: 2026-12-03
+
+Source
+: src-b4-prep-docs
+
+
+<a id="kernel-tags-and-elixir"></a>
+### cscope, ctags and Elixir for files clangd cannot see
+
+Area
+: navigation
+
+Vs
+: go to definition in code that is not part of the build
+
+Server
+: universal-ctags, gtags, Bootlin's Elixir (public)
+
+Zed
+: not wanted beside clangd; Zed's outline reads any file
+
+Agents
+: git show TAG:PATH and git grep for unbuilt files; the public Elixir for a tag we do not hold
+
+Status
+: later
+
+Gap
+: unknown how many touched files lack a compile entry
+
+Owner
+: research (the count), then the composition
+
+Backlog
+: kernel-unbuilt-files-count
+
+Day
+: 2026-12-03
+
+Source
+: src-bootlin-elixir

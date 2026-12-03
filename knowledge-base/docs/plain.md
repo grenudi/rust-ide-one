@@ -358,3 +358,99 @@ Aspect
 
 Says
 : First, needing nothing built: one Claude thread in stock Zed, to see what of our start, guard, skills and resume reach it. Then rhizoid's Zed cutting; then the LSP proxy in Zed and the tool pair in the adapter, together; then our start verb as a third Zed topic, and, beside it, the broker's warm holds; then the launcher and ideal-agent's start for threads; then one rust-ide-one builder as a thread while the author watches. Lane by lane after that.
+
+
+### Row 30
+
+About
+: ide-kernel-tools
+
+Aspect
+: summary
+
+Says
+: The best kernel setups in the world do not put every tool in the editor. They put each one where its answer helps in time: a map and live errors while you type (clangd), a style check on what you just changed (checkpatch), deeper checks and sweeping rewrites when you ask (sparse, the devicetree checks, Coccinelle), a strict gate before a series leaves, and the mail itself only by your hand (b4). We already have the map. The proposal is one table of 'checks' beside the language servers, so you and the agents get the same findings from the same code. Nothing here is built; the first step is small.
+
+
+### Row 31
+
+About
+: ide-kernel-tools
+
+Aspect
+: world
+
+Says
+: Kernel developers read code with clangd on a compile database made after a build; older hands use cscope and tags, and the web's Elixir for versions they do not have on disk. A maintainer expects of every patch: checkpatch (a Perl script in the kernel tree), a clean build with extra warnings (W=1), sparse (a stricter type checker), no new devicetree-schema warnings for SoC boards, and the right recipients from get_maintainer. Coccinelle rewrites code by pattern across the whole tree. b4 prepares and sends the series, and runs checkpatch itself. The kernel's own rules for AI agents say: an agent never adds a Signed-off-by, names the analysis tools it used in an Assisted-by line, runs checkpatch, and never sends anything itself.
+
+
+### Row 32
+
+About
+: ide-kernel-tools
+
+Aspect
+: problem
+
+Says
+: We have the map and little else. A builder runs checkpatch by hand in a shell; the lane builds with W=1 and runs the devicetree check when someone remembers; Coccinelle and sparse are not used; nothing refuses a series that fails. Zed gives us two limits to design around: its tasks only print text in a terminal (they cannot put marks in the code), and an inline checker needs an extension of our own, which we cannot yet ship.
+
+
+### Row 33
+
+About
+: ide-kernel-tools
+
+Aspect
+: example
+
+Says
+: A proofreader, a typesetter and a post office. While you type, the proofreader underlines slips on the line you just changed (clangd, and checkpatch on your change). When you ask, a specialist reads the page for a deeper kind of mistake (sparse) or rewrites every occurrence of a phrase in the book (Coccinelle). Before the manuscript leaves, the typesetter checks all of it against the publisher's rules and refuses to print if it fails (the lane's gate). The post office is yours: nothing is mailed until you say so (b4).
+
+
+### Row 34
+
+About
+: ide-kernel-tools
+
+Aspect
+: where
+
+Says
+: Three places and one outside. While editing: the IDE and the agents' front show clangd's findings and checkpatch's on your change, marks for you once our small Zed server exists, the same lines in the agents' reply. On request: a named check (sparse on this file, the devicetree check for this board, a Coccinelle patch over this folder), as a Zed task for you and a tool for agents. Before a series leaves: the lane's gate, which runs the same checks strictly and refuses; it is not in the editor on purpose, because a refusal in an editor is skipped. Outside: sending mail, only on your word; b4 may fetch others' series and run the same checkpatch.
+
+
+### Row 35
+
+About
+: ide-kernel-tools
+
+Aspect
+: python
+
+Says
+: Some kernel tools are Python: the compile-database script, kernel-doc, the devicetree schema checker, Coccinelle's report scripts, and b4. We write none and call none around the build. The one script we needed (the compile database) is already replaced by our own Rust reader. The kernel's own build and our pinned packages still run Python inside themselves for the W=1 build, the devicetree check and Coccinelle's rules; we enter them only through their own commands, and the decision lists this as a limit.
+
+
+### Row 36
+
+About
+: ide-kernel-tools
+
+Aspect
+: order
+
+Says
+: First the table of checks and checkpatch on your change in the agents' front (small, and measured to work). Then the one check tool (sparse once measured on our builds, the devicetree check, Coccinelle). Then Zed tasks for you. The lane's gate (lab-tools and the walleye lane) follows the table. The inline marks in Zed come last, because one unknown must be settled first: how we ship an extension of our own. The skill for sending a kernel patch and the plugin's text go alongside.
+
+
+### Row 37
+
+About
+: ide-kernel-tools
+
+Aspect
+: review
+
+Says
+: What the author decides: whether upstream-bound kernel commits swap our Co-Authored-By trailer for the kernel's Assisted-by (question kernel-trailers), and whether Google's Sashiko reviewer is worth one trial (question kernel-sashiko). What waits on messages from the Top to the owners: the items for lab-tools, the walleye lane and ideal-agent, marked as routed.
