@@ -105,3 +105,19 @@ Text
 
 About
 : composition
+
+
+<a id="2026-12-03-012257"></a>
+### 2026-12-03-012257
+
+At
+: 2026-12-03T01:22:57+01:00
+
+By
+: author
+
+Text
+: wait, before building, do we have the design, is it research is solid ?
+
+About
+: rust-ide-repository

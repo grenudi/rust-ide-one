@@ -47,3 +47,43 @@ About
 
 Material
 : research/agent-bridge/2026-12-02/
+
+
+<a id="rust-ide-composition-looked-around"></a>
+### rust-ide-composition-looked-around
+
+Date
+: 2026-12-03
+
+Brief
+: Before building: what the composition's design rests on - measured parts solid; settings in one file, the author's Zed, memory, fallback thin
+
+Question
+: Is the research under the composition's design solid enough to build, and where is it thin?
+
+Found
+: Looked around 2026-12-03, before any build, for the design note (decision 2026-12-03-the-composition-design). What the research stands on, and where it is thin.
+
+SOLID (measured or read from source):
+- rust-analyzer's rename is right where text is not: on the ambiguous method 4 occurrences against 20 text hits, cargo check clean (rust-ide-rename-measured). The cost is 7-11 s and 1.6-1.7 GB per cold bridge, 2.8 GB peak for whole-workspace analysis of lab-tools (77k lines, 167 crates), on a 31 GB, 12-core lab.
+- A stand-in composition (~/.cache/research-rust-ide: .mcp.json, rust-analyzer from a nix store path, mcp-language-server v0.1.1 built with go) passes ideal-agent's tests/ide_rename.rs.
+- Nixpkgs has both rust-analyzer (2026-11-23) and mcp-language-server (0.1.1) at one revision; nix 2.35.6 is on the lab and builds as a user (the daemon is the machine's, we need no root); flakes are not on in the machine's nix.conf, so every call passes --extra-experimental-features or a user-level nix.conf turns them on.
+- Zed's settings are declarative (settings.json, lsp.rust-analyzer.binary.path and initialization_options); Zed's remote development runs language servers on the host (docs, rust-ide-landscape). Claude Code plugins start an MCP server from a plugin's .mcp.json, with ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PROJECT_DIR} placed (the test places them the same way).
+- Zed gives agents no language-server access until ACP PR #2154 lands (open).
+
+THIN (not known yet, each is a first thing the build measures or the author decides):
+1. One set of rust-analyzer settings read by both. Zed hands rust-analyzer its options as initializationOptions; mcp-language-server's own source was not read for whether it sends any, and the stand-in sends none, so today the two can differ. rust-analyzer also reads a rust-analyzer.toml file (user config dir or workspace root) whatever the client; if that holds on the pinned version, one file read by the server itself is the one mechanism and no client carries options. Not tested: the design leans on it, the first test proves or drops it.
+2. The author's Zed. Not installed anywhere yet; remote development needs the client on his machine and a matching remote server on the lab; whether that server can be our build (the rhizcut) and who installs it is unresearched. Whether he can watch an agent's edits land live is not measured.
+3. Memory with several agents. One bridge is 1.6-1.7 GB; the bridge does not exit when its input closes (seen), so an agent session that ends can leave one behind; two bridges on one target dir failed; N worktrees means N bridges. No measure of eight at once.
+4. Fallback. Measured: while rust-analyzer indexes, the first answers are "No references found" or "content modified" - not a sign of readiness. A fallback to cargo (check, or grep on a name written qualified) is designed here from that, not yet seen in an agent's own run.
+5. Tokens. The text loop was as right and as cheap on a name written qualified everywhere; the IDE's gain is certainty on any name and diagnostics without a cargo run, not tokens. One rename measured on one crate; the gain over many renames is not measured.
+6. Claude Code's own LSP tool (references, hover, diagnostics after each edit) was read in docs, not run against this composition.
+7. (programmer review of the set-aside code) Whether ${CLAUDE_PROJECT_DIR} is expanded in a plugin .mcp.json's args is documented for hooks, not clearly for MCP servers; the proof test placed it itself. Unproven until a plugin is loaded once.
+8. The first launch through `nix run` fetches nixpkgs and rust-analyzer before the server answers - it may exceed an MCP server's start timeout; the 6.6 s test figure was warm. A one-time `nix build` into the gc root is the likely cure.
+9. rust-analyzer is pinned, the Rust toolchain (cargo, rustc, rust-src) is the host's: reproducible only that far.
+
+Sources
+: mcp-language-server,zed-configuring,zed-remote-development,claude-code-code-intelligence,acp-pr-2154-lsp-proxy
+
+About
+: composition

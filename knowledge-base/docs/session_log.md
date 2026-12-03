@@ -19,3 +19,21 @@ Rejected
 
 About
 : composition
+
+---
+
+
+<a id="2026-12-03-design-before-build"></a>
+### Design asked for before building
+
+Entry date
+: 2026-12-03
+
+Done
+: Wrote decision 2026-12-03-the-composition-design and research rust-ide-composition-looked-around; the code built earlier (flake, plugin, test green) is set aside on branch builder/ide-repository, not landed.
+
+Considered
+: Landing the code first: the author asked for the design first.
+
+About
+: composition
