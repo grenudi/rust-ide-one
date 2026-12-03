@@ -65,6 +65,18 @@ The author's rule (2026-12-03, after hearing what trust_all_worktrees allows): n
 
 </details>
 
+**An agent's Zed window opens behind the window he works in: the focus guard raises his window after giving it the focus** (`2026-12-03-agent-window-behind`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The focus guard also keeps the new window behind the one he works in: after giving the focus back it raises that window (workspace.raiseWindow), so the new window stays visible and mapped but below it. Lowering the new window (keep-below toggled, or slotWindowLower while it is active) was tried and did not take. Same adapter, same FocusAdapter interface, the same one-shot script; nothing new is hardcoded in the launcher.
+
+*Why.* The author's own look (2026-12-03): the window 'stayed top visible window on top of already opened one'. Measured by the stacking order (research rust-ide-window-behind-and-witness).
+
+*Rejected.* keepBelow toggled on the new window and slotWindowLower on it: measured, the window stayed above. Minimizing the new window or putting it on another desktop: he wants it visible, only not in front.
+
+</details>
+
 **One owner per fact: flake.lock for versions, a declarer per place, build at install and run from it, one rust-analyzer.toml read as its user file, no client options** (`2026-12-03-every-answer-from-its-owner`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -675,7 +687,7 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `agent-trust` | An agent trusts only its folder: one row for it in Zed's trusted_worktrees, once, his rows kept, no parent | in place on the machine | grenudi/rust-ide-one tests/agent_trust.rs, Rust | passing (2026-12-03) | `rust-ide-agent-trust` |
-| `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
+| `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | passing (2026-12-03) | `rust-ide-on-the-lab` |
 
 ## Where the research is thin
 
@@ -691,7 +703,6 @@ Plainly: the parts that were measured (rust-analyzer's rename against text searc
 
 ### For research to read
 
-- **Can the author watch an agent's edits appear live in Zed when the agent writes files on the lab?** Measured with the lab install: proof author-sees-edit. If Zed shows changed files only on focus, the gap goes to rust-ide-presence-later. (`live-view`)
 - **Whose step removes a worktree's build folder when the worktree goes?** Ask ideal-agent's owner whether its worktree removal (after land) can remove the folder the build home declares for that worktree. (`target-dir-ends`)
 
 ## The build, in order
@@ -700,7 +711,6 @@ One item at a time, each landed and read back before the next; each is done when
 
 ```mermaid
 flowchart TD
-  rust_ide_on_the_lab["rust-ide-on-the-lab"]
   rust_ide_effective_config["rust-ide-effective-config"]
   rust_ide_acp_lsp_upstream["rust-ide-acp-lsp-upstream"]
   rust_ide_agent_bridge["rust-ide-agent-bridge"]
@@ -716,28 +726,26 @@ flowchart TD
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
 
-1. **rust-ide-on-the-lab** - The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
-   *Proof:* author-sees-edit
-2. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
+1. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
    *Proof:* an upstream item recorded with the request; sent only on the author's word
-3. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
-4. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+2. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
+3. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
    *Proof:* ide-rename (ideal-agent tests/ide_rename.rs with RUST_IDE), rename-after-edit, bridge-ends
-5. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
-6. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
+4. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
+5. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
    *Proof:* the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
-7. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+6. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
    *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
-8. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
-9. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
+7. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
+8. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
    *Proof:* a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
    *Waits on:* rust-ide-repository
-10. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
+9. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
-11. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+10. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
    *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
-12. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+11. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
 
@@ -786,5 +794,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-lazy-front-built`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-lazy-front-built`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured` (`tad q row --id ID`).*
 

@@ -225,34 +225,6 @@ Proof
 : ide-rename (ideal-agent tests/ide_rename.rs with RUST_IDE), rename-after-edit, bridge-ends
 
 
-<a id="rust-ide-on-the-lab"></a>
-### The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
-
-Status
-: in-progress
-
-Note
-: Built 2026-12-03 (decision 2026-12-03-zed-local-now-remote-kept, research rust-ide-zed-on-the-lab-measured): rust-ide-zed opens Zed 1.30.2 on the GTX 1080 and starts the composition's rust-analyzer after a folder is trusted. Left: the author's own look (author-sees-edit), question zed-trust; the remote server stays declared, not installed.
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: author-sees-edit
-
-Rank
-: 4
-
-Witness
-: person
-
-
 <a id="rust-ide-toml-schemas-in-zed"></a>
 ### TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
 
@@ -681,3 +653,28 @@ Needs
 
 Proof
 : unit tests of the adapter and the choice by desktop; the live measure (research rust-ide-focus-measured); agent-trust for the folder
+
+
+<a id="rust-ide-on-the-lab"></a>
+### The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
+
+Status
+: done
+
+Note
+: Done 2026-12-03: his witness (research rust-ide-window-behind-and-witness): the rename was seen through Zed's git gutter. The remote server stays declared, not installed.
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: author-sees-edit
+
+Rank
+: 4

@@ -5,7 +5,7 @@
 //! maps a desktop to an adapter) and never names a desktop in its own logic. A desktop with no adapter is said, not guessed.
 //!
 //! KDE Plasma's adapter is a one-shot KWin script, loaded for one launch: it follows the window that has the focus and
-//! gives it back when a NEW Zed window takes it, then unloads itself. A standing KWin window rule was tried first and does
+//! gives it back when a NEW Zed window takes it and puts that window behind it (keep-below, then released), then unloads itself. A standing KWin window rule was tried first and does
 //! not work: KWin 6.8 decides focus on map by the global focus-stealing level and consults a window's rule only above it
 //! (research rust-ide-focus-measured).
 use anyhow::{bail, Context, Result};
@@ -158,8 +158,10 @@ function onActivated(window) {{
         return;
     }}
     if (previous && !previous.deleted) {{
+        // he keeps the window he works in, and it stays on top of the new one: give it the focus and raise it above
         workspace.activeWindow = previous;
-        console.info("rust-ide-one focus guard: gave the focus back to " + previous.resourceClass);
+        workspace.raiseWindow(previous);
+        console.info("rust-ide-one focus guard: gave the focus back to " + previous.resourceClass + " and raised it above the new window");
     }}
     release();
 }}
@@ -232,6 +234,10 @@ mod tests {
             "the remembered window follows the user"
         );
         assert!(s.contains("workspace.activeWindow = previous;"));
+        assert!(
+            s.contains("workspace.raiseWindow(previous);"),
+            "the new window is put behind the one he works in"
+        );
         assert!(
             s.contains("focus guard: gave the focus back"),
             "the guard says when it acted"

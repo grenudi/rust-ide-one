@@ -193,7 +193,7 @@ Lives
 : the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-on-the-lab

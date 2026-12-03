@@ -415,3 +415,51 @@ Text
 
 About
 : rust-ide-font-default
+
+
+<a id="2026-12-03-134441"></a>
+### 2026-12-03-134441
+
+At
+: 2026-12-03T13:44:41+01:00
+
+By
+: author
+
+Text
+: "the moment an agent touches a file inside a Rust project, that project's rust-analyzer starts." but that setup can work not only for rust, right ? as we have discovered a project even in rust isnt all about rust, it has other files, and why dont our agents benefit from it the same way as with rust ? especially for toml, working with toml the same way, that way they will too get real time corrections from schemas , and for other files like make file and so on, what we will bring up into ide
+
+About
+: rust-ide-bridge-lazy-per-call
+
+
+<a id="2026-12-03-134442"></a>
+### 2026-12-03-134442
+
+At
+: 2026-12-03T13:44:42+01:00
+
+By
+: author
+
+Text
+: it didnt asked to trust but stayed top visible window on top of already opened one
+
+About
+: rust-ide-agent-windows
+
+
+<a id="2026-12-03-134443"></a>
+### 2026-12-03-134443
+
+At
+: 2026-12-03T13:44:43+01:00
+
+By
+: author
+
+Text
+: i see that change but it probably happened so fast that i wasnt able to detect exact moment. its ok , it has yellow strip on the left showing that a change was made and what was before that
+
+About
+: rust-ide-on-the-lab
