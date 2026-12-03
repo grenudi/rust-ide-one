@@ -604,50 +604,6 @@ Proof
 : an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
 
 
-<a id="rust-ide-pin-timer"></a>
-### A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
-
-Status
-: open
-
-Note
-: The author said yes (2026-12-03, '1 yes 2 yes'). Built as a user systemd timer (no root), kept by the composition; limit pin-move-branch owns the branch.
-
-About
-: composition
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: a timer unit kept by the composition runs the update on a branch and opens the pull request; it lands only on green proofs, else the branch is closed within a week with the failing proof recorded
-
-
-<a id="rust-ide-agent-trust"></a>
-### An agent trusts only the folder it works in: opening Zed or the bridge on a worktree records Zed's per-folder trust for that one folder, so no popup blocks it; the author's own opening keeps Zed's popup
-
-Status
-: open
-
-Note
-: The author's change (2026-12-03): not trust_all_worktrees - 'a popup is better; i just dont want to see the popup when an agent spawns and uses ide'. To look up: how Zed records a trusted folder, or a launcher option (rust-ide-zed --trust FOLDER).
-
-About
-: composition
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: an agent-opened folder is trusted without a popup; a folder the author opens still asks; no folder is trusted that the agent did not work in
-
-
 <a id="rust-ide-scale-rule"></a>
 ### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
 
@@ -671,3 +627,47 @@ Needs
 
 Proof
 : tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out
+
+
+<a id="rust-ide-pin-timer"></a>
+### A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+
+Status
+: in-progress
+
+Note
+: Built 2026-12-03 (decision 2026-12-03-pin-move-weekly): the job and the units are in the composition, linked by the install app; the timer is enabled by one command after landing. The job itself has not run yet - its first scheduled Monday is its proof.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: pin-timer (units valid, weekly, installed); the job's own first scheduled run
+
+
+<a id="rust-ide-agent-trust"></a>
+### An agent trusts only the folder it works in: opening Zed or the bridge on a worktree records Zed's per-folder trust for that one folder, so no popup blocks it; the author's own opening keeps Zed's popup
+
+Status
+: done
+
+Note
+: Done 2026-12-03 (decision 2026-12-03-agent-trusts-only-its-folder): rust-ide-zed --trust FOLDER. Limits: not for an already-running Zed instance; the first start of a data folder has no database.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: agent-trust (tests/agent_trust.rs): one folder recorded once, his rows kept, no parent

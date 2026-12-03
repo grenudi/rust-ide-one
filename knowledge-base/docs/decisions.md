@@ -749,3 +749,62 @@ Scope
 
 Tracked by
 : rust-ide-scale-rule
+
+
+<a id="2026-12-03-pin-move-weekly"></a>
+### 2026-12-03-pin-move-weekly
+
+Date
+: 2026-12-03
+
+Brief
+: A weekly user timer opens a pin-move branch; it lands only when the proofs pass on a staging install, then the real install follows
+
+Decision
+: A weekly user systemd timer on the lab moves the pins by itself, and the move lands only when the proofs pass. The composition keeps it: the flake builds the job (rust-ide-pin-move) and the two units (rust-ide-pin-move.service and .timer, Mondays 07:00 with a random delay up to 30 minutes, Persistent so a missed week runs at the next start); the install app links the units into ~/.config/systemd/user, and enabling the timer is one command, systemctl --user enable --now rust-ide-pin-move.timer. The job: a branch from main (the agent environment's branch), nix flake update, nothing more if flake.lock did not change; a staging install into a folder of its own (XDG_DATA_HOME, XDG_BIN_HOME and XDG_CONFIG_HOME pointed away, so neither the real install nor the author's links, fonts and units are touched); cargo test against that install; only if every proof passes, commit and land; then the real install is replaced from the landed main. A failing proof stops the job: the unit fails, its log is in the journal, nothing lands, and the branch's worktree is pruned in three days (limit pin-move-branch). Shell is used as glue only: commands in order, no parsing.
+
+Why
+: The author (2026-12-03, '1 yes 2 yes'): yes, a weekly timer on the lab may open a pin-move branch by itself. The design: a pin moves only by nix flake update on a branch that lands when the proofs pass. Pattern: tad-update-pins and idealkb-update-pins are the same shape (a user timer running a job that lands through CI).
+
+Rejected
+: Running the proofs against the real install: a bad pin would replace what sessions run before the proofs said so. Enabling the timer from the install app: the standing change is one visible command. A timer that lands without proofs: the design says it lands only when they pass. A weekly job as Rust: it only orders commands; no parsing or branching beyond a changed-lock test.
+
+About
+: composition
+
+Scope
+: the lab's user; the composition's keeper
+
+Tracked by
+: rust-ide-pin-timer
+
+
+<a id="2026-12-03-agent-trusts-only-its-folder"></a>
+### 2026-12-03-agent-trusts-only-its-folder
+
+Date
+: 2026-12-03
+
+Brief
+: No trust-all: the author keeps Zed's popup; an agent records trust for the one folder it works in (rust-ide-zed --trust FOLDER)
+
+Decision
+: The author's rule (2026-12-03, after hearing what trust_all_worktrees allows): no trust-all. His own opening of a folder keeps Zed's popup. An agent trusts only the folder it works in, itself, so no popup waits for it: `rust-ide-zed --trust FOLDER` records that one folder as a row in Zed's own database (trusted_worktrees, the row Zed writes when he clicks Trust), before Zed starts. Never a parent, never all folders; a folder already recorded is not recorded twice; his own rows stay. It cannot reach a Zed instance already running (Zed reads the table when it opens a project), and the first start in a data folder has no database yet, so that one folder asks.
+
+Why
+: The author (2026-12-03): 'i think then a popup is better. i just dont want to see the popup when an agent spawns and uses ide, so the agent will trust it by themselves instead of being blocked by the user clicking'. Measured: research rust-ide-zed-trust-measured.
+
+Rejected
+: session.trust_all_worktrees in the shipped settings: it trusts every folder, which is what he rejected. Trusting a parent folder (/home or the worktree home): it covers other agents' and his own unrelated folders. A bypass that edits Zed's settings per run: the table is Zed's own record and the same row his click writes.
+
+About
+: editor
+
+Research
+: rust-ide-zed-trust-measured
+
+Scope
+: agents opening Zed or the bridge on a folder they work in; the author
+
+Tracked by
+: rust-ide-agent-trust
