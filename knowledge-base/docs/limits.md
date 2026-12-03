@@ -198,3 +198,22 @@ Ends
 
 Measure
 : du on the folder; not measured yet
+
+
+<a id="zed-extension-versions"></a>
+### zed-extension-versions
+
+Part
+: zed
+
+Finite
+: Zed's auto_install_extensions takes extension ids only (true or false), never a version: an extension is whatever Zed's store gives at install
+
+Owner
+: rust-ide-one builder (Zed upstream decides what the setting takes)
+
+Ends
+: when Zed's setting takes a version, or the composition ships the extensions itself (a rung-2 step, not needed now)
+
+Measure
+: the extension versions in the data folder's extensions/installed/*/extension.toml, read by hand; no check watches them yet

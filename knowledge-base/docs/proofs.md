@@ -619,3 +619,53 @@ State
 
 Day
 : 2026-12-03
+
+
+<a id="zed-installs-grammar-extensions"></a>
+### zed-installs-grammar-extensions
+
+Proves
+: Every kind of the language table names a Zed extension or is built into Zed, and the installed settings have Zed install each extension, so it suggests none
+
+Part
+: zed
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/languages.rs, src/languages.rs (unit)
+
+State
+: passing
+
+Backlog
+: rust-ide-zed-extensions-declared
+
+Day
+: 2026-12-03
+
+
+<a id="settings-one-owner"></a>
+### settings-one-owner
+
+Proves
+: The composition writes only Zed's global layer (with a header that says whose it is); a launch leaves his settings.json byte for byte; the old whole-file copies are moved out once, his keys and comments kept; --settings shows his overrides and own keys; --promote refuses a declared key
+
+Part
+: zed
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/settings_owner.rs, src/author_settings.rs (unit)
+
+State
+: passing
+
+Backlog
+: rust-ide-settings-one-owner
+
+Day
+: 2026-12-03

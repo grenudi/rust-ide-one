@@ -753,7 +753,7 @@ Status
 : open
 
 Note
-: Zed's app does not finish starting when rust-ide-zed is launched from a cargo test (its log stops after the database migrations; the zeditor command waits for it) while the same command from a shell starts it in seconds; the same was seen with the trust test earlier. The env cargo adds (CARGO_*, LD_LIBRARY_PATH to the rust sysroot, SSL_CERT_*) is the difference found, not yet the cause. Until then the live sequence is proved by hand (proof window-owners) and recorded; read Zed's startup for what it waits on before trying again.
+: Zed's app does not finish starting under cargo test, nor from the agent's shell, while another Zed is running: started directly it says 'zed is already running' whatever the data folder, HOME, XDG_* or TMPDIR (read 2026-12-03); the by-hand starts that worked were with none running. So a live test needs no other Zed - the author's runs one - or a way to give a test Zed its own instance (Zed's check is not by data folder). Until then the live sequences are proved by hand (proof window-owners) and recorded.
 
 About
 : editor
@@ -932,3 +932,41 @@ Proof
 
 Witness
 : person
+
+
+<a id="rust-ide-zed-extensions-declared"></a>
+### Zed's grammar extensions declared from the language table, installed by Zed itself
+
+Status
+: done
+
+Note
+: Each kind in settings/languages.json names zed_extension or zed_builtin; the flake puts every one in auto_install_extensions. Zed installs them at its next start (a running Zed does not install on a settings change). Rung 1 for all: toml, make, nix (grammar) and tombi, nix, marksman (servers); json, yaml, markdown, shell and rust are built into Zed. Not shown live on a fresh data folder: see rust-ide-live-zed-under-cargo-test.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Proof
+: zed-installs-grammar-extensions
+
+
+<a id="rust-ide-settings-one-owner"></a>
+### Zed settings: the composition is the global layer, his settings.json is his; views and promote
+
+Status
+: done
+
+Note
+: Landed with src/author_settings.rs, global_settings.json, --settings, --promote; proof settings-one-owner (tests/settings_owner.rs). Seen in Zed's source, not in a live window.
+
+About
+: editor
+
+Opened
+: 2026-12-03
+
+Proof
+: settings-one-owner

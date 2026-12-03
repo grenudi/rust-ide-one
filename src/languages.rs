@@ -23,6 +23,12 @@ pub struct Kind {
     pub server: Option<String>,
     /// For a kind with no server: the lint program that stands in for diagnostics.
     pub lint: Option<String>,
+    /// What gives Zed this kind's grammar and highlighting: the id of the Zed extension that does (installed by Zed from
+    /// `auto_install_extensions`, so it never suggests one), or `zed_builtin` when Zed has it without one. A kind
+    /// names one or the other (a test holds it). The kind's server may name an extension of its own beside it.
+    pub zed_extension: Option<String>,
+    #[serde(default)]
+    pub zed_builtin: bool,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -137,6 +143,17 @@ pub fn git_root(path: &Path, cwd: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_kind_has_its_grammar_from_one_zed_extension_or_from_zed_itself() {
+        for k in &Table::declared().kinds {
+            assert!(
+                k.zed_extension.is_some() != k.zed_builtin,
+                "{}: name the Zed extension that gives it a grammar, or say Zed has it (zed_builtin), not both and not neither",
+                k.id
+            );
+        }
+    }
 
     #[test]
     fn the_table_parses_and_every_kind_names_a_server_or_a_lint_that_exists() {

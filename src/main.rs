@@ -118,6 +118,31 @@ contract! {
         summary: "The user's home, where the state home is when it is not given",
         ..Input::EMPTY
     };
+    /// Show how his settings stand against the composition's.
+    SETTINGS: bool = Input {
+        key: "settings",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("settings")),
+        summary: "Print as JSON how the author's own settings.json stands against the composition's layer: the keys of his that override a composition setting (his value and ours) and the keys that are only his; start nothing",
+        ..Input::EMPTY
+    };
+    /// A setting of the author's to make the composition's.
+    PROMOTE: String = Input {
+        key: "promote",
+        ty: Type::String,
+        arg: Some(Arg { value_name: "KEY", ..Arg::long("promote") }),
+        summary: "Make one of the author's settings the composition's: its KEY (a JSON pointer, as --settings prints it) and current value are written into the declaration file given by --into; land that change and install it, and the composition owns the key from then on",
+        ..Input::EMPTY
+    };
+    /// The declaration file --promote writes into.
+    INTO: String = Input {
+        key: "into",
+        ty: Type::Path,
+        arg: Some(Arg { value_name: "FILE", ..Arg::long("into") }),
+        summary: "With --promote: the composition's declaration file to write the key into (settings/zed.json of a rust-ide-one checkout)",
+        ..Input::EMPTY
+    };
     /// Show the derivation and stop.
     EXPLAIN: bool = Input {
         key: "explain",
@@ -162,6 +187,24 @@ fn run() -> Result<()> {
     }
     if flag(&Contract::WINDOWS, &asked) {
         return windows::list(&config.desktop, &asked);
+    }
+    if flag(&Contract::SETTINGS, &asked) {
+        return show_settings(&config);
+    }
+    if Contract::INTO
+        .get_from_or_default(&asked)
+        .is_some_and(|f| !f.is_empty())
+        && Contract::PROMOTE
+            .get_from_or_default(&asked)
+            .is_none_or(|k| k.is_empty())
+    {
+        bail!("--into goes with --promote KEY");
+    }
+    if let Some(key) = Contract::PROMOTE
+        .get_from_or_default(&asked)
+        .filter(|k| !k.is_empty())
+    {
+        return promote(&config, &asked, &key);
     }
     let display = display::active(Path::new("/sys/class/drm"))?;
     let chosen = chosen_size(&asked)?;
@@ -229,9 +272,11 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
         code: code.as_deref().map(|f| config.family(f)),
         ui: ui.as_deref().map(|f| config.family(f)),
     };
-    let settings = launch::compose_settings(&base, sizes, &families)?;
+    let declared = launch::compose_settings(&base, sizes, &families)?;
     let dir = launch::data_dir()?;
-    launch::prepare(&dir, config, &settings)?;
+    for (key, had) in launch::prepare(&dir, config, &declared)? {
+        eprintln!("rust-ide-zed: {key} = {had} was a copy of the composition's in your settings.json (the old way wrote it there): taken out, so the composition's layer (global_settings.json) shows through; set it in settings.json to override it");
+    }
     let folder = Contract::FOLDER
         .get_from_or_default(asked)
         .filter(|f| !f.is_empty())
@@ -265,6 +310,69 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
         folder.as_deref(),
         owner.is_some(),
     )))
+}
+
+/// What the composition declares, for the views: the settings of the declaration with this display's sizes, no font asked.
+fn declared_for_view(config: &launch::Config) -> Result<serde_json::Value> {
+    let base = std::fs::read_to_string(&config.settings)?;
+    // The sizes follow the display at each start: they are not part of this view (a headless host has no display).
+    let mut declared = launch::compose_settings(
+        &base,
+        &Sizes { buffer: 0, ui: 0 },
+        &launch::Families {
+            code: None,
+            ui: None,
+        },
+    )?;
+    if let Some(object) = declared.as_object_mut() {
+        object.remove("buffer_font_size");
+        object.remove("ui_font_size");
+    }
+    Ok(declared)
+}
+
+/// `--settings`: how his file stands against the composition.
+fn show_settings(config: &launch::Config) -> Result<()> {
+    let declared = declared_for_view(config)?;
+    let dir = launch::data_dir()?;
+    let his = launch::read_settings(&dir)?;
+    let view = rust_ide_one::author_settings::view(&his, &declared)?;
+    let shadows: Vec<_> = view
+        .shadows
+        .into_iter()
+        .map(|(key, his, ours)| serde_json::json!({"key": key, "his": his, "composition": ours}))
+        .collect();
+    let own: serde_json::Map<String, serde_json::Value> = view.own.into_iter().collect();
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "file": launch::settings_file(&dir),
+            "overrides_the_composition": shadows,
+            "not_in_the_composition": own,
+        }))?
+    );
+    Ok(())
+}
+
+/// `--promote KEY --into FILE`: his value of KEY into the declaration file.
+fn promote(config: &launch::Config, asked: &Resolution, key: &str) -> Result<()> {
+    let into = Contract::INTO
+        .get_from_or_default(asked)
+        .filter(|f| !f.is_empty())
+        .ok_or_else(|| {
+            anyhow!("--promote names the declaration file it writes: give --into settings/zed.json")
+        })?;
+    let declared = declared_for_view(config)?;
+    let dir = launch::data_dir()?;
+    let value =
+        rust_ide_one::author_settings::his_value(&launch::read_settings(&dir)?, &declared, key)?;
+    let file = std::fs::read_to_string(&into)?;
+    std::fs::write(
+        &into,
+        rust_ide_one::author_settings::declare(&file, key, &value)?,
+    )?;
+    println!("{key} = {value} written into {into}: land that change and install it, and the composition owns the key");
+    Ok(())
 }
 
 /// Usage text, generated from the declaration.

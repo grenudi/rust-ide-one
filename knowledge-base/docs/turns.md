@@ -587,3 +587,67 @@ About
 
 After
 : 2026-12-03-160142
+
+
+<a id="2026-12-03-173000"></a>
+### 2026-12-03-173000
+
+At
+: 2026-12-03T17:30:00+01:00
+
+By
+: author
+
+Text
+: ye, lets go with B, the best, most proper way, with proper rungs that we established before
+
+About
+: 2026-12-03-one-owner-per-zed-setting
+
+
+<a id="2026-12-03-173100"></a>
+### 2026-12-03-173100
+
+At
+: 2026-12-03T17:31:00+01:00
+
+By
+: author
+
+Text
+: also zed still suggests a plugin for make and toml, we dont yet reached that in our que or its not in main or where are we on what we planned before ?
+
+About
+: rust-ide-zed-extensions-declared
+
+
+<a id="2026-12-03-180000"></a>
+### 2026-12-03-180000
+
+At
+: 2026-12-03T18:00:00+01:00
+
+By
+: author
+
+Text
+: does the settings support comments or non existant fields ? so that we could at least leave info beside what we touch about what touches it and how if there is no other proper way to indicate that for a user so that anyone who edits the settings would know what else edits them, why and how
+
+About
+: 2026-12-03-one-owner-per-zed-setting
+
+
+<a id="2026-12-03-180500"></a>
+### 2026-12-03-180500
+
+At
+: 2026-12-03T18:05:00+01:00
+
+By
+: author
+
+Text
+: isnt there are layers of settings for it in zed or something ? i mean, i've seen vscode having default settings and custom settings that override default by present keys, so zed doesnt have anything like that ? where ide-one could write defaults and custom settings will always override them per present key ?
+
+About
+: 2026-12-03-one-owner-per-zed-setting
