@@ -223,3 +223,24 @@ Rejected
 
 About
 : ide-kernel-tools
+
+---
+
+
+<a id="2026-12-03-kernel-pack-design"></a>
+### Kernel pack: packaging, name, trailers, Sashiko
+
+Entry date
+: 2026-12-03
+
+Done
+: Recorded the author's three answers as turns and closed kernel-trailers and kernel-sashiko; researched Sashiko (free, Apache-2.0; code goes to the configured provider, Gemini by default) and prior art for bundles and words; decided the kernel toolset is a pack of the one composition, and Assisted-by from the gate's record; asked the author the pack's name and the composition's later rename; filed 4 backlog items (trailers verb, b4-config verb, name applied, Sashiko trial) and retitled 5; KERNEL.md extended. Nothing built.
+
+Considered
+: a separate plugin; a separate extension; a console program; names kernel, kernel-one, linux-kernel-ide-one, kdev; composition names dev-one, bench-one, ide-one
+
+Rejected
+: see the decisions
+
+About
+: ide-kernel-tools

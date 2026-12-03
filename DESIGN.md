@@ -876,6 +876,7 @@ flowchart TD
 - [Linux v7.3: Documentation/process/maintainer-soc-clean-dts.rst](https://docs.kernel.org/process/maintainer-soc-clean-dts.html)
 - [Linux v7.3: Documentation/dev-tools/sparse.rst and scripts/Makefile.build](https://docs.kernel.org/dev-tools/sparse.html)
 - [Sashiko: agentic code review for the Linux kernel](https://github.com/sashiko-dev/sashiko)
+- [Profiles in Visual Studio Code](https://code.visualstudio.com/docs/configure/profiles)
 - [zed-industries/zed #64012 (now discussion 64026): extensions can only ship tasks for languages they define](https://github.com/zed-industries/zed/issues/64012)
 - [Zed docs: Tasks](https://zed.dev/docs/tasks)
 - [Taplo: directives](https://taplo.tamasfe.dev/configuration/directives.html)

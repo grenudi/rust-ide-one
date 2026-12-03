@@ -734,3 +734,16 @@ By
 
 Takes
 : clangd with compile_commands.json from gen_compile_commands.py after a build; cscope/tags are the older way (make cscope tags)
+
+
+<a id="src-vscode-profiles"></a>
+### Profiles in Visual Studio Code
+
+Url
+: https://code.visualstudio.com/docs/configure/profiles
+
+By
+: Microsoft
+
+Takes
+: a named set of settings, extensions and layout for one workflow, switchable

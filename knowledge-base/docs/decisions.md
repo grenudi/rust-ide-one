@@ -1371,3 +1371,69 @@ Research
 
 Scope
 : rust-ide-one, lab-tools, the walleye lane
+
+
+<a id="2026-12-03-kernel-is-a-pack-of-the-one-composition"></a>
+### 2026-12-03-kernel-is-a-pack-of-the-one-composition
+
+Date
+: 2026-12-03
+
+Brief
+: The kernel toolset is a pack of the one composition (packs/kernel/): kinds, servers, checks, tasks, b4 lines declared once, one keyhole; skills shrink to pointers; the console is the one list
+
+Decision
+: The kernel toolset is a PACK of the one composition, not a second plugin and not a page of instructions. A pack is a folder `packs/NAME/` of rust-ide-one that declares, once, everything one domain adds to the IDE, and that the composition switches on as one thing (the flake's `packs` list; the lab's composition has `kernel`). What the kernel pack holds, each fact in one place: (1) its KINDS and SERVERS (c with clangd, dts with dts-lsp, kconfig with kconfig-lsp: moved out of settings/languages.json) and its CHECKS (checkpatch on the diff, checkpatch on a range, sparse, dtbs_check, dt_binding_check, Coccinelle's spatch, the W=1 gate step) - the table is read from settings/languages.json plus every enabled pack, and a test holds that no two declare the same kind; (2) the PACKAGES the flake pins for it (clang-tools, dts-lsp, kconfig-lsp, coccinelle, sparse, dtc, dt-schema, b4) and the binaries it ships (rust-ide-compdb, rust-ide-check); (3) the ZED parts: the grammar extensions, the git-excluded .zed/tasks.json the launcher writes into an opened tree that has Kbuild and Kconfig at its root, and, later, its server registration inside the composition's one extension; (4) b4's settings, as lines `rust-ide-check b4-config` prints for a worktree's git config (the lane adds only its own recipients); (5) the text of the skill, which is produced from the declarations, not written beside them.
+ONE KEYHOLE: the agents' front, the Claude plugin and the broker stay one each. Agents reach the pack through the front's definition, references, rename, diagnostics and `check` tools; the author reaches it through Zed (language servers, tasks, later marks) and through the same command, `rust-ide-check`. The 'developer console for work' is not a new program: it is the pack's one declared list of what can be asked of a kernel tree - `rust-ide-check list` - shown three ways from the same rows: on the command line, as the front's `check` tool's menu, and as Zed's task list. Asking it says for each check its scope, what it needs (a built tree, a dtb, a .cocci file), whether it is installed and measured, and who runs it in the gate.
+WHERE THE LINE IS: the pack holds what is true of any Linux tree (so it could serve the author's other kernel work). What is true of the walleye lane stays in the lane: which topics go through the gate, the Pixel 2's board files, its recipients. The lane's land-check calls the pack's `rust-ide-check gate`; it does not redeclare a check. lab-tools runs the pack's binaries in its sandbox, as it already runs rust-ide-compdb.
+THE LADDER: kinds, checks, tasks and b4 lines are rung 1 (declared files); the server registration is rung 2 (one extension for the whole composition, in which each pack adds its servers; the extension-shipping spike is unchanged); no rung 3. A pack adds no topic to grenudi/zed.
+SKILLS BECOME POINTERS: a skill holds the way and where to ask, never a flag or a version (practice 46); the specifics are asked of `rust-ide-check list --format json`, the model. The plugin's rust-ide skill shrinks to: use the front's tools for every file kind the table lists, never grep and sed, ask `check list` for what a tree offers; its list of kinds is rendered from the table and held equal by a proof, as .lsp.json is. The ideal-agent skill for sending a kernel patch shrinks to the order of the steps (reproduce, fix, build, gate, trailers from the run record, hand to the author; never send) and points at `rust-ide-check gate` and `trailers`. The lanes' instructions drop their copied command lines for one pointer line each; their tests ask the list, not the files. This amends 2026-12-03-kernel-tools-by-when-they-help only in where the checks are declared (packs/kernel/ beside settings/languages.json) and in adding the verbs `list`, `trailers` and `b4-config`.
+
+Why
+: The author (2026-12-03): converge the kernel toolset on one custom unit, 'one like developer console for work', so that it is not scattered in instructions but backed by an integrated environment, for agents and humans through the same keyhole. The commons already has the shape: one table owns kinds and servers and the plugin's .lsp.json and Zed's settings are rendered from it; one plugin is the agents' keyhole; one broker holds the memory budget (the 2026-12-03 out-of-memory incident came from many servers). A pack is the same bundle VS Code calls a profile or extension pack and Emacs a layer or module: declared once, named parts, switched on as one thing. A separate plugin would give agents two fronts and two brokers for one tree, a second table (or a contract between two) for the same kinds, and a second thing to pin and release; the pack gives the author's 'one unit' by declaration, not by another program.
+
+Rejected
+: A separate Claude plugin (`linux-kernel-ide-one`) with its own front: two keyholes and two budgets for one tree, a duplicated language table or a contract between repositories, and agents would load two plugins for C. A separate Zed extension per pack: extensions are installed by id and we cannot yet ship even one (question kernel-extension-shipping). Leaving it in instructions and skills: the specifics (flags, versions, order) drift from the tools, which the author named as the thing to stop. A new program as the 'console' (a TUI or app): the list rendered three ways from the same rows is the console; a program would be a fourth place to keep it. Putting the lane's policy into the pack: the pack would then serve one phone; the lane's land-check names which topics are gated.
+
+About
+: ide-kernel-tools
+
+Research
+: kernel-pack-prior-art
+
+Amends
+: 2026-12-03-kernel-tools-by-when-they-help
+
+Scope
+: rust-ide-one (table, flake, launcher, plugin skill), lab-tools, the walleye lane, ideal-agent skills, agents and the author
+
+
+<a id="2026-12-03-kernel-trailers-assisted-by"></a>
+### 2026-12-03-kernel-trailers-assisted-by
+
+Date
+: 2026-12-03
+
+Brief
+: Upstream-bound kernel commits carry Assisted-by naming the tools the gate's run record shows, no agent Signed-off-by, no Co-Authored-By; the author said yes
+
+Decision
+: On kernel commits that go upstream (the topics that have an upstream item; `tad q upstreaming` names them) we follow the kernel's own coding-assistants rule: an agent adds no Signed-off-by (the author's is added when he sends); the commit carries `Assisted-by: Claude [tool ...]` naming the analysis tools that were run on it (coccinelle, sparse, smatch, clang-tidy - not git, gcc, make or an editor), and not our Co-Authored-By trailer. The tool list is taken from the run record of the pack's gate, not written from memory: `rust-ide-check trailers RANGE` prints the Assisted-by line the record supports and the gate refuses a commit that carries an agent Signed-off-by, lacks the line, or names a tool the record does not show. Commits that stay in our own repositories keep their usual attribution; the rule is for what is sent to the kernel.
+
+Why
+: The author, 2026-12-03: 'yes, obviously'. Documentation/process/coding-assistants.rst at v7.3 asks exactly this, and checkpatch flagged our Co-Authored-By trailer in the lane's own run (log 2026-11-27-walleye-builder-s2-type-topic). A line taken from the run record cannot claim a tool that did not run.
+
+Rejected
+: Keeping Co-Authored-By on upstream-bound commits: not the kernel's form and flagged by its checker. Listing every tool an agent might have used: the kernel asks for the analysis tools that were used. Writing the line by hand in the commit message: the one thing that drifts from what ran.
+
+About
+: ide-kernel-tools
+
+Research
+: kernel-tools-how-they-are-used
+
+Scope
+: the walleye lane (upstream-bound topics), the gate, every agent that commits kernel work
+
+Tracked by
+: kernel-gate-in-walleye-land-check

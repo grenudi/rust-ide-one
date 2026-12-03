@@ -1787,3 +1787,40 @@ Day
 
 Source
 : src-bootlin-elixir
+
+
+<a id="kernel-pack"></a>
+### One installable kernel pack (VS Code's profile or extension pack, Emacs' layer)
+
+Area
+: project
+
+Vs
+: a workspace that knows its project kind: its language servers, tasks and checks come together
+
+Server
+: packs/kernel/ declares the kinds, servers, checks, tasks, pins and b4 lines once; rust-ide-check list is the one list
+
+Zed
+: its grammar extensions, tasks and (later) server registration, from the pack
+
+Agents
+: the same front's tools and check tool; the skill is pointers into the list
+
+Status
+: gap
+
+Gap
+: nothing built: the table does not read packs yet
+
+Owner
+: the composition
+
+Backlog
+: kernel-checks-in-the-table
+
+Day
+: 2026-12-03
+
+Source
+: kernel-pack-prior-art
