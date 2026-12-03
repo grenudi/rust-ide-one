@@ -1,0 +1,6 @@
+{
+  "rust": {
+    "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-analyzer",
+    "extensionToLanguage": { ".rs": "rust" }
+  }
+}

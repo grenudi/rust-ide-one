@@ -541,12 +541,12 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | Proof | It shows | Asks | Lives in | Stands | Proves done |
 |---|---|---|---|---|---|
 | `ide-rename` | Renaming one of two functions named read through the composition changes exactly its uses, and cargo check passes | what was built | grenudi/ideal-agent tests/ide_rename.rs (ignored; passes with RUST_IDE at the stand-in) | ignored (2026-12-02) | `rust-ide-agent-bridge` |
-| `no-client-options` | No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper | what is written | grenudi/rust-ide-one tests/, Rust, reading the files the flake builds | not-written (2026-12-03) | `rust-ide-repository` |
-| `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
-| `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
+| `no-client-options` | No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper | what is written | grenudi/rust-ide-one tests/, Rust, reading the files the flake builds | passing (2026-12-03) | `rust-ide-repository` |
+| `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
+| `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-agent-bridge` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-agent-bridge` |
-| `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | not-written (2026-12-03) | `rust-ide-repository` |
+| `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
 
 ## Where the research is thin
@@ -564,7 +564,6 @@ Plainly: the parts that were measured (rust-analyzer's rename against text searc
 - **Does rust-analyzer ignore the gopls codelens options mcp-language-server sends it?** Same one-time look at initialize through the bridge; proof one-settings shows whether settings still hold. (`gopls-keys`)
 - **Does Claude Code's LSP tool work against the composition, and does it take an MCP-less reading load off the bridge?** Run it once in an agent session with the plugin installed: references and diagnostics after an edit. (`lsp-tool-run`)
 - **What do several bridges at once cost - memory and the lanes' build times?** Start four bridges on four worktrees, measure their sum and one lane build beside them; record as the limits row's known value with its day. (`memory-at-n`)
-- **Which of the settings we want does rust-analyzer.toml support, at the pinned rust-analyzer?** The first proof (one-settings) per option: each that shows no effect through the file is recorded, and only those are rendered as client options. (`ra-toml-options`)
 - **Does the pinned rust-analyzer work with each project's own toolchain (proc-macro server, std sources)?** Run proof ide-rename on lab-tools, osfact and ideal-agent, each with its own toolchain. (`toolchain-skew`)
 - **Does Zed send rust-analyzer options of its own that would beat the user file?** Start Zed against the wrapper with RA_LOG=info once and read what initialize carried - a one-time look, not a check. (`zed-sends-options`)
 
@@ -579,7 +578,6 @@ One item at a time, each landed and read back before the next; each is done when
 
 ```mermaid
 flowchart TD
-  rust_ide_repository["rust-ide-repository"]
   rust_ide_agent_bridge["rust-ide-agent-bridge"]
   rust_ide_bridge_trial["rust-ide-bridge-trial"]
   rust_ide_on_the_lab["rust-ide-on-the-lab"]
@@ -590,37 +588,32 @@ flowchart TD
   rust_ide_bridge_gaps["rust-ide-bridge-gaps"]
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
-  rust_ide_repository --> rust_ide_agent_bridge
   rust_ide_agent_bridge --> rust_ide_bridge_trial
-  rust_ide_repository --> rust_ide_on_the_lab
   rust_ide_agent_bridge --> rust_ide_composition_limits
   rust_ide_agent_bridge --> rust_ide_tools_table_row
-  rust_ide_repository --> rust_ide_zed_rhizcut
 ```
 
-1. **rust-ide-repository** - The composition in grenudi/rust-ide-one as designed: a flake with the rust-analyzer wrapper and its settings, the patched bridge and an install app; settings/rust-analyzer.toml; the plugin
-   *Proof:* one-settings, no-client-options, plugin-starts, installed-is-main (tad q design, The proofs)
-2. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+1. **rust-ide-agent-bridge** - Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
    *Proof:* ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends
    *Waits on:* rust-ide-repository
-3. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
+2. **rust-ide-bridge-trial** - Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
    *Proof:* the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
    *Waits on:* rust-ide-agent-bridge
-4. **rust-ide-on-the-lab** - The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
+3. **rust-ide-on-the-lab** - The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
    *Proof:* author-sees-edit
    *Waits on:* rust-ide-repository
-5. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+4. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
    *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
    *Waits on:* rust-ide-agent-bridge
-6. **rust-ide-tools-table-row** - The composition's row in ideal-agent's tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to ideal-agent's owner, made by it
+5. **rust-ide-tools-table-row** - The composition's row in ideal-agent's tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to ideal-agent's owner, made by it
    *Proof:* ideal-agent's tools table answers for rust-ide-one with no version in its row
    *Waits on:* rust-ide-agent-bridge
-7. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
+6. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
    *Proof:* an upstream item recorded with the request; sent only on the author's word
-8. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
-9. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
-10. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
-11. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
+7. **rust-ide-acp-lsp-upstream** - Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
+8. **rust-ide-bridge-gaps** - mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
+9. **rust-ide-presence-later** - Later: the author and agents see each other's work live and avoid colliding - following an agent in Zed, shared sessions (Zed's collab is not self-hostable; Open Collaboration Tools is VS Code's), presence of several agents
+10. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
    *Proof:* a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
    *Waits on:* rust-ide-repository
 
@@ -650,5 +643,5 @@ flowchart TD
 - [Zed docs: external agents](https://zed.dev/docs/ai/external-agents)
 - [Zed docs: remote development](https://zed.dev/docs/remote-development)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-design-after-ways` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-design-after-ways`, `rust-ide-repository-built` (`tad q row --id ID`).*
 

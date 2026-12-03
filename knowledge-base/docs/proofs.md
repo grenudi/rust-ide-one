@@ -93,7 +93,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-repository
@@ -118,7 +118,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust, reading the files the flake builds
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-repository
@@ -143,7 +143,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-repository
@@ -168,7 +168,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-repository

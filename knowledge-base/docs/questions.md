@@ -84,7 +84,10 @@ Settle
 : The first proof (one-settings) per option: each that shows no effect through the file is recorded, and only those are rendered as client options.
 
 State
-: open
+: answered
+
+Answer
+: check.command is read from the user file and takes effect (clippy lints through three clients, 2026-12-03, research rust-ide-repository-built); rust-analyzer still warns 'invalid config value: check/command: unexpected field' at start. Other options: asked as each is needed.
 
 Opened
 : 2026-12-03

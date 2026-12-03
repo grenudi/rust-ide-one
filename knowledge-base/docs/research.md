@@ -126,3 +126,32 @@ Material
 
 Supersedes
 : rust-ide-composition-looked-around
+
+
+<a id="rust-ide-repository-built"></a>
+### rust-ide-repository-built
+
+Date
+: 2026-12-03
+
+Brief
+: The composition built and installed as a user: patched bridge, settings file reaching every client (clippy through three), plugin start in 1 s; rust-analyzer warns on the file
+
+Question
+: Does the designed composition build, install without root, and show one settings file through every client?
+
+Found
+: Built 2026-12-03 from DESIGN.md (rust-ide-repository). Measured on the lab, nixpkgs-unstable pinned by flake.lock:
+- The flake builds the wrapper, the bridge with PR #140 and #141 applied (both patches applied cleanly to 0.1.1), zed-settings and the composition; `nix run .#install` put it in the gc root at ~/.local/share/rust-ide-one/current as a user, no root.
+- one-settings: with settings/rust-analyzer.toml (check.command = clippy) a clippy lint (ptr_arg) appears through Zed's binary.path, the plugin's .lsp.json launcher and the bridge's diagnostics tool (251 s for the four tests, one rust-analyzer each); the same rust-analyzer without the file reports none in 90 s (the control), so the lint is the file's doing. Answers question ra-toml-options for check.command: supported.
+- rust-analyzer shows window/showMessage "invalid config value: check/command: unexpected field" at start although the option takes effect: it validates the user file against its global level too. Zed would show that message to the author at each start - not known yet how visibly; recorded, not hidden.
+- Clippy's diagnostic code is "ptr_arg" with a clippy codeDescription, not "clippy::ptr_arg", over plain LSP; the bridge's text carries "clippy::ptr_arg".
+- plugin-starts: the launcher answered MCP initialize in 1.04 s from the installed build, with a `nix` trap on PATH never called.
+- installed-is-main: the gc root's derivation equals nix eval of .#composition.drvPath.
+- Not done here and not known yet: ${CLAUDE_PROJECT_DIR} in a plugin's MCP environment (the launcher falls back to the server's working directory); the plugin loaded by a real Claude Code session; questions lsp-tool-run, gopls-keys, zed-sends-options, toolchain-skew.
+
+Sources
+: mcp-language-server
+
+About
+: composition

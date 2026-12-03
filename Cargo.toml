@@ -1,0 +1,10 @@
+# Only the composition's proofs live here (tests/): this repository ships no Rust program.
+[package]
+name = "rust-ide-one-proofs"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "0BSD"
+
+[dev-dependencies]
+serde_json = "1"
