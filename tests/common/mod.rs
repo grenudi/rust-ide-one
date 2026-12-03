@@ -4,6 +4,7 @@
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -228,7 +229,7 @@ impl Mcp {
         let began = Instant::now();
         let mut child = command
             .current_dir(workspace)
-            .env("CARGO_TARGET_DIR", workspace.join("target"))
+            .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -289,7 +290,47 @@ impl Mcp {
 
 impl Drop for Mcp {
     fn drop(&mut self) {
+        // The bridge leads its own process group: everything it started goes with it.
+        let _ = Command::new("kill")
+            .arg("-KILL")
+            .arg("--")
+            .arg(format!("-{}", self.child.id()))
+            .status();
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+/// The path of a flake package built (or already built), asked of nix.
+pub fn built(attr: &str) -> PathBuf {
+    let out = Command::new("nix")
+        .args([
+            "--extra-experimental-features",
+            "nix-command flakes",
+            "build",
+            "--no-link",
+            "--print-out-paths",
+        ])
+        .arg(format!(".#{attr}"))
+        .current_dir(checkout())
+        .output()
+        .expect("nix");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    PathBuf::from(String::from_utf8(out.stdout).expect("text").trim())
+}
+
+/// The bridge without our patches, started the way the installed one is: the pinned rust-analyzer wrapper.
+pub fn bare_bridge(workspace: &Path) -> Command {
+    let mut command =
+        Command::new(built("mcp-language-server-bare").join("bin/mcp-language-server"));
+    command
+        .arg("--lsp")
+        .arg(installed().join("bin/rust-ide-analyzer"))
+        .arg("--workspace")
+        .arg(workspace);
+    command
 }

@@ -17,7 +17,8 @@ that led to them are this repository's tad base; ask it (`tad q about`), never r
 - `flake.nix`, `flake.lock` - the pin (flake.lock owns every version) and what is built from it: `rust-analyzer` (the wrapper reading `settings/`), `bridge`, `zed-settings`, `composition`; `nix run .#install` builds it into the gc root named by `install-root` (`~/.local/share/rust-ide-one/current`), no root needed
 - `settings/` - `rust-analyzer.toml`, the one set of rust-analyzer settings; no client sends options
 - `.claude-plugin/`, `.mcp.json`, `.lsp.json`, `bin/` - the Claude Code plugin (`/plugin marketplace add grenudi/rust-ide-one`): server `rust` for renames, references and diagnostics, and rust-analyzer for Claude Code's LSP tool; its launchers only exec what is installed
-- `tests/`, `Cargo.toml` - the composition's proofs, in Rust: `nix run .#install`, then `cargo test` (no-client-options, one-settings, installed-is-main, plugin-starts)
+- `skills/` - what agents are told (rename through the bridge; the indexing fallback, marked a workaround)
+- `tests/`, `Cargo.toml` - the composition's proofs, in Rust: `nix run .#install`, then `cargo test` (no-client-options, one-settings, installed-is-main, plugin-starts, bridge-ends, rename-after-edit)
 
 - `DESIGN.md` - the design for people, rendered from the base's rows by `tad q design` (`make render`); change the rows, never the page
 - `knowledge-base/` - the tad base: its tables, data, records, queries, pages, research and tools ([its README](knowledge-base/README.md)); `tad.toml` names it, `idealkb.toml` pins the idealkb release it follows

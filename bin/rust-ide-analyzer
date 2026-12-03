@@ -1,4 +1,7 @@
 #!/bin/sh
-# The plugin's language-server launcher (Claude Code's LSP tool): starts the installed rust-analyzer wrapper.
+# The plugin's language-server launcher (Claude Code's LSP tool): starts the installed rust-analyzer wrapper,
+# with the worktree's own build folder in the build home, keyed by its whole path (apart from the bridge's).
 root="$(dirname "$0")/.."
+target="${AGENT_BUILD:-${TMPDIR:-/tmp}}/rust-analyzer-lsp$(printf %s "$PWD" | tr / -)"
+export CARGO_TARGET_DIR="$target"
 exec "${XDG_DATA_HOME:-$HOME/.local/share}/$(cat "$root/install-root")/bin/rust-ide-analyzer" "$@"

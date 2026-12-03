@@ -43,7 +43,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-agent-bridge
@@ -68,7 +68,7 @@ Lives
 : grenudi/rust-ide-one tests/, Rust
 
 State
-: not-written
+: passing
 
 Backlog
 : rust-ide-agent-bridge

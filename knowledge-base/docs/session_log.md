@@ -76,3 +76,21 @@ Considered
 
 About
 : composition
+
+---
+
+
+<a id="2026-12-03-agent-bridge-built"></a>
+### The agent bridge's proofs
+
+Entry date
+: 2026-12-03
+
+Done
+: bridge-ends and rename-after-edit with controls, per-worktree build folders in the launchers, the plugin's rust-ide skill with the fallback marked a workaround; ide_rename.rs passes against the checkout.
+
+Considered
+: Asking references by name in rename-after-edit (it never answered): hover by position instead.
+
+About
+: agent-bridge

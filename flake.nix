@@ -19,6 +19,9 @@
           cp ${./settings/rust-analyzer.toml} $out/rust-analyzer/rust-analyzer.toml
         '';
 
+        # The bridge as nixpkgs builds it, without our patches: the control proofs compare the patched one with.
+        mcp-language-server-bare = pkgs.mcp-language-server;
+
         # The pinned rust-analyzer as nixpkgs builds it: the control a proof compares the wrapper with.
         rust-analyzer-bare = pkgs.rust-analyzer;
 
