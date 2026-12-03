@@ -255,3 +255,99 @@ Text
 
 About
 : ide-agents-use
+
+
+<a id="2026-12-03-122945"></a>
+### 2026-12-03-122945
+
+At
+: 2026-12-03T12:29:45+01:00
+
+By
+: author
+
+Text
+: basically its done, and i need to see what works best for me from found suggestions ?
+
+About
+: rust-ide-font-default
+
+
+<a id="2026-12-03-122946"></a>
+### 2026-12-03-122946
+
+At
+: 2026-12-03T12:29:46+01:00
+
+By
+: author
+
+Text
+: we were talking about automatic default, isnt there is a default comfortable size that is dynamically derived from the panel phisical size, pixel density and default comfortable position of sitting in front of a pannel ?
+
+About
+: rust-ide-scale-rule
+
+
+<a id="2026-12-03-122947"></a>
+### 2026-12-03-122947
+
+At
+: 2026-12-03T12:29:47+01:00
+
+By
+: author
+
+Text
+: 1 yes 2 yes
+
+About
+: rust-ide-composition-limits
+
+
+<a id="2026-12-03-122949"></a>
+### 2026-12-03-122949
+
+At
+: 2026-12-03T12:29:49+01:00
+
+By
+: author
+
+Text
+: do we properly organize customizations to zed, as our own plugin or what ? so that we touch its source with rhizcut topics only where established by zed proper way of customizing isnt enough and dont make a mess, is it already so ?
+
+About
+: rust-ide-zed-rhizcut
+
+
+<a id="2026-12-03-122950"></a>
+### 2026-12-03-122950
+
+At
+: 2026-12-03T12:29:50+01:00
+
+By
+: author
+
+Text
+: Yes, after the front
+
+About
+: rust-ide-enable-for-every-session
+
+
+<a id="2026-12-03-123022"></a>
+### 2026-12-03-123022
+
+At
+: 2026-12-03T12:30:22+01:00
+
+By
+: author
+
+Text
+: 1 yes 2 yes
+
+About
+: rust-ide-pin-timer

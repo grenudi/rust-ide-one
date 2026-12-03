@@ -413,31 +413,6 @@ Proof
 : the same per-language test as rust-ide-nix-make-toml-support
 
 
-<a id="rust-ide-scale-rule"></a>
-### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
-
-Status
-: open
-
-Note
-: Measured 2026-12-03: KDE on Wayland, scale 1, 92.5 dpi; Zed draws at 15 px (buffer) and 16 px (UI), about 11.7 pt and 12.5 pt at 92.5 dpi. The display's data cannot say how far the author sits. First step is a witness: he tries buffer 16, 17, 18 and UI 17, 18 and says which is right; the rule is then fitted to his choice and the monitor's dpi. Decision 2026-12-03-scale-is-three-owners-one-rule.
-
-About
-: ide-scale
-
-Opened
-: 2026-12-03
-
-Needs
-: build
-
-Proof
-: a test in Rust that, for the lab monitor (1920x1080, 527x296 mm) and a 4K 27-inch, returns the declared sizes from the rule; the author says whether the lab monitor's size is right
-
-Witness
-: person
-
-
 <a id="rust-ide-font-default"></a>
 ### The composition's font: Zed's bundled Lilex stays the default until the author picks; Iosevka (the narrow cell) is installed through nix as the denser alternative and the settings name both
 
@@ -627,3 +602,72 @@ Needs
 
 Proof
 : an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
+
+
+<a id="rust-ide-pin-timer"></a>
+### A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
+
+Status
+: open
+
+Note
+: The author said yes (2026-12-03, '1 yes 2 yes'). Built as a user systemd timer (no root), kept by the composition; limit pin-move-branch owns the branch.
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a timer unit kept by the composition runs the update on a branch and opens the pull request; it lands only on green proofs, else the branch is closed within a week with the failing proof recorded
+
+
+<a id="rust-ide-agent-trust"></a>
+### An agent trusts only the folder it works in: opening Zed or the bridge on a worktree records Zed's per-folder trust for that one folder, so no popup blocks it; the author's own opening keeps Zed's popup
+
+Status
+: open
+
+Note
+: The author's change (2026-12-03): not trust_all_worktrees - 'a popup is better; i just dont want to see the popup when an agent spawns and uses ide'. To look up: how Zed records a trusted folder, or a launcher option (rust-ide-zed --trust FOLDER).
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: an agent-opened folder is trusted without a popup; a folder the author opens still asks; no folder is trusted that the agent did not work in
+
+
+<a id="rust-ide-scale-rule"></a>
+### A default size from the display's own data: the launcher reads the output's millimetres and pixels and sets buffer_font_size and ui_font_size from one rule, the viewing distance a declared setting
+
+Status
+: in-progress
+
+Note
+: Built 2026-12-03 (decision 2026-12-03-launcher-is-rust-size-from-the-display): rust-ide-zed derives 16/17 on his monitor; --explain --size N gives the constant that makes N the default.
+
+Waits
+: the author's try-out of 16/17/18 px (his witness) to fit the one constant
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: tests in src/ (the rule's anchor, the captured EDID, the lab monitor's size) and the author's try-out

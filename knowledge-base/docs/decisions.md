@@ -715,3 +715,37 @@ Scope
 
 Tracked by
 : rust-ide-zed-lsp-topic
+
+
+<a id="2026-12-03-launcher-is-rust-size-from-the-display"></a>
+### 2026-12-03-launcher-is-rust-size-from-the-display
+
+Date
+: 2026-12-03
+
+Brief
+: rust-ide-zed is a Rust program: font and size options, the size from the display's EDID and KDE's scale by the CSS reference pixel's angle, one declared constant
+
+Decision
+: The launcher is a Rust program (src/: display, scale, launch; rust-ide-zed), not shell, because it now has logic: options (--font, --size, --explain, a folder), the display read from the kernel and KDE, a rule, settings composed fresh at each start and the host GPU's libraries linked. Its invocation surface is declared once with argenv (practice 43); the flake builds it (rustPlatform, a fileset source) and wraps it with RUST_IDE_ZED_CONFIG, one JSON the flake writes (Zed's path, the composition's settings, the host GPU, the scale rule from settings/scale.json, the font names). The text size follows from the display by the CSS reference pixel's visual angle: the panel's millimetres (EDID) and pixels give the pixel pitch, the desktop's scale (kscreen-doctor) divides in, the display's class by diagonal gives a default viewing distance, and the one declared constant is how many reference pixels tall comfortable buffer text is (settings/scale.json; 18 to start, fitted by the author's try-out of 16, 17 and 18 px, recorded with his witness). The interface is one pixel more than the buffer. --size N overrides, --explain shows the derivation and the constant that would make N the default. Settings.json is a file written at each start (no symlink to the store), so Zed may rewrite it and the next start restores the composition's. The fonts of the try-out (Lilex, Iosevka, JetBrains Mono) are installed for the user by the install app, a link under ~/.local/share/fonts.
+
+Why
+: The author (2026-12-03): 'isnt there a default comfortable size dynamically derived from the panel physical size, pixel density and default comfortable position of sitting in front of a panel?' and 'i need to see what works best for me'. Practice 21: logic is Rust; practice 43: the surface is declared with argenv. Measured: research rust-ide-scale-measured.
+
+Rejected
+: A shell wrapper with option parsing and the rule: logic in shell. The author's chosen px as the default: right on one monitor only (his earlier rejection of a hand-picked number). GPUI_X11_SCALE_FACTOR or Xft.dpi: not the Wayland path. Reading the scale from KWin's own heuristic: it is integer steps from dpi, not a viewing-distance rule. A symlink to the store settings: Zed cannot write its own changes there.
+
+About
+: editor
+
+Research
+: rust-ide-size-rule-built
+
+Amends
+: 2026-12-03-scale-is-three-owners-one-rule
+
+Scope
+: the author; the lab; the console work may share the rule
+
+Tracked by
+: rust-ide-scale-rule

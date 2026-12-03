@@ -593,3 +593,27 @@ About
 
 Material
 : research/ide-agents-use/2026-12-03/
+
+
+<a id="rust-ide-size-rule-built"></a>
+### rust-ide-size-rule-built
+
+Date
+: 2026-12-03
+
+Brief
+: The automatic text size: the CSS reference pixel's visual angle, the display's EDID and KDE's scale, a class distance, one declared constant; this monitor gives 16 px
+
+Question
+: How can a default text size follow from the panel's physical size, density and viewing position?
+
+Found
+: Looked at 2026-12-03 for the try-out and the automatic size (the author asked for a default derived from the panel's physical size, pixel density and comfortable sitting position).
+- The anchor is the CSS reference pixel: 1 px at 96 dpi seen from about 71 cm (0.2646 mm there, about 0.0213 degrees). A display's pixel pitch and a viewing distance give the logical pixels that keep text at a given angle; the desktop's scale divides in (a logical px is pitch times scale).
+- The inputs are all asked of their owners: the kernel's EDID for the panel's millimetres (detailed timing descriptor, else the base block's centimetres), the connector's mode for the pixels, KDE's kscreen-doctor for the scale (JSON). This machine: HDMI-A-2, 527x296 mm (23.8 inches), 1920x1080, pitch 0.2744 mm = 92.6 dpi, scale 1.
+- The distance is the one thing no display reports; the class by diagonal gives a default (phone 30 cm, laptop 50, desktop monitor 65, television 250: ordinary viewing distances), and the author's comfortable text size at the reference is the one declared constant (settings/scale.json, 18 reference px to start). On his monitor that gives 15.9 px: buffer 16, interface 17. His try of 16/17/18 px fixes the constant (--explain --size N prints the constant that makes N the automatic size: 20.39 for 18).
+- Not read: how KWin or GNOME choose a default scale from a display's size (they scale to integer or fractional steps from dpi, with a built-in-panel test); the kmscon design in docs was not opened. The rule here does not replace the desktop's scale, it sits under it.
+- Fonts: Iosevka 34.9.1, JetBrains Mono 2.304 and Lilex 2.700 are in the binary cache (155 MiB); linked for the user at ~/.local/share/fonts/rust-ide-one, Zed finds Iosevka by family name (no 'failed to load font' in its log), and settings.json is rewritten at each start with the font and sizes.
+
+About
+: editor
