@@ -2,100 +2,6 @@
 
 # Backlog
 
-<a id="rust-ide-repository"></a>
-### The composed Rust IDE in grenudi/rust-ide-one: Zed's settings, rust-analyzer and the bridge pinned by nix (rustnix's way, project-independent), and a Claude Code plugin (lspServers, .mcp.json server rust) agents install
-
-Status
-: open
-
-Note
-: Decisions 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server and 2026-12-02-composition-is-rust-ide-one. The repository exists (README only, main). Ready to build: rust-analyzer from a nix pin, mcp-language-server, the plugin; tests/ide_rename.rs passes against a stand-in (~/.cache/research-rust-ide/composition) and goes green against this.
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: tests/ide_rename.rs with RUST_IDE at its checkout
-
-
-<a id="rust-ide-agent-bridge"></a>
-### Agents rename, find references and read diagnostics through the composition: Claude Code's LSP tool (rust-analyzer) and mcp-language-server's rename, declared in its plugin
-
-Status
-: open
-
-Note
-: Measured 2026-12-02: a cold bridge renames in 7-11 s at 1.6-1.7 GB; it must ask again while rust-analyzer indexes. Until ACP gives agents Zed's own language servers (item rust-ide-acp-lsp-upstream) this rust-analyzer runs beside Zed's, from the same settings.
-
-Blocked by
-: rust-ide-repository
-
-About
-: agent-bridge
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: tests/ide_rename.rs, its ignore taken away
-
-
-<a id="rust-ide-on-the-lab"></a>
-### Zed and the composition on the lab machine, kept by its keeper; the author opens it from his machine by Zed's remote development and watches an agent's rename land
-
-Status
-: open
-
-Blocked by
-: rust-ide-repository,rust-ide-zed-rhizcut
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: the author sees an agent's edit appear in Zed's buffer as it is made
-
-Witness
-: person
-
-
-<a id="rust-ide-bridge-gaps"></a>
-### mcp-language-server's gaps, as upstream items: no sign of readiness while indexing, no exit when its input closes, every workspace file opened in the language server, one target dir per bridge
-
-Status
-: open
-
-Note
-: Seen 2026-12-02 (research rust-ide-rename-measured).
-
-Waits
-: the author's word before anything goes upstream
-
-About
-: agent-bridge
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-
 <a id="rust-ide-acp-lsp-upstream"></a>
 ### Agents work through Zed's own rust-analyzer: ACP's LSP proxy (PR #2154, lsp/servers and lsp/request) in Zed and claude-agent-acp - review, test and support upstream; then the beside-bridge goes
 
@@ -176,3 +82,200 @@ About
 
 Opened
 : 2026-12-02
+
+
+<a id="rust-ide-repository"></a>
+### The composition in grenudi/rust-ide-one as designed: a flake with the rust-analyzer wrapper and its settings, the patched bridge and an install app; settings/rust-analyzer.toml; the plugin
+
+Status
+: open
+
+Note
+: Design: DESIGN.md (decisions 2026-12-03-every-answer-from-its-owner, -the-bridge-patched-then-tried). The set-aside builder/ide-repository is material: its launcher builds at start (nix run) and plugin.json carries a version - both change. Next: the author's review.
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: one-settings, no-client-options, plugin-starts, installed-is-main (tad q design, The proofs)
+
+Rank
+: 1
+
+
+<a id="rust-ide-agent-bridge"></a>
+### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+
+Status
+: open
+
+Blocked by
+: rust-ide-repository
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends
+
+Rank
+: 2
+
+
+<a id="rust-ide-bridge-trial"></a>
+### Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
+
+Status
+: open
+
+Blocked by
+: rust-ide-agent-bridge
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: the same proofs, run with the trial bridge; a decision that keeps or replaces mcp-language-server
+
+Rank
+: 3
+
+
+<a id="rust-ide-on-the-lab"></a>
+### The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
+
+Status
+: open
+
+Waits
+: the author: Zed installed on his own machine, and the lab added as a remote host
+
+Blocked by
+: rust-ide-repository
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: author-sees-edit
+
+Rank
+: 4
+
+
+<a id="rust-ide-composition-limits"></a>
+### Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
+
+Status
+: open
+
+Blocked by
+: rust-ide-agent-bridge
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
+
+Rank
+: 5
+
+
+<a id="rust-ide-tools-table-row"></a>
+### The composition's row in ideal-agent's tools table: what it models (a Rust workspace's symbols, references, diagnostics) and how to ask it - sent to ideal-agent's owner, made by it
+
+Status
+: open
+
+Blocked by
+: rust-ide-agent-bridge
+
+About
+: composition
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: ideal-agent's tools table answers for rust-ide-one with no version in its row
+
+Rank
+: 6
+
+
+<a id="rust-ide-effective-config"></a>
+### rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
+
+Status
+: open
+
+Waits
+: the author's word before anything goes upstream
+
+About
+: language-server
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: an upstream item recorded with the request; sent only on the author's word
+
+Rank
+: 7
+
+
+<a id="rust-ide-bridge-gaps"></a>
+### mcp-language-server's gaps: carried as patches until upstream merges (exit on EOF #140, fresh buffers #141), and open (no readiness, every file opened, no settings #41)
+
+Status
+: open
+
+Note
+: Upstream is unmaintained since 2025-06 (research rust-ide-design-after-ways); each carried patch is an upstream item with --carried-in when the flake carries it.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-02
+
+Needs
+: build

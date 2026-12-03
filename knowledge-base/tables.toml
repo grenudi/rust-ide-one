@@ -51,6 +51,362 @@ to = ["subjects", "backlog"]
 field = "turns.about"
 to = ["subjects", "backlog", "decisions", "research"]
 
+# The design, as rows (decision 2026-12-03-the-design-as-rows). Each part of the composition is a thing of one
+# nature (one-research's seven) and answers the same questions through its owner (one-research decision
+# 2026-12-02-every-thing-answers-the-same-questions): one answers row per part and question. The question "what
+# do you touch" is not typed as text: it is the links table, and every page reads it from there.
+[tables.parts]
+key = ["id"]
+
+[[tables.parts.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.parts.fields]]
+name = "pos"
+type = "integer"
+required = true
+
+[[tables.parts.fields]]
+name = "name"
+type = "string"
+required = true
+
+# one-research's natures of thing: at-rest (a file, a package), runs (a process), arrives (a request, an update),
+# actor (a person or an agent), place, intent (a wish written down: a decision, a test), evidence (something observed)
+[[tables.parts.fields]]
+name = "nature"
+type = "string"
+required = true
+enum = ["at-rest", "runs", "arrives", "actor", "place", "intent", "evidence"]
+
+[[tables.parts.fields]]
+name = "what"
+type = "string"
+required = true
+
+[[tables.parts.fields]]
+name = "about"
+type = "string"
+required = true
+
+# How one part answers one question. The question ids are one-research's (q-which ... q-proof, short here): a
+# copy of another base's ids, with no mover until tad joins another owner's answer (one-research backlog
+# tad-joins-another-owners-answer). form: asked (asked of its owner in a declared shape), declared (written once
+# as data the owner reads), text (only as text someone must read or parse), nobody (no one answers), unknown (not
+# known yet). stage: the stage the answer comes from - source (what is written), lock (a pin), build (what was
+# built), installed (in place on a machine), running (a live process), session (an agent's session) - or none.
+# checked: run (tried on the lab, day), read (from a source), designed (what this design says it will be).
+[tables.answers]
+key = ["part", "question"]
+
+[[tables.answers.fields]]
+name = "part"
+type = "string"
+required = true
+
+[[tables.answers.fields]]
+name = "question"
+type = "string"
+required = true
+enum = ["which", "what", "where", "whose", "ask", "whence", "why", "until", "may", "proof"]
+
+[[tables.answers.fields]]
+name = "answer"
+type = "string"
+required = true
+
+[[tables.answers.fields]]
+name = "form"
+type = "string"
+required = true
+enum = ["asked", "declared", "text", "nobody", "unknown"]
+
+[[tables.answers.fields]]
+name = "stage"
+type = "string"
+required = true
+enum = ["source", "lock", "build", "installed", "running", "session", "none"]
+
+[[tables.answers.fields]]
+name = "checked"
+type = "string"
+required = true
+enum = ["run", "read", "designed"]
+
+[[tables.answers.fields]]
+name = "day"
+type = "date"
+required = true
+
+# the sources or research the answer was read from (ids, comma-separated)
+[[tables.answers.fields]]
+name = "source"
+type = "string"
+
+# What one part touches - uses, starts, reads, is built from: the question "what do you touch", typed once.
+[tables.links]
+key = ["part", "touches"]
+
+[[tables.links.fields]]
+name = "part"
+type = "string"
+required = true
+
+[[tables.links.fields]]
+name = "touches"
+type = "string"
+required = true
+
+[[tables.links.fields]]
+name = "how"
+type = "string"
+required = true
+
+# Whatever is finite or temporary in the composition: what it is, its limit, who owns it, when it ends and who
+# ends it, how the limit is measured, and what is known of it with the day and the source - or nothing known.
+[tables.limits]
+key = ["id"]
+
+[[tables.limits.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.limits.fields]]
+name = "part"
+type = "string"
+required = true
+
+[[tables.limits.fields]]
+name = "finite"
+type = "string"
+required = true
+
+[[tables.limits.fields]]
+name = "owner"
+type = "string"
+required = true
+
+[[tables.limits.fields]]
+name = "ends"
+type = "string"
+required = true
+
+[[tables.limits.fields]]
+name = "measure"
+type = "string"
+required = true
+
+[[tables.limits.fields]]
+name = "known"
+type = "string"
+
+[[tables.limits.fields]]
+name = "day"
+type = "date"
+
+[[tables.limits.fields]]
+name = "source"
+type = "string"
+
+# A proof: a test that shows a part does what the design says, the stage it asks, where it lives (its owner's
+# repository and path) and how it stands; the backlog item it proves done.
+[tables.proofs]
+key = ["id"]
+
+[[tables.proofs.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.proofs.fields]]
+name = "proves"
+type = "string"
+required = true
+
+[[tables.proofs.fields]]
+name = "part"
+type = "string"
+required = true
+
+[[tables.proofs.fields]]
+name = "stage"
+type = "string"
+required = true
+enum = ["source", "lock", "build", "installed", "running", "session"]
+
+[[tables.proofs.fields]]
+name = "lives"
+type = "string"
+required = true
+
+[[tables.proofs.fields]]
+name = "state"
+type = "string"
+required = true
+enum = ["passing", "failing", "ignored", "not-written"]
+
+[[tables.proofs.fields]]
+name = "backlog"
+type = "string"
+
+[[tables.proofs.fields]]
+name = "day"
+type = "date"
+required = true
+
+# An open question of the design: what is asked, for whom (the author decides, a build measures, research reads),
+# how it is settled cheaply, and its answer once it has one.
+[tables.questions]
+key = ["id"]
+
+[[tables.questions.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.questions.fields]]
+name = "asks"
+type = "string"
+required = true
+
+[[tables.questions.fields]]
+name = "about"
+type = "string"
+required = true
+
+[[tables.questions.fields]]
+name = "for"
+type = "string"
+required = true
+enum = ["author", "build", "research"]
+
+[[tables.questions.fields]]
+name = "settle"
+type = "string"
+required = true
+
+[[tables.questions.fields]]
+name = "state"
+type = "string"
+required = true
+enum = ["open", "answered"]
+
+[[tables.questions.fields]]
+name = "answer"
+type = "string"
+
+[[tables.questions.fields]]
+name = "opened"
+type = "date"
+required = true
+
+# What the first draft (decision 2026-12-03-the-composition-design) said, what the design says now, and the way
+# that moved it - or that it held: one row per point, so "what holds and what changes" is read off the data.
+[tables.changes]
+key = ["id"]
+
+[[tables.changes.fields]]
+name = "id"
+type = "string"
+required = true
+pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+[[tables.changes.fields]]
+name = "pos"
+type = "integer"
+required = true
+
+[[tables.changes.fields]]
+name = "verdict"
+type = "string"
+required = true
+enum = ["kept", "changed", "added", "dropped"]
+
+# the way that moved it: one-owner (F1), declared-shape (F2), from-the-thing (F7), state-is-a-record (F3),
+# limits-owned (F5), age-and-source (F8), place-declared (F4), eleven-questions (F10), or none (it held as it was)
+[[tables.changes.fields]]
+name = "way"
+type = "string"
+required = true
+enum = ["one-owner", "declared-shape", "from-the-thing", "state-is-a-record", "limits-owned", "age-and-source", "place-declared", "eleven-questions", "none"]
+
+[[tables.changes.fields]]
+name = "draft"
+type = "string"
+required = true
+
+[[tables.changes.fields]]
+name = "now"
+type = "string"
+required = true
+
+[[tables.changes.fields]]
+name = "decision"
+type = "string"
+
+# Plain words for the rendered design: about a subject, a part or the whole (about = "design"), one aspect each -
+# summary, world, problem, example, ... - said for a reader who has never heard of our projects.
+[tables.plain]
+key = ["about", "aspect"]
+
+[[tables.plain.fields]]
+name = "about"
+type = "string"
+required = true
+
+[[tables.plain.fields]]
+name = "aspect"
+type = "string"
+required = true
+
+[[tables.plain.fields]]
+name = "says"
+type = "string"
+required = true
+
+[[rules.references]]
+field = "parts.about"
+to = ["subjects"]
+
+[[rules.references]]
+field = "answers.part"
+to = ["parts"]
+
+[[rules.references]]
+field = "links.part"
+to = ["parts"]
+
+[[rules.references]]
+field = "links.touches"
+to = ["parts"]
+
+[[rules.references]]
+field = "limits.part"
+to = ["parts"]
+
+[[rules.references]]
+field = "proofs.part"
+to = ["parts"]
+
+[[rules.references]]
+field = "proofs.backlog"
+to = ["backlog"]
+
+[[rules.references]]
+field = "questions.about"
+to = ["subjects", "parts", "backlog"]
+
+[[rules.references]]
+field = "changes.decision"
+to = ["decisions"]
+
 # idealkb:begin - the standing tables of a knowledge base, kept by grenudi/ideal-knowledge-base at the
 # release idealkb.toml names (change them there). Every record names what it is about in about; the base
 # says what about may name in its own [[rules.references]] (field = "TABLE.about", to = its subject tables).

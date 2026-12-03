@@ -240,3 +240,131 @@ By
 
 Takes
 : a shared task list with claims, dependencies, mailboxes and plan approval; ownership by files
+
+
+<a id="rust-analyzer-config-rs"></a>
+### rust-analyzer config.rs at tag 2026-11-23
+
+Url
+: https://github.com/rust-lang/rust-analyzer/blob/2026-11-23/crates/rust-analyzer/src/config.rs
+
+Year
+: 2026
+
+By
+: rust-lang/rust-analyzer
+
+Takes
+: where settings are read (initializationOptions, workspace/configuration, user rust-analyzer.toml under the XDG config dir, workspace rust-analyzer.toml) and their precedence: client above the user file for global options; no way to ask the effective configuration
+
+
+<a id="rust-analyzer-book-configuration"></a>
+### rust-analyzer book: configuration
+
+Url
+: https://rust-analyzer.github.io/book/configuration.html
+
+Year
+: 2026
+
+By
+: rust-lang/rust-analyzer
+
+Takes
+: rust-analyzer.toml is work in progress: many options not supported yet
+
+
+<a id="mcp-language-server-pr-140"></a>
+### mcp-language-server PR #140: exit on stdin EOF, reliable child teardown
+
+Url
+: https://github.com/isaacphi/mcp-language-server/pull/140
+
+Year
+: 2026
+
+By
+: isaacphi/mcp-language-server
+
+Takes
+: the fix for the bridge that outlives its session; open, unmerged
+
+
+<a id="mcp-language-server-pr-141"></a>
+### mcp-language-server PR #141: rename on stale buffers corrupts files
+
+Url
+: https://github.com/isaacphi/mcp-language-server/pull/141
+
+Year
+: 2026
+
+By
+: isaacphi/mcp-language-server
+
+Takes
+: rename_symbol plans against buffers opened before a file was edited on disk and can silently corrupt it; open, unmerged
+
+
+<a id="mcp-language-server-issue-41"></a>
+### mcp-language-server issue #41: how to configure the language server (rust-analyzer)
+
+Url
+: https://github.com/isaacphi/mcp-language-server/issues/41
+
+Year
+: 2025
+
+By
+: isaacphi/mcp-language-server
+
+Takes
+: no way to pass settings: a fixed gopls codelens map as initializationOptions, {} to workspace/configuration; open since 2025-06
+
+
+<a id="rust-analyzer-mcp"></a>
+### zeenix/rust-analyzer-mcp
+
+Url
+: https://github.com/zeenix/rust-analyzer-mcp
+
+Year
+: 2026
+
+By
+: zeenix
+
+Takes
+: a Rust MCP server over rust-analyzer (MIT, v0.4.0): rename returns edits without applying them, refuses while rust-analyzer loads, --config passes settings; README only
+
+
+<a id="claude-code-plugins-reference"></a>
+### Claude Code: plugins reference
+
+Url
+: https://code.claude.com/docs/en/plugins-reference
+
+Year
+: 2026
+
+By
+: Anthropic
+
+Takes
+: lspServers fields (command, initializationOptions, settings, startupTimeout...); CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA and CLAUDE_PROJECT_DIR expanded in an MCP server's command, args and env
+
+
+<a id="claude-code-mcp"></a>
+### Claude Code: MCP and its environment variables
+
+Url
+: https://code.claude.com/docs/en/mcp
+
+Year
+: 2026
+
+By
+: Anthropic
+
+Takes
+: MCP_TIMEOUT, the server start timeout, 30 s by default; the stdio idle timeout

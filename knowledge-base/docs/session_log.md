@@ -37,3 +37,24 @@ Considered
 
 About
 : composition
+
+---
+
+
+<a id="2026-12-03-the-design-redone-with-one-research-s-ways-as"></a>
+### The design redone with one-research's ways, as rows and DESIGN.md, for the author's review
+
+Entry date
+: 2026-12-03
+
+Done
+: Research-lead (Design: rust-ide-one), 2026-12-03: read the draft, one-research's ways (WAYS.md, F4, F10) and the set-aside builder/ide-repository (material only, untouched); a researcher read the draft's thin points from source (research/composition/2026-12-03/sources-read.md). Recorded: research rust-ide-design-after-ways (supersedes rust-ide-composition-looked-around); five decisions superseding 2026-12-03-the-composition-design; tables parts, answers, links, limits, proofs, questions, changes, plain with their records; 14 parts, 140 answers, 17 links, 7 limits, 8 proofs, 11 questions, 19 changes; backlog re-ranked 1-7 with proofs; the author's two turns. DESIGN.md rendered by tad q design; make render writes it and make verify fails when it is stale. README: the base is in knowledge-base/ (one-research pain readme-still-says-data). Built nothing.
+
+Considered
+: tad cannot write a page from a query (one-research backlog tad-renders-a-document-from-a-query, for tad-engine): done one-research's way, a named query piped through jq, with make verify as the mover.
+
+Rejected
+: Writing the failing proofs now: the brief says build nothing and touch no code branch; they are rows (state not-written) and the builder's first work.
+
+About
+: composition

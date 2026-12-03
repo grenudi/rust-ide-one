@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: tad, from its pinned release
         run: TAD_DEST="$HOME/.local/bin" ./knowledge-base/bin/install-tad.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: tad's SQL engine (DuckDB, pinned), for the named query that renders DESIGN.md
+        run: tad engine
       - name: Data valid, canonical, pages fresh
         run: make verify
       - name: Every tracked file has a licence (REUSE.toml), its text present

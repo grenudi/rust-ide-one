@@ -1,0 +1,202 @@
+<!-- Generated from data/ by tad. Do not edit by hand. -->
+
+# Proofs
+
+<a id="ide-rename"></a>
+### ide-rename
+
+Proves
+: Renaming one of two functions named read through the composition changes exactly its uses, and cargo check passes
+
+Part
+: rust-analyzer
+
+Stage
+: build
+
+Lives
+: grenudi/ideal-agent tests/ide_rename.rs (ignored; passes with RUST_IDE at the stand-in)
+
+State
+: ignored
+
+Backlog
+: rust-ide-agent-bridge
+
+Day
+: 2026-12-02
+
+
+<a id="rename-after-edit"></a>
+### rename-after-edit
+
+Proves
+: A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141)
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/, Rust
+
+State
+: not-written
+
+Backlog
+: rust-ide-agent-bridge
+
+Day
+: 2026-12-03
+
+
+<a id="bridge-ends"></a>
+### bridge-ends
+
+Proves
+: When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/, Rust
+
+State
+: not-written
+
+Backlog
+: rust-ide-agent-bridge
+
+Day
+: 2026-12-03
+
+
+<a id="one-settings"></a>
+### one-settings
+
+Proves
+: A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path
+
+Part
+: ra-settings
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/, Rust
+
+State
+: not-written
+
+Backlog
+: rust-ide-repository
+
+Day
+: 2026-12-03
+
+
+<a id="no-client-options"></a>
+### no-client-options
+
+Proves
+: No client carries rust-analyzer options: Zed's settings and the plugin's lspServers name only the wrapper
+
+Part
+: ra-settings
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one tests/, Rust, reading the files the flake builds
+
+State
+: not-written
+
+Backlog
+: rust-ide-repository
+
+Day
+: 2026-12-03
+
+
+<a id="plugin-starts"></a>
+### plugin-starts
+
+Proves
+: The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing
+
+Part
+: plugin
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/, Rust
+
+State
+: not-written
+
+Backlog
+: rust-ide-repository
+
+Day
+: 2026-12-03
+
+
+<a id="installed-is-main"></a>
+### installed-is-main
+
+Proves
+: The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main
+
+Part
+: built-composition
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/, Rust
+
+State
+: not-written
+
+Backlog
+: rust-ide-repository
+
+Day
+: 2026-12-03
+
+
+<a id="author-sees-edit"></a>
+### author-sees-edit
+
+Proves
+: An agent's rename on the lab appears in the author's open Zed buffer as it is made
+
+Part
+: zed
+
+Stage
+: running
+
+Lives
+: the author's eyes: a witnessed step, recorded as a turn
+
+State
+: not-written
+
+Backlog
+: rust-ide-on-the-lab
+
+Day
+: 2026-12-03

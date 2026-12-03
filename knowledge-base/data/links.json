@@ -1,0 +1,17 @@
+{"part":"flake","touches":"built-composition","how":"is built into, by nix build into the gc root"}
+{"part":"built-composition","touches":"rust-analyzer","how":"holds the binary of"}
+{"part":"built-composition","touches":"bridge","how":"holds the binary of"}
+{"part":"plugin","touches":"bridge","how":"starts, through its launcher, from the built composition"}
+{"part":"plugin","touches":"claude-lsp-tool","how":"declares rust-analyzer for, in lspServers"}
+{"part":"agent-session","touches":"plugin","how":"loads"}
+{"part":"agent-session","touches":"bridge","how":"asks over MCP; its end ends it"}
+{"part":"agent-session","touches":"claude-lsp-tool","how":"asks"}
+{"part":"bridge","touches":"rust-analyzer","how":"starts and speaks LSP to"}
+{"part":"claude-lsp-tool","touches":"rust-analyzer","how":"starts and speaks LSP to"}
+{"part":"rust-analyzer","touches":"ra-settings","how":"reads"}
+{"part":"rust-analyzer","touches":"toolchain","how":"runs cargo check and expands macros with"}
+{"part":"rust-analyzer","touches":"target-dir","how":"builds checks into"}
+{"part":"zed","touches":"zed-remote-server","how":"opens the lab project through"}
+{"part":"zed-remote-server","touches":"rust-analyzer","how":"starts and speaks LSP to"}
+{"part":"author","touches":"zed","how":"works in"}
+{"part":"pin-move","touches":"flake","how":"changes flake.lock of"}

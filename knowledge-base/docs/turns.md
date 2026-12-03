@@ -121,3 +121,41 @@ Text
 
 About
 : rust-ide-repository
+
+
+<a id="2026-12-03-013000"></a>
+### 2026-12-03-013000
+
+At
+: 2026-12-03T01:30:00+01:00
+
+By
+: author
+
+Text
+: can we do a proper design research and plan first, especially with findings from one-research taken into consideration ? ... and then an agent armed with these can outlane the design, and a builder armed with them start implementing it. (relayed by the Top Coordinator in plan-rust-ide-design-after-ways.md, written 01:30; the moment he said it is not known, only that it was before)
+
+About
+: rust-ide-repository
+
+After
+: 2026-12-03-012257
+
+
+<a id="2026-12-03-013001"></a>
+### 2026-12-03-013001
+
+At
+: 2026-12-03T01:30:01+01:00
+
+By
+: author
+
+Text
+: and design goes properly into kb of rust-ide-one and and a render into .md from it (relayed by the Top Coordinator in the same note; moment not known, before 01:30)
+
+About
+: rust-ide-repository
+
+After
+: 2026-12-03-013000
