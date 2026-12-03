@@ -172,3 +172,18 @@ Done
 
 About
 : ide-threads
+
+---
+
+
+<a id="2026-12-03-threads-login-and-peers"></a>
+### Where a thread's login comes from
+
+Entry date
+: 2026-12-03
+
+Done
+: Recorded the author's turn. Read the live thread's processes (variable names only, one value's length), Zed's log and Claude Code's session registry; ran the Zed-installed Claude headless in a throwaway folder (auth status, one prompt). Found: the thread is not signed in; it joins the desktop sessions' peer list. The checks that need a signed-in turn wait on his one sign-in. Closed the throwaway folder; his Zed and thread were left as they are, his.
+
+About
+: ide-threads

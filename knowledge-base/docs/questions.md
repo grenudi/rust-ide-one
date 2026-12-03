@@ -608,3 +608,25 @@ State
 
 Opened
 : 2026-12-03
+
+
+<a id="ide-threads-messaging"></a>
+### ide-threads-messaging
+
+Asks
+: A thread appears in the desktop sessions' peer list: can a coordinator message a thread, and can a thread send its report back with SendMessage, instead of a report file?
+
+About
+: ide-threads
+
+For
+: build
+
+Settle
+: Once a thread is signed in: one message each way between a throwaway thread and a throwaway desktop session.
+
+State
+: open
+
+Opened
+: 2026-12-03
