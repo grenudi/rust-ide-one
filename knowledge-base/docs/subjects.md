@@ -28,3 +28,45 @@ What
 
 What
 : rust-ide-one as one declared whole: which editor, language server and bridges, at which versions, built how, where it runs and how the author opens it
+
+
+<a id="ide-features"></a>
+### What makes it a proper IDE
+
+What
+: The list of features a proper IDE has, with Visual Studio for C# as the reference: what we have, the gaps and who closes them (the features table, FEATURES.md)
+
+
+<a id="ide-languages"></a>
+### The languages the composition's files use
+
+What
+: Nix, Makefile, TOML, JSON, YAML, Markdown, shell, Rust: the best free server for each and how the composition pins it
+
+
+<a id="ide-schemas"></a>
+### Schemas for config files
+
+What
+: JSON Schema completion and error marks for TOML and other config files: who owns each format's schema and who wires it
+
+
+<a id="ide-scale"></a>
+### The IDE's scale on the display
+
+What
+: How big Zed draws on this machine's display, who decides it, and the rule from the display's own size
+
+
+<a id="ide-fonts"></a>
+### The IDE's font
+
+What
+: The free monospace fonts compared for compact, dense code, the default and the narrower alternative
+
+
+<a id="ide-agents-use"></a>
+### Every agent works through the IDE
+
+What
+: Which sessions load the plugin, whether agents open a Zed window the author can watch, and how every agent that works on code gets the IDE

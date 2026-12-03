@@ -30,3 +30,93 @@ Says
 
 Condenses
 : 2026-12-03-the-bridge-patched-then-tried, rust-ide-rename-measured
+
+
+### Row 3
+
+About
+: ide-features
+
+Date
+: 2026-12-03
+
+Says
+: Visual Studio for C# as the reference, 42 rows (the features table, FEATURES.md): navigation, editing, diagnostics, rename strong through rust-analyzer; gaps are test explorer, debugger, profiler, config schemas, languages beyond Rust, scale, font, agents. Proposed, for the author's review: decision 2026-12-03-the-features-are-rows-visual-studio-the-reference; research rust-ide-visual-studio-reference; items rust-ide-features-list-kept, rust-ide-run-debug-profile. Nothing built.
+
+Condenses
+: 2026-12-03-proper-ide-research, 2026-12-03-the-features-are-rows-visual-studio-the-reference, rust-ide-visual-studio-reference
+
+
+### Row 4
+
+About
+: ide-schemas
+
+Date
+: 2026-12-03
+
+Says
+: Zed's TOML is colours only; Tombi (nixpkgs 1.11.3) adds schema completion and marks from #:schema. osfact publishes schemas and 27 of 119 TOML files in linux-phone-oco pin one; tad's and idealkb's files have none. Proposed: the composition pins Tombi, the owners publish (decision 2026-12-03-toml-through-tombi-from-the-owners-schemas; research rust-ide-toml-schemas-measured). Items rust-ide-toml-schemas-in-zed (build), rust-ide-schema-tad, rust-ide-schema-idealkb, rust-ide-schema-pins-missing (owners, via the Top). Not run: Tombi on a part file.
+
+Condenses
+: 2026-12-03-toml-through-tombi-from-the-owners-schemas, rust-ide-toml-schemas-measured
+
+
+### Row 5
+
+About
+: ide-scale
+
+Date
+: 2026-12-03
+
+Says
+: Measured: KDE on Wayland, scale 1.0, 1920x1080 on 527x296 mm = 92.5 dpi; Zed draws 15 px buffer, 16 px UI (defaults). The display's data says 1.0; 'small' is the author's distance. Proposed: KDE owns the screen scale, Zed px to pixels, the composition two font sizes set by one rule from the output's mm and a declared distance, fitted to his try of 16/17/18 px (decision 2026-12-03-scale-is-three-owners-one-rule; research rust-ide-scale-measured; item rust-ide-scale-rule, witness). Nothing changed.
+
+Condenses
+: 2026-12-03-scale-is-three-owners-one-rule, rust-ide-scale-measured
+
+
+### Row 6
+
+About
+: ide-fonts
+
+Date
+: 2026-12-03
+
+Says
+: Zed ships Lilex (free, 0.6 em). Densest free font still kept: Iosevka (0.5 em, about 20 percent more columns); safe taller one: JetBrains Mono; all OFL and in the locked nixpkgs. Proposed: keep Lilex until the author sees Lilex, Iosevka and JetBrains Mono side by side (decision 2026-12-03-font-lilex-now-iosevka-narrow; research rust-ide-fonts-compared; item rust-ide-font-default, witness). Nothing installed.
+
+Condenses
+: 2026-12-03-font-lilex-now-iosevka-narrow, rust-ide-fonts-compared
+
+
+### Row 7
+
+About
+: ide-languages
+
+Date
+: 2026-12-03
+
+Says
+: File kinds used: SQL, Markdown, JSON, Rust, TOML, shell, YAML, Nix, Makefile. Each has a free server in the locked nixpkgs except Makefile (lint and format only) and DuckDB SQL (not known). Proposed: one pinned server per kind through the flake and settings/zed.json, Nix, Makefile and TOML first (decision 2026-12-03-each-kind-gets-its-pinned-server; research rust-ide-languages-measured; items rust-ide-nix-make-toml-support, rust-ide-json-yaml-markdown-shell-support). Nothing installed or started.
+
+Condenses
+: 2026-12-03-each-kind-gets-its-pinned-server, rust-ide-languages-measured
+
+
+### Row 8
+
+About
+: ide-agents-use
+
+Date
+: 2026-12-03
+
+Says
+: Today no, not every agent uses the IDE: the plugin loads only in sessions started in ideal-agent, rust-ide-one or lab-tools; our launchers start in /home/mll; a bridge is 1.6 GB and fixed to one workspace. ACP reaches only agents run in Zed. Proposed: a lazy bridge front, then the plugin in user settings, windows on the author's request only (decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front; research rust-ide-agents-use-the-ide; items rust-ide-bridge-lazy-per-call, rust-ide-enable-for-every-session, rust-ide-show-in-the-ide).
+
+Condenses
+: 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front, rust-ide-agents-use-the-ide

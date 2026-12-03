@@ -11,3 +11,5 @@
 {"id":"2026-12-03-104512","at":"2026-12-03T10:45:12+01:00","by":"author","text":"do what best fits our ways","about":"rust-ide-agent-bridge","after":null}
 {"id":"2026-12-03-104513","at":"2026-12-03T10:45:13+01:00","by":"author","text":"its the same lab machine that we are on. about bridges we'll see on practise","about":"rust-ide-on-the-lab","after":null}
 {"id":"2026-12-03-105813","at":"2026-12-03T10:58:13+01:00","by":"author","text":"as i understood, remote development is still part of the design and can be used in future ? over network protocols through vpn and so on ?","about":"rust-ide-on-the-lab","after":null}
+{"id":"2026-12-03-112954","at":"2026-12-03T11:29:54+01:00","by":"author","text":"and another thing, is to have full support, ide, at least for files that rust-ide-one project itself is using, like nix, makefile, and maybe others","about":"ide-languages","after":null}
+{"id":"2026-12-03-112955","at":"2026-12-03T11:29:55+01:00","by":"author","text":"will every agent of our will use the ide from now on when they need to work on code ? (spawn the window that i could see if needed and so on)","about":"ide-agents-use","after":null}

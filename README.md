@@ -21,6 +21,7 @@ that led to them are this repository's tad base; ask it (`tad q about`), never r
 - `tests/`, `Cargo.toml` - the composition's proofs, in Rust: `nix run .#install`, then `cargo test` (no-client-options, one-settings, installed-is-main, plugin-starts, bridge-ends, rename-after-edit)
 
 - `DESIGN.md` - the design for people, rendered from the base's rows by `tad q design` (`make render`); change the rows, never the page
+- `FEATURES.md` - what makes it a proper IDE against Visual Studio for C#: the features table, the languages, schemas, scale, fonts and agents, rendered by `tad q features-doc` (`make render`); change the rows, never the page
 - `knowledge-base/` - the tad base: its tables, data, records, queries, pages, research and tools ([its README](knowledge-base/README.md)); `tad.toml` names it, `idealkb.toml` pins the idealkb release it follows
 - `.github/` - CI: `make verify` and the licence check
 - `LICENSE`, `REUSE.toml` - 0BSD for everything written here; what comes from Zed stays GPL/AGPL in grenudi/zed

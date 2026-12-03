@@ -368,3 +368,163 @@ By
 
 Takes
 : MCP_TIMEOUT, the server start timeout, 30 s by default; the stdio idle timeout
+
+
+<a id="zed-linux-docs"></a>
+### Zed on Linux (docs)
+
+Url
+: https://zed.dev/docs/linux
+
+Takes
+: On X11 the scale is GPUI_X11_SCALE_FACTOR, else Xft.dpi, else RandR from resolution and physical size; nothing is said of Wayland
+
+
+<a id="zed-default-settings"></a>
+### Zed default settings.json
+
+Url
+: https://raw.githubusercontent.com/zed-industries/zed/main/assets/settings/default.json
+
+Takes
+: buffer_font_family .ZedMono, buffer_font_size 15, ui_font_size 16, buffer_line_height comfortable, agent_servers {}
+
+
+<a id="zed-fonts-readme"></a>
+### zed-industries/zed-fonts README
+
+Url
+: https://github.com/zed-industries/zed-fonts
+
+Takes
+: Zed's default fonts are IBM Plex Sans and Lilex; .ZedMono and .ZedSans resolve to them; earlier Zed Mono was a custom Iosevka build
+
+
+<a id="zed-toml-docs"></a>
+### Zed docs: TOML
+
+Url
+: https://zed.dev/docs/languages/toml
+
+Takes
+: TOML is an extension with tree-sitter highlighting only; a language server is the Tombi extension
+
+
+<a id="zed-yaml-docs"></a>
+### Zed docs: YAML
+
+Url
+: https://zed.dev/docs/languages/yaml
+
+Takes
+: YAML is native with redhat yaml-language-server, schemas from SchemaStore or the lsp settings or a modeline; Prettier formats
+
+
+<a id="zed-markdown-docs"></a>
+### Zed docs: Markdown
+
+Url
+: https://zed.dev/docs/languages/markdown
+
+Takes
+: Markdown is native, tree-sitter, language server N/A, Prettier formats
+
+
+<a id="zed-makefile-docs"></a>
+### Zed docs: Makefile
+
+Url
+: https://zed.dev/docs/languages/makefile
+
+Takes
+: Makefile support is the community Make extension (caius/zed-make): tree-sitter, no language server
+
+
+<a id="tombi-json-schema"></a>
+### Tombi: JSON Schema
+
+Url
+: https://tombi-toml.github.io/tombi/docs/json-schema/
+
+Takes
+: Schema priority: #:schema directive (Taplo-compatible), tombi.toml, SchemaStore; raw GitHub URLs; embedded schemas tombi://; 24 h cache; private GitHub fetch with GH_TOKEN
+
+
+<a id="taplo-directives"></a>
+### Taplo: directives
+
+Url
+: https://taplo.tamasfe.dev/configuration/directives.html
+
+Takes
+: #:schema PATH-OR-URL as the first comment of a TOML file associates a JSON Schema
+
+
+<a id="zed-agent-panel-docs"></a>
+### Zed docs: agent panel
+
+Url
+: https://zed.dev/docs/ai/agent-panel
+
+Takes
+: Following the agent: Zed's view follows an agent's reads and edits
+
+
+<a id="fonts-comparison-favtutor"></a>
+### 41 coding fonts tested (favtutor)
+
+Url
+: https://favtutor.com/best-coding-fonts
+
+Takes
+: Cell width and x-height per font: Iosevka 0.5 em, JetBrains Mono 0.6 em x-height 0.55; licences and release days
+
+
+<a id="fonts-list-dracula"></a>
+### 14 best fonts for programming in 2026
+
+Url
+: https://draculatheme.com/blog/best-fonts-for-programming-2026
+
+Takes
+: Other candidates: Google Sans Code, Intel One Mono, Geist Mono, Martian Mono, Azeret Mono, Red Hat Mono
+
+
+<a id="lilex"></a>
+### Lilex
+
+Url
+: https://lilex.myrt.co
+
+Takes
+: Zed's bundled default monospace font
+
+
+<a id="osfact-readme"></a>
+### lab-tools osfact README (schema/)
+
+Url
+: https://github.com/linux-phone-oco/lab-tools/blob/main/osfact/README.md
+
+Takes
+: osfact publishes a JSON Schema per file kind, generated from its types, and each file pins it in #:schema
+
+
+<a id="kmscon-scale-design"></a>
+### kmscon: where a readable console size belongs (DESIGN.md)
+
+Url
+: https://github.com/linux-phone-oco/docs/blob/main/upstream/kmscon/kmscon-auto-size-from-physical-size/DESIGN.md
+
+Takes
+: The kernel knows the panel's mm; each consumer decides readable size: phoc ceil(dpi/180), mutter 135 dpi target, KWin target by device class; cap keeps 360x540 logical px
+
+
+<a id="zed-cli-help"></a>
+### zeditor --help (the composition's Zed 1.30.2, run locally)
+
+Url
+: https://zed.dev/docs/cli
+
+Takes
+: -n new workspace, -a add to the open workspace, -e open in an existing window, -w wait, path:line:column
