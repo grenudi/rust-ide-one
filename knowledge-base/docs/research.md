@@ -659,3 +659,27 @@ His choice (witnessed, 2026-12-03): Iosevka at 18 px for the buffer. 18 is the a
 
 About
 : editor
+
+
+<a id="rust-ide-lazy-front-built"></a>
+### rust-ide-lazy-front-built
+
+Date
+: 2026-12-03
+
+Brief
+: The lazy front starts no rust-analyzer in a session with no Rust project and a bridge for a project only when a call works in it; its tools are the bridge's own
+
+Question
+: Can the bridge be enabled in every session at a cost near zero outside Rust?
+
+Found
+: Built and measured 2026-12-03 (item rust-ide-bridge-lazy-per-call; FEATURES.md's front):
+- rust-ide-front (src/front.rs, src/front_main.rs, src/mcp.rs): an MCP server in Rust that answers initialize and tools/list at once and starts a bridge (mcp-language-server with its rust-analyzer, patched) only for a Rust project a tool call works in: the project is the outermost Cargo workspace above the call's file path, else the nearest Cargo.toml (worktrees included); a call with only a symbol name goes to the project last worked in, else the session's own folder if that is a Cargo project, else a clear refusal. It records each bridge's memory (a line to ~/.local/state/rust-ide-one/bridge-memory.jsonl at 20 s after start, at an idle stop and at the session's end), stops a bridge idle 20 minutes (RUST_IDE_FRONT_IDLE_MINUTES), and ends every bridge with the session (its process group is killed). Its tool list is tests/fixtures/bridge-tools.json, captured from the bridge and held equal to the bridge's own answer by a test (so a pin move that changes the tools fails it).
+- A session in a folder with no Cargo project: the front alone, no bridge, no rust-analyzer (its process family is only itself); initialize answered in under 2 s (in practice milliseconds). A session whose folder is /home/mll (no Cargo.toml there) that works on a lab-tools worktree by a file path: hover answered after 10.6 s by a bridge started for it (the first start loads the workspace); the same front renames on a fixture project elsewhere than the session's folder.
+- The first version of the front called `date` at each housekeeping tick, which showed up as a child process of the front in the proof that it starts nothing: the day is read only when a line is written. Its housekeeping ticks every 5 s (one blocked read with a timeout, near zero cost).
+- The bridge proofs (bridge-ends, rename-after-edit, bridge-memory, one-settings through the bridge) now ask the installed bridge itself, not the plugin's server, so the front's group kill cannot hide a bridge that does not end by itself.
+- Not known yet: the plugin's front in a real model session (the lab CLI is not logged in); `references` by name remains the unreliable tool the earlier measure found.
+
+About
+: agent-bridge

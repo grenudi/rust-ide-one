@@ -1,0 +1,6 @@
+#!/bin/sh
+# The plugin's launcher: starts the installed front - the MCP server that answers at once and starts a bridge only
+# for a Rust project the session works in - building nothing. The installed place is named once, in install-root
+# (the flake's install app writes there); the front gives each project's bridge its own cargo build folder.
+root="$(dirname "$0")/.."
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/$(cat "$root/install-root")/bin/rust-ide-front"

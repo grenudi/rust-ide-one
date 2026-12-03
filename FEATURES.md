@@ -605,14 +605,11 @@ Zed can host a coding agent in its own panel, and the author can follow that age
    *Witness:* the author must see it
 8. **`rust-ide-toml-schemas-in-zed`** - TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
    *Proof:* a test in Rust that runs the pinned tombi lint on a part file with a misspelled key and fails unless it reports that key; then the author sees the mark in Zed
-9. **`rust-ide-bridge-lazy-per-call`** - The bridge becomes a front that starts rust-analyzer lazily for the workspace a call names and ends it when idle, so the plugin can be enabled for every session
-   *Proof:* a test in Rust: a front started in a folder with no Cargo.toml holds under 50 MB and starts no rust-analyzer; the first call naming a Rust path starts one; it ends after the idle time
-   *Waits on:* rust-ide-bridge-gaps
-10. **`rust-ide-enable-for-every-session`** - The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
+9. **`rust-ide-enable-for-every-session`** - The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
    *Proof:* a session started in /home/mll lists the rust tools and renames a symbol in a worktree under ~/.local/share/agent-worktrees
    *Waits on:* rust-ide-bridge-lazy-per-call
    *Waits for:* the author's word: it is his ~/.claude/settings.json
-11. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
+10. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
    *Proof:* the same per-language test as rust-ide-nix-make-toml-support
    *Waits on:* rust-ide-nix-make-toml-support
 

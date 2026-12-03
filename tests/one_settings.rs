@@ -54,8 +54,7 @@ fn clippy_shows_through_the_plugins_lsp_launcher() {
 #[test]
 fn clippy_shows_through_the_bridge() {
     let ws = common::lint_workspace("bridge");
-    let launcher = common::plugin().join("bin/rust-ide-bridge");
-    let (mut bridge, _) = common::Mcp::start(Command::new(launcher), &ws);
+    let (mut bridge, _) = common::Mcp::start(common::bridge(&ws), &ws);
     let file = ws.join("src/lib.rs");
     let began = std::time::Instant::now();
     loop {

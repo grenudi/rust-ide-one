@@ -144,13 +144,13 @@ Finite
 : Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds
 
 Owner
-: The composition owns the per-bridge figure; the number running at once is owned by whoever starts sessions (orchestration); no budget is set - the author: 'we'll see in practice' (2026-12-03)
+: The composition owns the per-bridge figure; the front caps one session at 4 bridges (RUST_IDE_FRONT_MAX_BRIDGES); how many sessions run at once is orchestration's, no budget set - the author: 'we'll see in practice' (2026-12-03)
 
 Ends
-: With each bridge
+: With each bridge (idle 20 minutes, or its session)
 
 Measure
-: Proof bridge-memory (tests/bridge_memory.rs): peak resident (VmHWM) and proportional size of the bridge's family from /proc; run it with BRIDGE_MEMORY_WORKSPACE on a real workspace
+: The front records each bridge's memory itself: a line at 20 s after start, at an idle stop and at the session's end in ~/.local/state/rust-ide-one/bridge-memory.jsonl; proof bridge-memory measures on demand
 
 Known
 : lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB

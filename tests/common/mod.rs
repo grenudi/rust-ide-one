@@ -378,3 +378,10 @@ pub fn family(pid: u32) -> Vec<u32> {
     }
     family
 }
+
+/// The installed bridge itself (not the front), started for a workspace: what the bridge proofs ask.
+pub fn bridge(workspace: &Path) -> Command {
+    let mut command = Command::new(installed().join("bin/rust-ide-bridge"));
+    command.arg("--workspace").arg(workspace);
+    command
+}
