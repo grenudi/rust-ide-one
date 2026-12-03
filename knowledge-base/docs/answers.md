@@ -2969,78 +2969,6 @@ Part
 : zed
 
 Question
-: what
-
-Answer
-: An editor; with remote development its window is local and the project on the lab
-
-Form
-: declared
-
-Stage
-: running
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 123
-
-Part
-: zed
-
-Question
-: where
-
-Answer
-: The author's machine, not recorded (question author-machine)
-
-Form
-: unknown
-
-Stage
-: none
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 124
-
-Part
-: zed
-
-Question
-: whose
-
-Answer
-: Zed Industries makes it; the author installs it - until the rhizcut (decision 2026-12-03-zed-server-follows-the-client)
-
-Form
-: declared
-
-Stage
-: installed
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 125
-
-Part
-: zed
-
-Question
 : ask
 
 Answer
@@ -3059,31 +2987,7 @@ Day
 : 2026-12-03
 
 
-### Row 126
-
-Part
-: zed
-
-Question
-: whence
-
-Answer
-: Upstream's stable release
-
-Form
-: declared
-
-Stage
-: installed
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 127
+### Row 123
 
 Part
 : zed
@@ -3107,31 +3011,7 @@ Day
 : 2026-12-03
 
 
-### Row 128
-
-Part
-: zed
-
-Question
-: until
-
-Answer
-: Until its own update; an update changes the lab server it needs
-
-Form
-: declared
-
-Stage
-: installed
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 129
+### Row 124
 
 Part
 : zed
@@ -3155,31 +3035,7 @@ Day
 : 2026-12-03
 
 
-### Row 130
-
-Part
-: zed
-
-Question
-: proof
-
-Answer
-: Not installed; whether he sees agents' edits live is not measured (proof author-sees-edit)
-
-Form
-: unknown
-
-Stage
-: none
-
-Checked
-: read
-
-Day
-: 2026-12-03
-
-
-### Row 131
+### Row 125
 
 Part
 : zed-remote-server
@@ -3206,7 +3062,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 132
+### Row 126
 
 Part
 : zed-remote-server
@@ -3233,7 +3089,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 133
+### Row 127
 
 Part
 : zed-remote-server
@@ -3260,7 +3116,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 134
+### Row 128
 
 Part
 : zed-remote-server
@@ -3287,7 +3143,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 135
+### Row 129
 
 Part
 : zed-remote-server
@@ -3314,7 +3170,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 136
+### Row 130
 
 Part
 : zed-remote-server
@@ -3341,7 +3197,7 @@ Source
 : rust-ide-design-after-ways
 
 
-### Row 137
+### Row 131
 
 Part
 : zed-remote-server
@@ -3365,7 +3221,7 @@ Day
 : 2026-12-03
 
 
-### Row 138
+### Row 132
 
 Part
 : zed-remote-server
@@ -3389,7 +3245,7 @@ Day
 : 2026-12-03
 
 
-### Row 139
+### Row 133
 
 Part
 : zed-remote-server
@@ -3413,7 +3269,7 @@ Day
 : 2026-12-03
 
 
-### Row 140
+### Row 134
 
 Part
 : zed-remote-server
@@ -3432,6 +3288,150 @@ Stage
 
 Checked
 : designed
+
+Day
+: 2026-12-03
+
+
+### Row 135
+
+Part
+: zed
+
+Question
+: what
+
+Answer
+: An editor; local on the lab machine today (the composition's rust-ide-zed command, its own data folder, the composition's settings), or a window elsewhere with remote development
+
+Form
+: declared
+
+Stage
+: installed
+
+Checked
+: read
+
+Day
+: 2026-12-03
+
+
+### Row 136
+
+Part
+: zed
+
+Question
+: where
+
+Answer
+: Local: the lab machine the author works on, ~/.local/bin/rust-ide-zed linked to the gc root's command by the install app. Remote: his own machine, not installed (question author-machine answered: the lab itself for now)
+
+Form
+: asked
+
+Stage
+: installed
+
+Checked
+: read
+
+Day
+: 2026-12-03
+
+
+### Row 137
+
+Part
+: zed
+
+Question
+: whose
+
+Answer
+: Zed Industries makes it; the install app installs it from the composition; the author runs it (decisions 2026-12-03-zed-local-now-remote-kept, 2026-12-03-zed-server-follows-the-client)
+
+Form
+: declared
+
+Stage
+: installed
+
+Checked
+: read
+
+Day
+: 2026-12-03
+
+
+### Row 138
+
+Part
+: zed
+
+Question
+: whence
+
+Answer
+: nixpkgs' zed-editor at the locked revision - an upstream stable release until the rhizcut: nix eval --raw .#packages.SYSTEM.zed.version
+
+Form
+: asked
+
+Stage
+: lock
+
+Checked
+: read
+
+Day
+: 2026-12-03
+
+
+### Row 139
+
+Part
+: zed
+
+Question
+: until
+
+Answer
+: Local: until a pin move lands (auto_update is off). Remote: until its own update, which changes the lab server it needs
+
+Form
+: declared
+
+Stage
+: installed
+
+Checked
+: read
+
+Day
+: 2026-12-03
+
+
+### Row 140
+
+Part
+: zed
+
+Question
+: proof
+
+Answer
+: Local, 2026-12-03: opened on the GTX 1080 and started the composition's rust-analyzer wrapper (research rust-ide-zed-on-the-lab-measured); whether he sees agents' edits live is not measured (proof author-sees-edit)
+
+Form
+: unknown
+
+Stage
+: running
+
+Checked
+: read
 
 Day
 : 2026-12-03

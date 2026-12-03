@@ -10,3 +10,4 @@
 {"id":"2026-12-03-020739","at":"2026-12-03T02:07:39+01:00","by":"author","text":"Approve, build it","about":"rust-ide-repository","after":null}
 {"id":"2026-12-03-104512","at":"2026-12-03T10:45:12+01:00","by":"author","text":"do what best fits our ways","about":"rust-ide-agent-bridge","after":null}
 {"id":"2026-12-03-104513","at":"2026-12-03T10:45:13+01:00","by":"author","text":"its the same lab machine that we are on. about bridges we'll see on practise","about":"rust-ide-on-the-lab","after":null}
+{"id":"2026-12-03-105813","at":"2026-12-03T10:58:13+01:00","by":"author","text":"as i understood, remote development is still part of the design and can be used in future ? over network protocols through vpn and so on ?","about":"rust-ide-on-the-lab","after":null}
