@@ -669,3 +669,78 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="kernel-c-references-rename"></a>
+### kernel-c-references-rename
+
+Proves
+: On a walleye kernel worktree built for drivers/soc/qcom and drivers/clk/qcom: references of qcom_cc_really_probe through the front find all 100 files that use it, a rename across them lands in all, and the renamed tree builds; nothing starts in a session that touches no C
+
+Part
+: zed
+
+Stage
+: session
+
+Lives
+: grenudi/rust-ide-one tests/kernel.rs (ignored: needs RUST_IDE_KERNEL_WORKTREE and RUST_IDE_KERNEL_OBJTREE)
+
+State
+: passing
+
+Backlog
+: rust-ide-c-kernel
+
+Day
+: 2026-12-03
+
+
+<a id="kernel-dts-kconfig"></a>
+### kernel-dts-kconfig
+
+Proves
+: A devicetree label resolves to its node (a rename from &label changes the node's label in the included file); a Kconfig symbol resolves to its definition; each by the front, one server of the kind touched, none before
+
+Part
+: zed
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/kernel.rs
+
+State
+: passing
+
+Backlog
+: rust-ide-c-kernel
+
+Day
+: 2026-12-03
+
+
+<a id="compdb-from-kbuild-records"></a>
+### compdb-from-kbuild-records
+
+Proves
+: A compile record of kbuild (captured from a walleye build) becomes an entry with the command and the source; archives and links are not; what kbuild chains after the compile is cut
+
+Part
+: zed
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one src/compdb.rs (unit)
+
+State
+: passing
+
+Backlog
+: rust-ide-c-kernel
+
+Day
+: 2026-12-03

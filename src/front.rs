@@ -95,17 +95,17 @@ pub fn call_file(arguments: &Value) -> Option<PathBuf> {
 }
 
 /// Where a call goes: its file's kind and project; a call that names no file (definition and references take a symbol
-/// name) goes to the Rust bridge last worked with, else
+/// name) goes to the bridge last worked with (of any kind: a kernel tree's clangd, a Rust workspace's analyzer), else
 /// to the session's own folder if that is a Cargo project. A file of no known kind, or outside any project of its kind,
 /// is refused naming it, never sent to some other project's bridge.
 pub fn route(
     table: &Table,
     arguments: &Value,
-    last_rust: Option<&Key>,
+    last_bridge: Option<&Key>,
     cwd: &Path,
 ) -> Result<Route, String> {
     let Some(file) = call_file(arguments) else {
-        return last_rust
+        return last_bridge
             .cloned()
             .map(Route::Bridge)
             .or_else(|| {
@@ -155,7 +155,7 @@ pub struct Front {
     socket: PathBuf,
     cwd: PathBuf,
     tools: Value,
-    last_rust: Option<Key>,
+    last_bridge: Option<Key>,
 }
 
 impl Front {
@@ -168,7 +168,7 @@ impl Front {
             socket,
             cwd,
             tools,
-            last_rust: None,
+            last_bridge: None,
         }
     }
 
@@ -195,13 +195,20 @@ impl Front {
     fn call(&mut self, params: &Value) -> Value {
         let name = params["name"].as_str().unwrap_or("");
         let arguments = &params["arguments"];
-        match route(&self.table, arguments, self.last_rust.as_ref(), &self.cwd) {
+        match route(&self.table, arguments, self.last_bridge.as_ref(), &self.cwd) {
             Err(why) => tool_error(&why),
             Ok(Route::Lint { lint, file, root }) => self.lint(name, &lint, &file, &root),
             Ok(Route::Bridge(key)) => match self.forward(&key, name, arguments) {
                 Ok(result) => {
-                    if self.table.cargo_server() == Some(key.server.as_str()) {
-                        self.last_rust = Some(key);
+                    // Only a server that answers by symbol name (the table says which) is followed by a call that
+                    // names no file, and only after an answer, not a tool error.
+                    let by_name = self
+                        .table
+                        .servers
+                        .get(&key.server)
+                        .is_some_and(|s| s.by_name);
+                    if by_name && result["isError"] != true {
+                        self.last_bridge = Some(key);
                     }
                     result
                 }

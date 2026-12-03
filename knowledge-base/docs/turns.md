@@ -651,3 +651,35 @@ Text
 
 About
 : 2026-12-03-one-owner-per-zed-setting
+
+
+<a id="2026-12-03-182000"></a>
+### 2026-12-03-182000
+
+At
+: 2026-12-03T18:20:00+01:00
+
+By
+: author
+
+Text
+: what about C language, agents work offten involves dealing with C isnt it ?
+
+About
+: editor
+
+
+<a id="2026-12-03-182100"></a>
+### 2026-12-03-182100
+
+At
+: 2026-12-03T18:21:00+01:00
+
+By
+: author
+
+Text
+: yes, that what i was driving at. would be silly to still rely on agents grepping and sedding kernel files
+
+About
+: editor

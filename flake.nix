@@ -108,7 +108,7 @@
         zedFromTable = {
           lsp = pkgs.lib.mapAttrs' (name: s: pkgs.lib.nameValuePair s.zed.name {
             binary = { path = "${serverWrappers.${name}}/bin/rust-ide-ls-${name}"; arguments = [ ]; };
-          }) (pkgs.lib.filterAttrs (name: _: name != "rust-analyzer") languages.servers);
+          }) (pkgs.lib.filterAttrs (name: s: name != "rust-analyzer" && !(s.zed.agents_only or false)) languages.servers);
           languages = pkgs.lib.mapAttrs' (_: s: pkgs.lib.nameValuePair s.zed.language { language_servers = s.zed.language_servers; })
             (pkgs.lib.filterAttrs (_: s: s.zed ? language) languages.servers);
           # Zed installs these itself at its start, so it never suggests one: each kind's grammar extension and each

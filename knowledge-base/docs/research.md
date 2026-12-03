@@ -972,3 +972,22 @@ Sources
 
 About
 : editor
+
+
+<a id="c-kernel-dts-kconfig-servers"></a>
+### c-kernel-dts-kconfig-servers
+
+Date
+: 2026-12-03
+
+Brief
+: C by clangd from a database made of kbuild's own .cmd records, devicetree by nixpkgs dts-lsp, Kconfig by kconfig-lsp: what each gives agents and Zed
+
+Question
+: How do agents get references and rename for kernel C, devicetree and Kconfig, without grep and sed, under the broker's budget?
+
+Found
+: C: clangd (nixpkgs clang-tools 21.1.8) with --background-index at low priority, -j=2, pch on disk. Its compilation database comes from the kernel build itself: kbuild leaves a .NAME.o.cmd beside every object (savedcmd_ = the exact command, source_ = the file); rust-ide-compdb (Rust, src/compdb.rs) turns them into compile_commands.json for exactly the config built. bear was weighed and not chosen (it needs the whole kernel built again under it); the kernel's own gen_compile_commands.py reads the same files but is Python (practice 21). Measured on a walleye worktree at the drv commit (O= built for drivers/soc/qcom and drivers/clk/qcom, 275 compiles): clangd 453 MiB proportional after start, 586 MiB peak resident after 100 files indexed and renamed; first references on qcom_cc_really_probe (100 files) 136 s with the index cold, 5 s warm; clangd refuses a rename over 50 files by default (--rename-file-limit=500 set). A full-tree figure (4500 compiles) is not measured: the declared 1000 MiB is the measure of the subset with headroom, and the broker re-measures. Devicetree: nixpkgs dts-lsp 0.1.7 (igor-prusov): definition, references, rename, document symbols; no hover or workspace symbols, so the bridge's by-name definition and references fail on it; a label is followed by renaming it. The better server, kylebonnici/dts-lsp (workspace symbols, diagnostics, devicetree-org and Zephyr bindings, Linux naming checks; the one Zed's devicetree extension runs), is not in nixpkgs and its npm package is unpublished: packaging it from source is the follow-up. Kconfig: nixpkgs kconfig-lsp 0.4.0: definition, references, hover, completion, rename, symbols - more than highlighting; Zed's kconfig extension is a grammar only and registers no server, so Zed gets highlighting and agents get the server. Zed: clangd is Zed's own C server (our wrapper replaces it), the devicetree extension's dts-language-server id is pointed at our wrapper.
+
+About
+: editor
