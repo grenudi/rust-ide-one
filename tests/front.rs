@@ -1,19 +1,14 @@
-//! Proofs of the lazy front (item rust-ide-bridge-lazy-per-call): a session in a folder with no Rust project starts no
-//! bridge and no rust-analyzer; a session that works on a project elsewhere - by a file path in a tool call - gets
-//! rename and references from a bridge started for that project then; the front's tool list is the bridge's own;
-//! an idle bridge is stopped; what each bridge held is recorded; the session's end ends everything.
+//! Proofs of the lazy front and the broker behind it (items rust-ide-bridge-lazy-per-call, rust-ide-composition-limits):
+//! a session that touches no project starts nothing; one that works on a project elsewhere gets its bridge, started by
+//! the broker, which owns every bridge on the machine - two sessions on one project share ONE bridge, the machine-wide
+//! budget ends the bridge idle longest to make room for another, an idle bridge is ended, a bridge outlives its session
+//! until it is idle, and what each held is recorded. Each test has a broker of its own (its socket, log and times).
 
 mod common;
+use common::BrokerEnv;
 use serde_json::json;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
-
-fn front(log: &Path) -> Command {
-    let mut command = Command::new(common::installed().join("bin/rust-ide-front"));
-    command.env("RUST_IDE_FRONT_MEMORY_LOG", log);
-    command
-}
 
 /// A workspace for a session to enter, apart from the folder the session itself started in.
 fn session_and_project(name: &str) -> (PathBuf, PathBuf) {
@@ -32,10 +27,36 @@ fn names_of(listed: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
+/// Hovers on the project's lib.rs until the server answers (a bridge starts and loads on the first call).
+fn hover_until_answered(front: &mut common::Mcp, project: &Path) {
+    let began = Instant::now();
+    while front
+        .ask("tools/call", json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}}))["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap_or_default()
+        .is_empty()
+    {
+        assert!(began.elapsed() < Duration::from_secs(300), "never answered");
+        std::thread::sleep(Duration::from_secs(2));
+    }
+}
+
+fn wait_until(seconds: u64, mut done: impl FnMut() -> bool) -> bool {
+    let began = Instant::now();
+    while began.elapsed() < Duration::from_secs(seconds) {
+        if done() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    done()
+}
+
 #[test]
 fn a_session_in_a_folder_with_no_rust_project_starts_nothing() {
     let (session, project) = session_and_project("front-none");
-    let (mut front, took) = common::Mcp::start(front(&project.join("mem.jsonl")), &session);
+    let broker = BrokerEnv::new(&project);
+    let (mut front, took) = common::Mcp::start(broker.front(), &session);
     let listed = front.ask("tools/list", json!({}));
     assert_eq!(names_of(&listed).len(), 6);
     let by_name = front.ask(
@@ -51,6 +72,7 @@ fn a_session_in_a_folder_with_no_rust_project_starts_nothing() {
         vec![front.child.id()],
         "the front alone: no bridge, no rust-analyzer"
     );
+    assert!(!broker.socket.exists(), "no broker was started either");
     assert!(
         took < Duration::from_secs(2),
         "answered initialize after {took:?}"
@@ -58,16 +80,14 @@ fn a_session_in_a_folder_with_no_rust_project_starts_nothing() {
 }
 
 #[test]
-fn working_on_a_project_elsewhere_starts_its_bridge_and_renames() {
+fn working_on_a_project_elsewhere_gets_its_bridge_from_the_broker_and_renames() {
     let (session, project) = session_and_project("front-rename");
     let file = project.join("src/lib.rs");
-    let (mut front, _) = common::Mcp::start(front(&project.join("mem.jsonl")), &session);
+    let broker = BrokerEnv::new(&project);
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
     let began = Instant::now();
     let said = loop {
-        let answer = front.ask(
-            "tools/call",
-            json!({"name": "rename_symbol", "arguments": {"filePath": file, "line": 1, "column": 8, "newName": "length_of"}}),
-        );
+        let answer = front.ask("tools/call", json!({"name": "rename_symbol", "arguments": {"filePath": file, "line": 1, "column": 8, "newName": "length_of"}}));
         let text = answer["result"]["content"][0]["text"]
             .as_str()
             .unwrap_or_default()
@@ -84,10 +104,7 @@ fn working_on_a_project_elsewhere_starts_its_bridge_and_renames() {
     assert!(std::fs::read_to_string(&file)
         .expect("file")
         .contains("pub fn length_of("));
-    assert!(
-        common::family(front.child.id()).len() > 2,
-        "the front started a bridge and its rust-analyzer"
-    );
+    assert_eq!(broker.bridges().len(), 1, "{:?}", broker.status());
     let refs = front.ask(
         "tools/call",
         json!({"name": "references", "arguments": {"symbolName": "length_of"}}),
@@ -112,82 +129,103 @@ fn the_fronts_tools_are_the_bridges_own() {
 }
 
 #[test]
-fn the_sessions_end_ends_the_bridge_and_records_what_it_held() {
-    let (session, project) = session_and_project("front-end");
-    let log = project.join("mem.jsonl");
-    let (mut front, _) = common::Mcp::start(front(&log), &session);
-    let began = Instant::now();
-    while front
-        .ask("tools/call", json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}}))["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap_or_default()
-        .is_empty()
-    {
-        assert!(began.elapsed() < Duration::from_secs(300), "never answered");
-        std::thread::sleep(Duration::from_secs(2));
-    }
-    let family = common::family(front.child.id());
-    assert!(family.len() > 2);
-    std::thread::sleep(Duration::from_secs(21));
-    front.close_input();
-    let ended = Instant::now();
-    while ended.elapsed() < Duration::from_secs(20) && family.iter().any(|p| common::alive(*p)) {
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    let left: Vec<u32> = family
-        .iter()
-        .copied()
-        .filter(|p| common::alive(*p))
-        .collect();
-    assert!(
-        left.is_empty(),
-        "still running after the session ended: {left:?}"
+fn two_sessions_on_one_project_share_one_bridge() {
+    let (session, project) = session_and_project("front-share");
+    let broker = BrokerEnv::new(&project);
+    let (mut one, _) = common::Mcp::start(broker.front(), &session);
+    let (mut two, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut one, &project);
+    hover_until_answered(&mut two, &project);
+    assert_eq!(
+        broker.bridges().len(),
+        1,
+        "one rust-analyzer for the project, not one per session: {:?}",
+        broker.status()
     );
-    let lines: Vec<serde_json::Value> = std::fs::read_to_string(&log)
-        .expect("a memory log")
+}
+
+#[test]
+fn a_bridge_outlives_its_session_and_goes_when_idle_recording_what_it_held() {
+    let (session, project) = session_and_project("front-idle");
+    let broker = BrokerEnv::new(&project).with("RUST_IDE_BROKER_IDLE_SECONDS", "25");
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &project);
+    front.close_input();
+    assert!(
+        wait_until(10, || !common::alive(front.child.id())),
+        "the front ends with its session"
+    );
+    assert_eq!(
+        broker.bridges().len(),
+        1,
+        "the bridge is the broker's: it is still there"
+    );
+    assert!(
+        wait_until(120, || broker.bridges().is_empty()),
+        "an idle bridge is ended: {:?}",
+        broker.status()
+    );
+    let log = std::fs::read_to_string(&broker.log).expect("a memory log");
+    let lines: Vec<serde_json::Value> = log
         .lines()
         .map(|l| serde_json::from_str(l).expect("JSON"))
         .collect();
     let whys: Vec<&str> = lines.iter().filter_map(|l| l["why"].as_str()).collect();
-    assert!(
-        whys.contains(&"after start") && whys.contains(&"session ended"),
-        "{whys:?}"
-    );
+    assert!(whys.contains(&"stopped idle"), "{whys:?}");
     assert!(
         lines
             .iter()
             .all(|l| l["peak_resident_mib"].as_u64().unwrap_or(0) > 50
-                && l["processes"].as_u64().unwrap_or(0) >= 2),
+                && l["processes"].as_u64().unwrap_or(0) >= 2
+                && l["server"] == "rust-analyzer"),
         "{lines:?}"
     );
 }
 
 #[test]
-fn an_idle_bridge_is_stopped() {
-    let (session, project) = session_and_project("front-idle");
-    let mut command = front(&project.join("mem.jsonl"));
-    command.env("RUST_IDE_FRONT_IDLE_MINUTES", "1");
-    let (mut front, _) = common::Mcp::start(command, &session);
-    front.ask("tools/call", json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}}));
-    assert!(
-        common::family(front.child.id()).len() > 1,
-        "the bridge started"
-    );
-    let began = Instant::now();
-    while common::family(front.child.id()).len() > 1 && began.elapsed() < Duration::from_secs(150) {
-        std::thread::sleep(Duration::from_secs(2));
-    }
+fn the_budget_ends_the_idle_bridge_to_start_another() {
+    let (session, one) = session_and_project("front-budget-a");
+    let two = common::lint_workspace("front-budget-b");
+    // room for one rust-analyzer of the fixture's size and not for two (the estimate for a new one is 2000 MiB)
+    let broker = BrokerEnv::new(&one).with("RUST_IDE_BROKER_MEMORY_MIB", "2500");
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &one);
+    assert_eq!(broker.bridges().len(), 1);
+    hover_until_answered(&mut front, &two);
+    let held = broker.bridges();
     assert_eq!(
-        common::family(front.child.id()),
-        vec![front.child.id()],
-        "the idle bridge and its rust-analyzer are gone, the front stays"
+        held.len(),
+        1,
+        "the first, idle, was ended for the second: {:?}",
+        broker.status()
+    );
+    assert!(held[0].0.contains("front-budget-b"), "{held:?}");
+    let log = std::fs::read_to_string(&broker.log).expect("a memory log");
+    assert!(log.contains("ended for the budget"), "{log}");
+}
+
+#[test]
+fn the_brokers_end_ends_every_bridge() {
+    let (session, project) = session_and_project("front-end");
+    let broker = BrokerEnv::new(&project);
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &project);
+    let pid = broker.status()["bridges"][0]["pid"]
+        .as_u64()
+        .expect("a bridge pid") as u32;
+    let family = common::family(pid);
+    assert!(family.len() > 1);
+    drop(broker);
+    assert!(
+        wait_until(30, || family.iter().all(|p| !common::alive(*p))),
+        "bridges outlived the broker's end"
     );
 }
 
-/// The scenario of the brief, on a real workspace: a session that starts in /home/mll (no Cargo project there)
-/// starts nothing; entering a worktree of another repository by a file path gets references and hover from a bridge
-/// started for that project. FRONT_REAL_FILE is a Rust file in it, LINE and COLUMN a symbol (a detached read worktree
-/// is fine: nothing is renamed).
+/// The scenario of the brief, on a real workspace: a session that starts in /home/mll (no Cargo project there) starts
+/// nothing; entering a worktree of another repository by a file path gets hover from a bridge the broker starts for that
+/// project. FRONT_REAL_FILE is a Rust file in it, LINE and COLUMN a symbol (a detached read worktree is fine: nothing is
+/// renamed).
 #[test]
 #[ignore = "names a real workspace: FRONT_REAL_FILE, FRONT_REAL_LINE, FRONT_REAL_COLUMN"]
 fn a_session_in_home_enters_a_real_worktree() {
@@ -199,19 +237,13 @@ fn a_session_in_home_enters_a_real_worktree() {
             .expect(name)
     };
     let home = PathBuf::from(std::env::var("HOME").expect("HOME"));
-    let log = common::lint_workspace("front-real").join("mem.jsonl");
-    let (mut front, _) = common::Mcp::start(front(&log), &home);
-    assert_eq!(
-        common::family(front.child.id()),
-        vec![front.child.id()],
-        "in /home/mll: nothing started"
-    );
+    let scratch = common::lint_workspace("front-real");
+    let broker = BrokerEnv::new(&scratch);
+    let (mut front, _) = common::Mcp::start(broker.front(), &home);
+    assert!(!broker.socket.exists(), "in /home/mll: nothing started");
     let began = Instant::now();
     let hover = loop {
-        let answer = front.ask(
-            "tools/call",
-            json!({"name": "hover", "arguments": {"filePath": file, "line": at("FRONT_REAL_LINE"), "column": at("FRONT_REAL_COLUMN")}}),
-        );
+        let answer = front.ask("tools/call", json!({"name": "hover", "arguments": {"filePath": file, "line": at("FRONT_REAL_LINE"), "column": at("FRONT_REAL_COLUMN")}}));
         let text = answer["result"]["content"][0]["text"]
             .as_str()
             .unwrap_or_default()
@@ -229,59 +261,128 @@ fn a_session_in_home_enters_a_real_worktree() {
         began.elapsed(),
         hover.chars().take(120).collect::<String>()
     );
-    let refs = front.ask(
-        "tools/call",
-        json!({"name": "references", "arguments": {"symbolName": "after_scripts"}}),
-    );
-    let text = refs["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap_or_default();
-    eprintln!(
-        "front-real: references: {}",
-        text.chars().take(200).collect::<String>()
-    );
-    assert_ne!(refs["result"]["isError"], true, "{refs}");
-    assert!(
-        common::family(front.child.id()).len() > 2,
-        "a bridge and its rust-analyzer run for the project"
-    );
+    assert_eq!(broker.bridges().len(), 1, "{:?}", broker.status());
+}
+
+/// The installed broker, started by hand as a front would start it.
+fn start_broker(broker: &BrokerEnv) -> std::process::Child {
+    let mut command = std::process::Command::new(common::installed().join("bin/rust-ide-broker"));
+    broker.apply_to(&mut command);
+    command.spawn().expect("the broker starts")
 }
 
 #[test]
-fn a_front_that_is_killed_leaves_no_bridge_behind() {
-    let (session, project) = session_and_project("front-kill");
-    let (mut front, _) = common::Mcp::start(front(&project.join("mem.jsonl")), &session);
-    let began = Instant::now();
-    while front
-        .ask("tools/call", json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}}))["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap_or_default()
-        .is_empty()
-    {
-        assert!(began.elapsed() < Duration::from_secs(300), "never answered");
-        std::thread::sleep(Duration::from_secs(2));
-    }
-    let family = common::family(front.child.id());
-    assert!(family.len() > 2, "a bridge runs");
-    let front_pid = front.child.id();
-    Command::new("kill")
-        .arg("-KILL")
-        .arg(front_pid.to_string())
-        .status()
-        .expect("kill");
-    let killed = Instant::now();
-    while killed.elapsed() < Duration::from_secs(20)
-        && family.iter().any(|p| *p != front_pid && common::alive(*p))
-    {
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    let left: Vec<u32> = family
-        .iter()
-        .copied()
-        .filter(|p| *p != front_pid && common::alive(*p))
-        .collect();
+fn two_brokers_started_together_leave_one_owner_of_the_socket() {
+    let (_, project) = session_and_project("front-two-brokers");
+    let broker = BrokerEnv::new(&project);
+    let mut first = start_broker(&broker);
+    let mut second = start_broker(&broker);
     assert!(
-        left.is_empty(),
-        "the bridge outlived its killed front: {left:?}"
+        wait_until(15, || first.try_wait().expect("wait").is_some()
+            || second.try_wait().expect("wait").is_some()),
+        "the one that is not the owner ends at once"
+    );
+    let (ended, kept) = if first.try_wait().expect("wait").is_some() {
+        (&mut first, &mut second)
+    } else {
+        (&mut second, &mut first)
+    };
+    assert!(
+        ended.wait().expect("wait").success(),
+        "it ends without an error"
+    );
+    assert!(kept.try_wait().expect("wait").is_none(), "the owner stays");
+    assert_eq!(
+        broker.status()["broker_pid"].as_u64(),
+        Some(u64::from(kept.id())),
+        "the socket answers from the owner"
+    );
+    drop(broker);
+    assert!(wait_until(15, || kept.try_wait().expect("wait").is_some()));
+}
+
+#[test]
+fn a_stale_socket_file_is_replaced_by_the_new_owner() {
+    let (session, project) = session_and_project("front-stale");
+    let broker = BrokerEnv::new(&project);
+    drop(std::os::unix::net::UnixListener::bind(&broker.socket).expect("a socket file is left"));
+    assert!(broker.socket.exists());
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &project);
+    assert_eq!(broker.bridges().len(), 1);
+}
+
+#[test]
+fn a_client_that_sends_nothing_neither_blocks_the_others_nor_stays() {
+    let (_, project) = session_and_project("front-silent");
+    let broker = BrokerEnv::new(&project);
+    let mut owner = start_broker(&broker);
+    assert!(wait_until(15, || broker.socket.exists()));
+    let mut silent = std::os::unix::net::UnixStream::connect(&broker.socket).expect("connects");
+    assert_eq!(
+        broker.status()["bridges"].as_array().map(Vec::len),
+        Some(0),
+        "others are answered while it is silent"
+    );
+    silent
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .expect("timeout");
+    let mut buffer = [0u8; 1];
+    let read = std::io::Read::read(&mut silent, &mut buffer);
+    assert!(
+        matches!(read, Ok(0)),
+        "the broker closes a connection that sends no request: {read:?}"
+    );
+    drop(broker);
+    assert!(wait_until(15, || owner.try_wait().expect("wait").is_some()));
+}
+
+#[test]
+fn a_bridge_that_is_starting_does_not_hold_up_the_status() {
+    let (session, project) = session_and_project("front-status-while-starting");
+    let broker = BrokerEnv::new(&project);
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    let asked = Instant::now();
+    std::thread::scope(|scope| {
+        let hover = scope.spawn(|| hover_until_answered(&mut front, &project));
+        // while the first call is starting and loading the bridge, the broker answers what it holds
+        let mut answered_within = Vec::new();
+        while !hover.is_finished() && asked.elapsed() < Duration::from_secs(60) {
+            let began = Instant::now();
+            let _ = broker.status();
+            answered_within.push(began.elapsed());
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        assert!(
+            answered_within.iter().all(|t| *t < Duration::from_secs(3)),
+            "the status waited on a start: {answered_within:?}"
+        );
+        hover.join().expect("the hover");
+    });
+}
+
+#[test]
+fn bridges_do_not_outlive_a_broker_that_was_killed() {
+    let (session, project) = session_and_project("front-kill");
+    let broker = BrokerEnv::new(&project);
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &project);
+    let status = broker.status();
+    let pid = status["bridges"][0]["pid"].as_u64().expect("a bridge") as u32;
+    let family = common::family(pid);
+    assert!(family.len() > 1);
+    let broker_pid = status["broker_pid"].as_u64().expect("the broker's pid");
+    assert!(std::process::Command::new("kill")
+        .args(["-KILL", &broker_pid.to_string()])
+        .status()
+        .expect("kill")
+        .success());
+    assert!(
+        wait_until(60, || family.iter().all(|p| !common::alive(*p))),
+        "a bridge outlived its killed broker: {:?}",
+        family
+            .iter()
+            .filter(|p| common::alive(**p))
+            .collect::<Vec<_>>()
     );
 }

@@ -33,7 +33,11 @@ pub struct Client {
 
 impl Client {
     /// Starts the server in its own process group and does the MCP handshake.
-    pub fn start(mut command: Command, handshake_wait: Duration) -> Result<Client> {
+    pub fn start(
+        mut command: Command,
+        handshake_wait: Duration,
+        on_spawn: impl FnOnce(u32),
+    ) -> Result<Client> {
         let mut child = command
             .process_group(0)
             .stdin(Stdio::piped())
@@ -41,6 +45,7 @@ impl Client {
             .stderr(Stdio::null())
             .spawn()
             .context("the bridge starts")?;
+        on_spawn(child.id());
         let input = child.stdin.take().context("input")?;
         let output = BufReader::new(child.stdout.take().context("output")?);
         let (tell, incoming) = channel();
@@ -134,11 +139,7 @@ impl Client {
             return;
         }
         self.input = None;
-        let _ = Command::new("kill")
-            .arg("-KILL")
-            .arg("--")
-            .arg(format!("-{}", self.child.id()))
-            .status();
+        crate::proc::kill_group(self.child.id());
         let _ = self.child.kill();
         let _ = self.child.wait();
     }

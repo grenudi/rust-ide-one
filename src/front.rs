@@ -1,17 +1,28 @@
-//! The lazy front: the MCP server a session loads. It answers at once and starts a bridge (with its rust-analyzer, about
-//! 1.6 GB on a big workspace) only for a Rust project an agent works in - the Cargo project a tool call's file lies in,
-//! worktrees included - and stops it after it has been idle; a session that never touches Rust costs a few MB. The
-//! tools it offers are the bridge's own (tests/fixtures/bridge-tools.json, held equal to the bridge's answer by a test).
-use crate::mcp::{Client, Failure};
-use crate::proc;
+//! The lazy front: the MCP server a session loads. It answers at once and starts a server (through the bridge, with its
+//! memory - rust-analyzer about 1.6 GB on a big workspace) only for the project and file kind an agent works in: the
+//! kind a tool call's file belongs to is looked up in the one language table (settings/languages.json, the table Zed's
+//! settings are composed from too), its project found by that kind's rule (a Cargo workspace for Rust, the repository
+//! for the others), and a bridge started for that pair and stopped after it has been idle; a session that touches
+//! none costs a few MB. A kind with no server (Make) answers `diagnostics` with its lint program. The tools it offers
+//! are the bridge's own (tests/fixtures/bridge-tools.json, held equal to the bridge's answer by a test).
+use crate::languages::{git_root, Kind, Table};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// The tools list, as the bridge answers it.
 pub const TOOLS: &str = include_str!("../tests/fixtures/bridge-tools.json");
+
+/// What the flake resolves for the front: the bridge's binary, each server's installed wrapper, each lint's program.
+#[derive(Deserialize, Clone, Debug)]
+pub struct Installed {
+    pub mcp_language_server: PathBuf,
+    pub servers: BTreeMap<String, PathBuf>,
+    pub lints: BTreeMap<String, PathBuf>,
+}
 
 /// The Cargo project a path belongs to, as Cargo finds it: from the nearest directory with a Cargo.toml upward, the
 /// first one that declares a `[workspace]` is the root (the nearest itself when it does); with none declared, the
@@ -51,79 +62,114 @@ pub fn rust_root(path: &Path, cwd: &Path) -> Option<PathBuf> {
     nearest
 }
 
+/// The project of a file for its kind.
+pub fn project_root(kind: &Kind, file: &Path, cwd: &Path) -> Option<PathBuf> {
+    match kind.root.as_str() {
+        "cargo" => rust_root(file, cwd),
+        _ => git_root(file, cwd),
+    }
+}
+
+/// A server running for one project: the project and the server's name in the table.
+#[derive(Hash, PartialEq, Eq, Clone, Debug, Serialize, Deserialize)]
+pub struct Key {
+    pub root: PathBuf,
+    pub server: String,
+}
+
+/// Where a call goes.
+#[derive(PartialEq, Eq, Debug)]
+pub enum Route {
+    Bridge(Key),
+    /// A kind with no server: its lint program, run on the file.
+    Lint {
+        root: PathBuf,
+        lint: String,
+        file: PathBuf,
+    },
+}
+
 /// The file a tool call names, when it names one.
 pub fn call_file(arguments: &Value) -> Option<PathBuf> {
     arguments["filePath"].as_str().map(PathBuf::from)
 }
 
-/// Which project a call is for: its file's; a call that names no file goes to the one last worked in, else the session's
-/// own folder. A file outside any Cargo project is refused, naming it, never sent to some other project's bridge.
-pub fn call_root(arguments: &Value, last: Option<&Path>, cwd: &Path) -> Result<PathBuf, String> {
-    match call_file(arguments) {
-        Some(file) => rust_root(&file, cwd).ok_or_else(|| format!("{} is in no Cargo project: the bridge works on Rust projects", file.display())),
-        None => last
-            .map(Path::to_path_buf)
-            .or_else(|| rust_root(cwd, cwd))
-            .ok_or_else(|| "No Rust project known yet: ask with a file path inside a Cargo project (rename_symbol, hover and diagnostics take one), and the bridge for that project starts then.".to_string()),
+/// Where a call goes: its file's kind and project; a call that names no file (definition and references take a symbol
+/// name) goes to the Rust bridge last worked with, else
+/// to the session's own folder if that is a Cargo project. A file of no known kind, or outside any project of its kind,
+/// is refused naming it, never sent to some other project's bridge.
+pub fn route(
+    table: &Table,
+    arguments: &Value,
+    last_rust: Option<&Key>,
+    cwd: &Path,
+) -> Result<Route, String> {
+    let Some(file) = call_file(arguments) else {
+        return last_rust
+            .cloned()
+            .map(Route::Bridge)
+            .or_else(|| {
+                let server = table.cargo_server()?;
+                rust_root(cwd, cwd).map(|root| Route::Bridge(Key { root, server: server.into() }))
+            })
+            .ok_or_else(|| "No project known yet: ask with a file path (rename_symbol, hover and diagnostics take one), and the server for that file's kind and project starts then.".to_string());
+    };
+    let kind = table.kind_of(&file).ok_or_else(|| format!("{} is of no kind the composition has a server for (its table: settings/languages.json)", file.display()))?;
+    let root = project_root(kind, &file, cwd)
+        .ok_or_else(|| format!("{} is in no {} project", file.display(), kind.id))?;
+    match (&kind.server, &kind.lint) {
+        (Some(server), _) => Ok(Route::Bridge(Key {
+            root,
+            server: server.clone(),
+        })),
+        (None, Some(lint)) => {
+            // the program runs on a file that exists inside the project, by its canonical path (which cannot begin with '-')
+            let file = file
+                .canonicalize()
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+            if !file.is_file() || !file.starts_with(&root) {
+                return Err(format!(
+                    "{} is not a file inside {}",
+                    file.display(),
+                    root.display()
+                ));
+            }
+            Ok(Route::Lint {
+                lint: lint.clone(),
+                file,
+                root,
+            })
+        }
+        (None, None) => Err(format!(
+            "{} has neither a server nor a lint in the table",
+            kind.id
+        )),
     }
 }
 
-/// A bridge the front started, and what it knows of it.
-struct Running {
-    client: Client,
-    started: Instant,
-    last_used: Instant,
-    measured: bool,
-}
-
-/// What one bridge held, a line of the memory log (the data of limit bridge-memory).
-pub fn memory_line(
-    root: &Path,
-    peak_kb: u64,
-    pss_kb: u64,
-    processes: usize,
-    why: &str,
-    day: &str,
-) -> String {
-    json!({"day": day, "root": root, "why": why, "peak_resident_mib": peak_kb / 1024, "proportional_mib": pss_kb / 1024, "processes": processes}).to_string()
-}
-
+/// A session's front. It answers the session's messages itself and sends a tool call for a server to the bridge broker
+/// (src/broker.rs), which owns every bridge on the machine; it starts none of its own.
 pub struct Front {
-    bridge: PathBuf,
-    idle: Duration,
-    max_bridges: usize,
-    memory_log: PathBuf,
+    table: Table,
+    installed: Installed,
+    socket: PathBuf,
     cwd: PathBuf,
     tools: Value,
-    running: HashMap<PathBuf, Running>,
-    last: Option<PathBuf>,
+    last_rust: Option<Key>,
 }
 
 impl Front {
-    pub fn new(
-        bridge: PathBuf,
-        idle: Duration,
-        max_bridges: usize,
-        memory_log: PathBuf,
-        cwd: PathBuf,
-    ) -> Front {
+    pub fn new(installed: Installed, socket: PathBuf, cwd: PathBuf) -> Front {
         let tools = serde_json::from_str(TOOLS)
             .expect("tests/fixtures/bridge-tools.json is JSON (a test holds it)");
         Front {
-            bridge,
-            idle,
-            max_bridges: max_bridges.max(1),
-            memory_log,
+            table: Table::declared(),
+            installed,
+            socket,
             cwd,
             tools,
-            running: HashMap::new(),
-            last: None,
+            last_rust: None,
         }
-    }
-
-    /// The bridges running now, by project.
-    pub fn roots(&self) -> Vec<&Path> {
-        self.running.keys().map(PathBuf::as_path).collect()
     }
 
     /// The answer to one JSON-RPC message of the session; None for a notification or a message that is no request.
@@ -149,129 +195,76 @@ impl Front {
     fn call(&mut self, params: &Value) -> Value {
         let name = params["name"].as_str().unwrap_or("");
         let arguments = &params["arguments"];
-        let root = match call_root(arguments, self.last.as_deref(), &self.cwd) {
-            Ok(root) => root,
-            Err(why) => return tool_error(&why),
+        match route(&self.table, arguments, self.last_rust.as_ref(), &self.cwd) {
+            Err(why) => tool_error(&why),
+            Ok(Route::Lint { lint, file, root }) => self.lint(name, &lint, &file, &root),
+            Ok(Route::Bridge(key)) => match self.forward(&key, name, arguments) {
+                Ok(result) => {
+                    if self.table.cargo_server() == Some(key.server.as_str()) {
+                        self.last_rust = Some(key);
+                    }
+                    result
+                }
+                Err(e) => tool_error(&format!(
+                    "The {} server for {} could not answer: {e:#}",
+                    key.server,
+                    key.root.display()
+                )),
+            },
+        }
+    }
+
+    /// Asks the broker for the key's bridge (starting the broker if none runs).
+    fn forward(&self, key: &Key, name: &str, arguments: &Value) -> anyhow::Result<Value> {
+        let request = crate::broker::Request::Call {
+            key: key.clone(),
+            name: name.to_string(),
+            arguments: arguments.clone(),
         };
-        match self.ask(&root, name, arguments) {
-            Ok(result) => {
-                self.last = Some(root);
-                result
-            }
-            Err(e) => tool_error(&format!("The bridge for {} failed: {e}", root.display())),
-        }
+        crate::broker::ask_ensured(
+            &self.socket,
+            &sibling_broker()?,
+            &request,
+            Duration::from_secs(450),
+        )
     }
 
-    /// Asks the project's bridge, starting one if none runs (one that died is replaced). Only a broken way drops a
-    /// bridge; an error the bridge answers with leaves it, loaded, where it is.
-    fn ask(&mut self, root: &Path, name: &str, arguments: &Value) -> Result<Value, Failure> {
-        if self
-            .running
-            .get_mut(root)
-            .is_some_and(|r| !r.client.running())
-        {
-            self.running.remove(root);
+    /// A Makefile has no language server: its diagnostics are its lint program's output on the file.
+    fn lint(&self, tool: &str, lint: &str, file: &Path, root: &Path) -> Value {
+        if tool != "diagnostics" {
+            return tool_error(&format!(
+                "{} is linted, not served: only diagnostics are answered for it (no {tool})",
+                file.display()
+            ));
         }
-        if !self.running.contains_key(root) {
-            self.make_room();
-            let started = self.start(root).map_err(Failure::Broken)?;
-            self.running.insert(root.to_path_buf(), started);
-        }
-        let running = self.running.get_mut(root).expect("started above");
-        running.last_used = Instant::now();
-        let answer = running.client.request(
-            "tools/call",
-            json!({"name": name, "arguments": arguments}),
-            Duration::from_secs(300),
-        );
-        running.last_used = Instant::now();
-        if matches!(answer, Err(Failure::Broken(_))) {
-            self.running.remove(root);
-        }
-        answer
-    }
-
-    /// At the limit, the bridge unused longest goes, so that another can start.
-    fn make_room(&mut self) {
-        while self.running.len() >= self.max_bridges {
-            let Some(oldest) = self
-                .running
-                .iter()
-                .min_by_key(|(_, r)| r.last_used)
-                .map(|(root, _)| root.clone())
-            else {
-                return;
-            };
-            if let Some(mut r) = self.running.remove(&oldest) {
-                record(
-                    &self.memory_log,
-                    &oldest,
-                    r.client.child.id(),
-                    "stopped for room",
-                );
-                r.client.stop();
-            }
-        }
-    }
-
-    fn start(&self, root: &Path) -> anyhow::Result<Running> {
-        let build = std::env::var_os("AGENT_BUILD")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                std::env::var_os("TMPDIR")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from("/tmp"))
-            });
-        let target = build.join(format!(
-            "rust-analyzer-bridge{}",
-            root.to_string_lossy().replace('/', "-")
-        ));
-        let mut command = Command::new(&self.bridge);
-        command
-            .arg("--workspace")
-            .arg(root)
+        let (Some(program), Some(declared)) =
+            (self.installed.lints.get(lint), self.table.lints.get(lint))
+        else {
+            return tool_error(&format!("the lint {lint} is not installed"));
+        };
+        // a bounded run, in the project, on the file by its canonical path
+        match Command::new("timeout")
+            .arg("30")
+            .arg(program)
+            .args(&declared.args)
+            .arg(file)
             .current_dir(root)
-            .env("CARGO_TARGET_DIR", target);
-        let client = Client::start(command, Duration::from_secs(120))?;
-        Ok(Running {
-            client,
-            started: Instant::now(),
-            last_used: Instant::now(),
-            measured: false,
-        })
-    }
-
-    /// What housekeeping does between messages: record a young bridge's memory once, stop the idle ones (recording
-    /// what they held first).
-    pub fn tick(&mut self) {
-        let mut stop = Vec::new();
-        for (root, r) in self.running.iter_mut() {
-            if !r.measured && r.started.elapsed() > Duration::from_secs(20) {
-                r.measured = true;
-                record(&self.memory_log, root, r.client.child.id(), "after start");
+            .output()
+        {
+            Ok(out) => {
+                let text = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&out.stdout),
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                let text = if text.trim().is_empty() {
+                    format!("No diagnostics found for {}", file.display())
+                } else {
+                    format!("{lint} on {}\n{text}", file.display())
+                };
+                json!({"content": [{"type": "text", "text": text}]})
             }
-            if r.last_used.elapsed() > self.idle {
-                stop.push(root.clone());
-            }
-        }
-        for root in stop {
-            if let Some(mut r) = self.running.remove(&root) {
-                record(&self.memory_log, &root, r.client.child.id(), "stopped idle");
-                r.client.stop();
-            }
-        }
-    }
-
-    /// The session ended: what each bridge held is recorded, and they go.
-    pub fn finish(&mut self) {
-        for (root, mut r) in self.running.drain() {
-            record(
-                &self.memory_log,
-                &root,
-                r.client.child.id(),
-                "session ended",
-            );
-            r.client.stop();
+            Err(e) => tool_error(&format!("{lint} could not run: {e}")),
         }
     }
 }
@@ -280,37 +273,22 @@ fn tool_error(text: &str) -> Value {
     json!({"isError": true, "content": [{"type": "text", "text": text}]})
 }
 
-fn today() -> String {
-    Command::new("date")
-        .arg("+%F")
-        .output()
-        .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_else(|| "unknown-day".into())
+/// A project's own cargo build folder inside `home`, named by what it is for and the project's whole path, so that no
+/// two projects (and no bridge and Zed's server) share one.
+pub fn target_dir(home: &Path, purpose: &str, root: &Path) -> PathBuf {
+    home.join(format!(
+        "rust-analyzer-{purpose}{}",
+        root.to_string_lossy().replace('/', "-")
+    ))
 }
 
-/// A line of the log: written whole in one write, so lines of two fronts never merge. Three lines at most per bridge's
-/// life; the log is small and nothing rotates it.
-fn record(log: &Path, root: &Path, pid: u32, why: &str) {
-    let (peak, pss, processes, _) = proc::family_memory(pid);
-    if processes == 0 {
-        return;
-    }
-    if let Some(parent) = log.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log)
-    {
-        use std::io::Write;
-        let line = format!(
-            "{}\n",
-            memory_line(root, peak, pss, processes, why, &today())
-        );
-        let _ = file.write_all(line.as_bytes());
-    }
+/// The broker program: installed beside the front (one package, two commands), so no path to it is written anywhere.
+fn sibling_broker() -> anyhow::Result<PathBuf> {
+    let me = std::env::current_exe()?;
+    Ok(me
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("the front has no folder"))?
+        .join("rust-ide-broker"))
 }
 
 #[cfg(test)]
@@ -320,7 +298,14 @@ mod tests {
     fn tree(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("front-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        for d in ["ws/member/src", "ws/nested/src", "lone/src", "plain"] {
+        for d in [
+            "ws/member/src",
+            "ws/nested/src",
+            "lone/src",
+            "plain",
+            "repo/.git",
+            "repo/docs",
+        ] {
             std::fs::create_dir_all(dir.join(d)).expect("tree");
         }
         std::fs::write(
@@ -339,6 +324,7 @@ mod tests {
             "[package]\nname = \"nested\"\n[workspace]\n",
         )
         .expect("manifest");
+        std::fs::write(dir.join("repo/Makefile"), "all:\n").expect("a makefile");
         std::fs::write(dir.join("lone/Cargo.toml"), "[package]\nname = \"lone\"\n")
             .expect("manifest");
         std::fs::write(dir.join("lone/src/lib.rs"), "").expect("source");
@@ -410,45 +396,111 @@ mod tests {
         assert_eq!(rust_root(&t.join("plain"), &t), None);
     }
 
-    #[test]
-    fn a_call_goes_to_its_files_project_else_the_last_else_the_sessions_and_a_stranger_is_refused()
-    {
-        let t = tree("route");
-        let with_file = json!({"filePath": t.join("lone/src/lib.rs")});
-        assert_eq!(
-            call_root(&with_file, Some(&t.join("ws")), &t.join("plain")),
-            Ok(t.join("lone"))
-        );
-        let by_name = json!({"symbolName": "x"});
-        assert_eq!(
-            call_root(&by_name, Some(&t.join("ws")), &t.join("plain")),
-            Ok(t.join("ws"))
-        );
-        assert_eq!(
-            call_root(&by_name, None, &t.join("lone")),
-            Ok(t.join("lone"))
-        );
-        assert!(call_root(&by_name, None, &t.join("plain")).is_err());
-        let stranger = json!({"filePath": t.join("plain/notes.rs")});
-        let refused = call_root(&stranger, Some(&t.join("ws")), &t.join("lone"))
-            .expect_err("not sent to another project");
-        assert!(refused.contains("notes.rs"), "{refused}");
+    fn key(root: &Path, server: &str) -> Key {
+        Key {
+            root: root.to_path_buf(),
+            server: server.to_string(),
+        }
     }
 
-    fn front_in(t: &Path) -> Front {
-        Front::new(
-            PathBuf::from("/nonexistent"),
-            Duration::from_secs(60),
-            4,
-            t.join("mem.jsonl"),
-            t.join("plain"),
+    #[test]
+    fn a_call_goes_to_its_files_kind_and_project() {
+        let t = tree("route");
+        let table = Table::declared();
+        let rust = json!({"filePath": t.join("lone/src/lib.rs")});
+        assert_eq!(
+            route(&table, &rust, None, &t.join("plain")),
+            Ok(Route::Bridge(key(&t.join("lone"), "rust-analyzer")))
+        );
+        let toml = json!({"filePath": t.join("repo/docs/part.toml")});
+        assert_eq!(
+            route(&table, &toml, None, &t.join("plain")),
+            Ok(Route::Bridge(key(&t.join("repo"), "tombi"))),
+            "a TOML file is served from its repository, not a Cargo project"
+        );
+        let nix = json!({"filePath": t.join("repo/flake.nix")});
+        assert_eq!(
+            route(&table, &nix, None, &t),
+            Ok(Route::Bridge(key(&t.join("repo"), "nil")))
+        );
+        let make = json!({"filePath": t.join("repo/Makefile")});
+        assert_eq!(
+            route(&table, &make, None, &t),
+            Ok(Route::Lint {
+                lint: "checkmake".into(),
+                file: t.join("repo/Makefile"),
+                root: t.join("repo")
+            })
+        );
+    }
+
+    #[test]
+    fn a_lint_runs_only_on_an_existing_file_inside_the_project_by_a_path_that_is_no_option() {
+        let t = tree("lint");
+        let table = Table::declared();
+        std::fs::write(t.join("plain/Makefile"), "all:\n")
+            .expect("a makefile outside the repository");
+        let outside = json!({"filePath": t.join("plain/Makefile")});
+        assert!(
+            route(&table, &outside, None, &t).is_ok(),
+            "a Makefile of its own folder is its own project"
+        );
+        let missing = json!({"filePath": t.join("repo/docs/Makefile")});
+        assert!(route(&table, &missing, None, &t).is_err(), "no such file");
+        let option_like = json!({"filePath": "--config=x.mk"});
+        let refused = route(&table, &option_like, None, &t.join("repo")).expect_err("not a file");
+        assert!(refused.contains("--config=x.mk"), "{refused}");
+    }
+
+    #[test]
+    fn a_call_by_name_goes_to_the_last_bridge_else_the_sessions_cargo_project() {
+        let t = tree("byname");
+        let table = Table::declared();
+        let by_name = json!({"symbolName": "x"});
+        let last = key(&t.join("repo"), "nil");
+        assert_eq!(
+            route(&table, &by_name, Some(&last), &t.join("plain")),
+            Ok(Route::Bridge(last))
+        );
+        assert_eq!(
+            route(&table, &by_name, None, &t.join("lone")),
+            Ok(Route::Bridge(key(&t.join("lone"), "rust-analyzer")))
+        );
+        assert!(route(&table, &by_name, None, &t.join("plain")).is_err());
+    }
+
+    #[test]
+    fn a_file_of_no_kind_or_outside_its_project_is_refused_naming_it() {
+        let t = tree("refuse");
+        let table = Table::declared();
+        let picture = json!({"filePath": t.join("repo/photo.png")});
+        assert!(route(&table, &picture, None, &t)
+            .expect_err("no kind")
+            .contains("photo.png"));
+        let stranger = json!({"filePath": t.join("plain/notes.rs")});
+        assert!(route(
+            &table,
+            &stranger,
+            Some(&key(&t.join("ws"), "rust-analyzer")),
+            &t.join("lone")
         )
+        .expect_err("no project")
+        .contains("notes.rs"));
+    }
+
+    fn installed() -> Installed {
+        Installed {
+            mcp_language_server: PathBuf::from("/nonexistent"),
+            servers: BTreeMap::new(),
+            lints: BTreeMap::new(),
+        }
     }
 
     #[test]
     fn the_front_answers_without_a_bridge_and_starts_none() {
         let t = tree("answers");
-        let mut front = front_in(&t);
+        let socket = t.join("broker.sock");
+        let mut front = Front::new(installed(), socket.clone(), t.join("plain"));
         let init = front
             .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}))
             .expect("answer");
@@ -476,9 +528,12 @@ mod tests {
         let none = front.handle(&json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "references", "arguments": {"symbolName": "x"}}})).expect("answer");
         assert_eq!(
             none["result"]["isError"], true,
-            "no Rust project: a clear refusal, no bridge"
+            "no project: a clear refusal, no bridge"
         );
-        assert!(front.roots().is_empty());
+        assert!(
+            !socket.exists(),
+            "no call for a server, so no broker was started"
+        );
         assert!(front
             .handle(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
             .is_none());
@@ -488,27 +543,5 @@ mod tests {
                 .is_none(),
             "a response is no request"
         );
-    }
-
-    #[test]
-    fn a_memory_line_says_what_was_held_and_when() {
-        let line = memory_line(
-            Path::new("/w"),
-            2048 * 1024,
-            1024 * 1024,
-            4,
-            "after start",
-            "2026-12-03",
-        );
-        let v: Value = serde_json::from_str(&line).expect("JSON");
-        assert_eq!(
-            (
-                v["peak_resident_mib"].clone(),
-                v["proportional_mib"].clone(),
-                v["processes"].clone()
-            ),
-            (json!(2048), json!(1024), json!(4))
-        );
-        assert_eq!(v["day"], "2026-12-03");
     }
 }

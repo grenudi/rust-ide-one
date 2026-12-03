@@ -727,3 +727,47 @@ The author's own look (witness, 2026-12-03, through the Top's throwaway worktree
 
 About
 : editor
+
+
+<a id="rust-ide-language-table-measured"></a>
+### rust-ide-language-table-measured
+
+Date
+: 2026-12-03
+
+Brief
+: One table, every kind through the lazy front: toml (schema errors), nix, markdown, shell, json, yaml, make (lint); the bridge sent 'initialized' twice and nil exited
+
+Question
+: Can the lazy front serve every file kind in the features table from one table Zed and agents both read?
+
+Found
+: Measured 2026-12-03 on the lab (the lazy front, one table, every server through the same bridge):
+- The table (settings/languages.json) maps a file kind to its server, its project rule and, for Make, its lint: rust (rust-analyzer, Cargo workspace), toml (Tombi 1.11.3), nix (nil), json (vscode-json-language-server), yaml (yaml-language-server), markdown (marksman), shell (bash-language-server with shellcheck on its PATH), make (checkmake, a lint: no server exists). All are in the locked nixpkgs (52 MiB for the new ones). Zed's settings are composed from it by the flake (each server's installed wrapper as its binary with no arguments of Zed's own, the language-server order, the extensions), the front has it compiled in, and the plugin's .lsp.json is rendered from it (rust-ide-front --print-lsp-json) and held equal by a proof: one owner, so what Zed shows is what agents get.
+- Through the front, a file of each kind started its own server for its project only when touched: a TOML part of osfact with a misspelled key and its published schema (captured, pinned by a relative #:schema line) gets Tombi's 'packges is not allowed (jsonschema/key-not-allowed)'; a Nix file gets nil's 'Undefined name'; a Markdown file gets marksman's 'Link to non-existent document'; a shell script gets shellcheck's SC2086; broken JSON and YAML get their syntax errors; a Makefile gets checkmake's findings (phony targets) and no server starts; two kinds touched in one session started two bridges and no more. Nothing started in a session that touches none (tests/front.rs).
+- A bug found on the way and fixed with a third carried patch (ours, not upstream's yet, patches/mcp-language-server-one-initialized.patch): mcp-language-server sends the LSP `initialized` notification twice, which strict servers take for a protocol error ('Unexpected initialized notification on state Ready') and exit on - nil did, so no Nix file got any answer until it was removed. The other servers tolerate it.
+- Not measured / known limits: the bridge cannot send a server settings (mcp-language-server issue #41), so servers that need them for their schemas answer without: JSON and YAML get syntax errors but not SchemaStore schemas (a $schema key or a yaml-language-server modeline in the file still works; GitHub workflows get theirs in Zed, by Zed's own settings, not through the front). Zed installs the nix, tombi and marksman extensions from the settings (its log: installing extension ...); whether each server starts for an opened file in Zed was not read from its log. Tombi's remote schema pin (https) was not fetched in the proof (a relative pin stands in). The pinned schemas of tad's and idealkb's files do not exist: their owners publish them.
+
+About
+: agent-bridge
+
+
+<a id="rust-ide-memory-kill-and-broker"></a>
+### rust-ide-memory-kill-and-broker
+
+Date
+: 2026-12-03
+
+Brief
+: systemd-oomd killed the whole Claude cgroup at 31 of 31 GB RAM and 30 of 33 GB swap; the bridges now have one owner: a broker with one machine-wide budget, shared per project, idle-longest ended first
+
+Question
+: What ended the sessions at 14:13, and how do bridges get an owner and a limit (practice 48)?
+
+Found
+: The memory kill (2026-12-03 14:13, CET): systemd-oomd (journalctl -u systemd-oomd) marked the whole control group /user.slice/user-1000.slice/user@1000.service/app.slice/app-com.anthropic.Claude-57204.scope - the Claude desktop app and everything it started: every session, their bridges, the Zed servers and test builds - for killing 'due to memory used (31313190912) / total (33551179776) and swap used (30224003072) / total (33550233600) being more than 90.00%'; its swap use alone was 21 GB. RAM (31 GB) and the zram swap (31 GB) were both full. systemd-oomd kills a whole cgroup, so one session's excess takes every session with it. What the bridge log shows: two lines for that day, from the author's own look (a rust-analyzer family of about 1.05 GB); the broker's log did not exist yet (the per-session front logged to the same file only after its 20 s mark). The processes at 14:13 are not recorded anywhere, so the cause is NOT KNOWN beyond: the kill was of the cgroup that holds all sessions, and what this builder's runs left behind in that cgroup is the likeliest contribution - Zed servers of test launches (each a Zed process with its own rust-analyzer, left running when a test failed before ending them), concurrent language-server tests, cargo/clippy of fixtures. Practice 48 says exactly this: a thing a run starts, that run ends.
+The design now (decision 2026-12-03-bridges-have-one-owner): one broker per user and machine (rust-ide-broker, src/broker.rs) owns every bridge; the sessions' fronts only ask it. One bridge per (project, server) shared by every session that asks (measured: two sessions on one project, one bridge); one machine-wide budget (RUST_IDE_BROKER_MEMORY_MIB, 8192 MiB to start, the lab's keeper's to set) counted by what each bridge holds now (proportional set size) and, while it is still loading (120 s), at least its declared estimate (rust-analyzer 2000 MiB; the table's memory_mib); a bridge that does not fit makes the one idle longest end first, a bridge in use never, and when only bridges in use are left the asker is told in words (measured: budget 2500 MiB, a second project's bridge ended the idle first one; the log says 'ended for the budget'); a bridge is ended after 20 idle minutes; the broker itself ends after 5 minutes with nothing to hold; every start, stop and tick is recorded (~/.local/state/rust-ide-one/bridge-memory.jsonl, with the server's name) and the broker writes its status (budget, used, each bridge's memory, idle and age) to ~/.local/state/rust-ide-one/bridges.json every 5 s and answers `rust-ide-broker --status` - the patrol's measure. A bridge outlives the session that asked for it (measured) until it is idle, so a session ending leaves nothing running of its own; the broker is no session's child after it is started.
+Not measured: how the budget behaves with several real sessions at once; that the 8 GB figure suits the lab (it is a default for the keeper to change); Zed windows left open are not part of this broker (each window's owner and its end are the next item).
+
+About
+: agent-bridge

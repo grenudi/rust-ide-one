@@ -1,0 +1,6 @@
+#!/bin/sh
+# The plugin's language-server launcher (Claude Code's LSP tool; .lsp.json is rendered from the language table): hands the
+# server's name to the installed front, which runs that server's installed wrapper (see its --run-server). Building
+# nothing: the place of the install is named once, in install-root.
+root="$(dirname "$0")/.."
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/$(cat "$root/install-root")/bin/rust-ide-front" --run-server "$1"

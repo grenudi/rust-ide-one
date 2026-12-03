@@ -141,22 +141,60 @@ Part
 : bridge
 
 Finite
-: Memory: each bridge with its rust-analyzer, on the lab's 31 GB shared with the lanes' builds
+: Memory: every bridge with its server, on the lab's 31 GB (and 31 GB of zram) shared with the lanes' builds; systemd-oomd ends the whole app's cgroup past 90 percent
 
 Owner
-: The composition owns the per-bridge figure; the front caps one session at 4 bridges (RUST_IDE_FRONT_MAX_BRIDGES); how many sessions run at once is orchestration's, no budget set - the author: 'we'll see in practice' (2026-12-03)
+: The bridge broker (src/broker.rs): one machine-wide budget, RUST_IDE_BROKER_MEMORY_MIB (8192 MiB by default; the lab keeper's number to set, with the author's word)
 
 Ends
-: With each bridge (idle 20 minutes, or its session)
+: Each bridge: after 20 idle minutes, or when the budget needs its room (the idle longest first), or with the broker; the broker after 5 minutes of holding nothing
 
 Measure
-: The front records each bridge's memory itself: a line at 20 s after start, at an idle stop and at the session's end in ~/.local/state/rust-ide-one/bridge-memory.jsonl; proof bridge-memory measures on demand
+: bridges.json (budget, used, each bridge's memory, idle and age, every 5 s) and rust-ide-broker --status; the memory log, a line per start, stop and the 20 s mark, with the server's name
 
 Known
-: lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB
+: lab-tools: rust-analyzer 1.85 GB peak, the family 1.9-2.0 GB steady and 2.9 GB proportional with clippy running; one-crate fixture 0.6 GB; the declared estimates for a bridge about to start: rust-analyzer 2000 MiB, the others 150-300
 
 Day
 : 2026-12-03
 
 Source
-: rust-ide-bridge-memory-measured
+: rust-ide-memory-kill-and-broker
+
+
+<a id="zed-windows"></a>
+### zed-windows
+
+Part
+: zed
+
+Finite
+: Zed windows open on the author's screen: one per run that opened one and did not close it
+
+Owner
+: the run that opened it (recorded in ~/.local/state/rust-ide-one/windows.json)
+
+Ends
+: its run's rust-ide-zed --close-mine, at the latest at the end of the run; the patrol shows what an ended run left (rust-ide-zed --windows)
+
+Measure
+: rust-ide-zed --windows: each open window with owner, path and age
+
+
+<a id="bridge-build-folders"></a>
+### bridge-build-folders
+
+Part
+: bridge
+
+Finite
+: Cargo build folders of the bridges, one per project, under ~/.cache/rust-ide-one/bridges
+
+Owner
+: the broker
+
+Ends
+: not decided yet: backlog rust-ide-bridge-build-folders-end
+
+Measure
+: du on the folder; not measured yet

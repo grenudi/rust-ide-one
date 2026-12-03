@@ -133,12 +133,30 @@ fn a_running_zeds_write_lock_is_waited_for() {
 }
 
 #[test]
-fn a_file_or_a_missing_folder_is_refused() {
+fn a_single_file_is_recorded_as_itself_and_a_missing_path_is_refused() {
     let base = common::lint_workspace("trust-none");
     let data = zed_data(&base, "0-stable");
     assert!(trust(Path::new("sqlite3"), &data, &base.join("nothing")).is_err());
-    let err = trust(Path::new("sqlite3"), &data, &base.join("Cargo.toml")).expect_err("a file");
-    assert!(format!("{err:#}").contains("not a folder"), "{err:#}");
+    let file = trust(Path::new("sqlite3"), &data, &base.join("src/lib.rs")).expect("a single file");
+    assert_eq!(
+        file,
+        base.join("src/lib.rs").canonicalize().expect("canonical")
+    );
+    let rows = rows(&data.join("db/0-stable/db.sqlite"));
+    assert!(
+        rows.contains(&format!("{}\n", file.display())),
+        "the file itself: {rows}"
+    );
+    assert!(
+        !rows.contains(&format!(
+            "{}\n",
+            base.join("src")
+                .canonicalize()
+                .expect("canonical")
+                .display()
+        )),
+        "not its folder: {rows}"
+    );
 }
 
 #[test]

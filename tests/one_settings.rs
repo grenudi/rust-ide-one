@@ -44,7 +44,15 @@ fn clippy_shows_through_the_plugins_lsp_launcher() {
         .as_str()
         .expect("command")
         .replace("${CLAUDE_PLUGIN_ROOT}", &common::plugin().to_string_lossy());
-    let codes = lsp_through(Command::new(declared), "lsp", WAIT, "ptr_arg");
+    let mut launcher = Command::new(declared);
+    launcher.args(
+        lsp["rust"]["args"]
+            .as_array()
+            .expect("args")
+            .iter()
+            .filter_map(|a| a.as_str()),
+    );
+    let codes = lsp_through(launcher, "lsp", WAIT, "ptr_arg");
     assert!(
         codes.iter().any(|c| c.contains("ptr_arg")),
         "no clippy lint through lspServers: {codes:?}"

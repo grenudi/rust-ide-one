@@ -77,6 +77,16 @@ pub fn family_memory(pid: u32) -> (u64, u64, usize, PathBuf) {
     (peak, pss, n, PathBuf::from(format!("/proc/{pid}")))
 }
 
+/// Ends the process group `pid` leads, with everything in it. A group exists while its leader is not yet collected, so
+/// the pid is not another process's while its owner has not waited for it.
+pub fn kill_group(pid: u32) {
+    let _ = std::process::Command::new("kill")
+        .arg("-KILL")
+        .arg("--")
+        .arg(format!("-{pid}"))
+        .status();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

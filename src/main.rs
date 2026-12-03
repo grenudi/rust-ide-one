@@ -7,6 +7,8 @@ use rust_ide_one::scale::{Rule, Sizes, CHOSEN_RANGE};
 use rust_ide_one::{display, launch};
 use std::path::{Path, PathBuf};
 
+mod windows;
+
 contract! {
     HELP: bool = Input {
         key: "help",
@@ -66,6 +68,56 @@ contract! {
         summary: "For an agent: open Zed without taking the keyboard focus from the window that has it (the desktop's adapter gives the focus back); the author's own opening takes it as usual",
         ..Input::EMPTY
     };
+    /// Close the windows this run opened.
+    CLOSE_MINE: bool = Input {
+        key: "close_mine",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("close-mine")),
+        summary: "Close the Zed windows this run (the session named by CLAUDE_CODE_SESSION_ID) opened with rust-ide-zed, and no others - not the author's, not another run's; say which. Run it when the windows are done with, and at the end of a run",
+        ..Input::EMPTY
+    };
+    /// List the windows runs left open.
+    WINDOWS: bool = Input {
+        key: "windows",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("windows")),
+        summary: "Print as JSON the Zed windows that runs opened and that are still open, each with its owner, path and age: what an ended run left (the patrol's view)",
+        ..Input::EMPTY
+    };
+    /// The run that launches.
+    OWNER: String = Input {
+        key: "owner",
+        ty: Type::String,
+        env: Some(Env::new("CLAUDE_CODE_SESSION_ID")),
+        summary: "The run that owns the windows it opens (an agent's session id, set by the harness); with none, the opening is the author's own and is not recorded",
+        ..Input::EMPTY
+    };
+    /// The desktop.
+    DESKTOP: String = Input {
+        key: "desktop",
+        ty: Type::String,
+        env: Some(Env::new("XDG_CURRENT_DESKTOP")),
+        summary: "The desktop, which picks its adapter from settings/desktop.json",
+        ..Input::EMPTY
+    };
+    /// Where the record of windows is kept.
+    STATE_HOME: String = Input {
+        key: "state_home",
+        ty: Type::Path,
+        env: Some(Env::new("XDG_STATE_HOME")),
+        summary: "The user's state home, where rust-ide-one/windows.json records the windows runs opened (default: .local/state in the home)",
+        ..Input::EMPTY
+    };
+    /// The user's home.
+    HOME_DIR: String = Input {
+        key: "home",
+        ty: Type::Path,
+        env: Some(Env::new("HOME")),
+        summary: "The user's home, where the state home is when it is not given",
+        ..Input::EMPTY
+    };
     /// Show the derivation and stop.
     EXPLAIN: bool = Input {
         key: "explain",
@@ -105,6 +157,12 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let config = launch::Config::load(&config_path(&asked)?)?;
+    if flag(&Contract::CLOSE_MINE, &asked) {
+        return windows::close_mine(&config.desktop, &asked);
+    }
+    if flag(&Contract::WINDOWS, &asked) {
+        return windows::list(&config.desktop, &asked);
+    }
     let display = display::active(Path::new("/sys/class/drm"))?;
     let chosen = chosen_size(&asked)?;
     let sizes = config.scale.sizes(&display, chosen);
@@ -186,10 +244,27 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
     } else {
         folder
     };
-    if flag(&Contract::BACKGROUND, asked) {
-        hold_focus(&config.desktop);
+    let owner = Contract::OWNER
+        .get_from_or_default(asked)
+        .filter(|o| !o.is_empty());
+    if flag(&Contract::BACKGROUND, asked) || owner.is_some() {
+        let path = folder
+            .as_deref()
+            .map(|f| f.display().to_string())
+            .unwrap_or_default();
+        windows::watch(
+            &config.desktop,
+            &asked_desktop(asked),
+            flag(&Contract::BACKGROUND, asked),
+            owner.as_deref().map(|o| (o, path.as_str())),
+        );
     }
-    Err(anyhow!(launch::exec_zed(&dir, config, folder.as_deref())))
+    Err(anyhow!(launch::exec_zed(
+        &dir,
+        config,
+        folder.as_deref(),
+        owner.is_some(),
+    )))
 }
 
 /// Usage text, generated from the declaration.
@@ -214,25 +289,8 @@ fn usage() -> String {
     text
 }
 
-/// An agent's window must not take the keyboard focus: asked of the desktop's adapter, if the desktop has one. What it
-/// could not do is said on standard error; it never stops Zed from starting.
-fn hold_focus(declared: &rust_ide_one::desktop::Declared) {
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    let adapter = match rust_ide_one::desktop::adapter_for(&desktop, declared) {
-        Ok(Some(adapter)) => adapter,
-        Ok(None) => {
-            eprintln!("rust-ide-zed: no focus adapter for the desktop '{desktop}': Zed's window may take the focus there");
-            return;
-        }
-        Err(e) => {
-            eprintln!("rust-ide-zed: the focus adapter is misdeclared: {e:#}");
-            return;
-        }
-    };
-    if let Err(e) = adapter.hold_focus_for_next_window(&declared.zed_window_class) {
-        eprintln!(
-            "rust-ide-zed: the {} adapter could not hold the focus: {e:#}",
-            adapter.name()
-        );
-    }
+fn asked_desktop(asked: &Resolution) -> String {
+    Contract::DESKTOP
+        .get_from_or_default(asked)
+        .unwrap_or_default()
 }

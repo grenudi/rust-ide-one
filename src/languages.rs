@@ -1,0 +1,221 @@
+//! The one table of file kinds (settings/languages.json): which server answers for which files, with the project each
+//! kind is worked in. Zed's settings are composed from it by the flake and the front reads it from here (the same
+//! file), and the plugin's `.lsp.json` is rendered from it and held equal by a proof - so what is seen in Zed is what an
+//! agent gets, one owner per fact.
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+pub const TABLE: &str = include_str!("../settings/languages.json");
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Kind {
+    pub id: String,
+    pub language_id: String,
+    #[serde(default)]
+    pub extensions: Vec<String>,
+    #[serde(default)]
+    pub file_names: Vec<String>,
+    /// Where a project of this kind begins: `cargo` (the Cargo workspace root) or `git` (the repository's root).
+    pub root: String,
+    /// The server that answers for it, if there is one.
+    pub server: Option<String>,
+    /// For a kind with no server: the lint program that stands in for diagnostics.
+    pub lint: Option<String>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Zed {
+    pub name: String,
+    pub language: Option<String>,
+    pub language_servers: Option<Vec<String>>,
+    pub extension: Option<String>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Server {
+    pub package: String,
+    pub binary: String,
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// What the broker reckons a bridge of this server needs of the budget before it has measured one (an estimate, not a
+    /// measurement: the memory log has the measurements).
+    pub memory_mib: u64,
+    pub zed: Zed,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Lint {
+    pub package: String,
+    pub binary: String,
+    pub args: Vec<String>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Table {
+    pub kinds: Vec<Kind>,
+    pub servers: BTreeMap<String, Server>,
+    pub lints: BTreeMap<String, Lint>,
+}
+
+impl Table {
+    /// The table the program was built with.
+    pub fn declared() -> Table {
+        serde_json::from_str(TABLE).expect("settings/languages.json is a table (a test holds it)")
+    }
+
+    /// The kind a file belongs to: by its name, else its extension.
+    /// The server of the kind whose project is a Cargo workspace (the one a call that names no file goes to).
+    pub fn cargo_server(&self) -> Option<&str> {
+        self.kinds
+            .iter()
+            .find(|k| k.root == "cargo")
+            .and_then(|k| k.server.as_deref())
+    }
+
+    pub fn kind_of(&self, path: &Path) -> Option<&Kind> {
+        let name = path.file_name()?.to_str()?;
+        let lower = name.to_lowercase();
+        self.kinds
+            .iter()
+            .find(|k| k.file_names.iter().any(|n| n == name))
+            .or_else(|| {
+                self.kinds.iter().find(|k| {
+                    k.extensions
+                        .iter()
+                        .any(|e| lower.len() > e.len() && lower.ends_with(e.as_str()))
+                })
+            })
+    }
+
+    /// The plugin's `.lsp.json`, rendered from the table: Claude Code's LSP tool starts each server lazily itself, through
+    /// the plugin's launcher, which runs the installed wrapper of that server.
+    pub fn lsp_json(&self) -> Value {
+        let mut servers = serde_json::Map::new();
+        for kind in &self.kinds {
+            let Some(server) = &kind.server else { continue };
+            let extensions: serde_json::Map<String, Value> = kind
+                .extensions
+                .iter()
+                .map(|e| (e.clone(), json!(kind.language_id)))
+                .collect();
+            servers.insert(
+                kind.id.clone(),
+                json!({"command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server", "args": [server], "extensionToLanguage": extensions}),
+            );
+        }
+        Value::Object(servers)
+    }
+}
+
+/// The nearest ancestor (or the folder itself) holding a `.git` (a folder, or a file in a worktree).
+pub fn git_root(path: &Path, cwd: &Path) -> Option<PathBuf> {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        cwd.join(path)
+    };
+    let mut dir = absolute.as_path();
+    while !dir.exists() {
+        dir = dir.parent()?;
+    }
+    let canonical = dir.canonicalize().ok()?;
+    let start = if canonical.is_file() {
+        canonical.parent()?.to_path_buf()
+    } else {
+        canonical
+    };
+    start
+        .ancestors()
+        .find(|d| d.join(".git").exists())
+        .map(Path::to_path_buf)
+        .or(Some(start))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_parses_and_every_kind_names_a_server_or_a_lint_that_exists() {
+        let t = Table::declared();
+        for k in &t.kinds {
+            match (&k.server, &k.lint) {
+                (Some(s), None) => assert!(t.servers.contains_key(s), "{}: server {s}", k.id),
+                (None, Some(l)) => assert!(t.lints.contains_key(l), "{}: lint {l}", k.id),
+                _ => panic!(
+                    "{}: a kind has a server or a lint, not both and not neither",
+                    k.id
+                ),
+            }
+            assert!(k.root == "cargo" || k.root == "git", "{}: {}", k.id, k.root);
+        }
+        for (name, s) in &t.servers {
+            assert!(!s.zed.name.is_empty(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_file_belongs_to_the_kind_its_name_or_extension_says() {
+        let t = Table::declared();
+        let kind = |p: &str| t.kind_of(Path::new(p)).map(|k| k.id.as_str());
+        assert_eq!(kind("/w/src/lib.rs"), Some("rust"));
+        assert_eq!(kind("/w/Cargo.toml"), Some("toml"));
+        assert_eq!(kind("/w/flake.nix"), Some("nix"));
+        assert_eq!(kind("/w/.github/workflows/ci.yml"), Some("yaml"));
+        assert_eq!(kind("/w/README.md"), Some("markdown"));
+        assert_eq!(kind("/w/bin/x.sh"), Some("shell"));
+        assert_eq!(kind("/w/Makefile"), Some("make"));
+        assert_eq!(kind("/w/rules.mk"), Some("make"));
+        assert_eq!(
+            kind("/w/README.MD"),
+            Some("markdown"),
+            "an extension is matched without regard to case"
+        );
+        assert_eq!(kind("/w/photo.png"), None);
+        assert_eq!(kind("/w/.toml"), None, "an extension alone is not a name");
+    }
+
+    #[test]
+    fn the_lsp_json_has_every_kind_with_a_server_and_none_without() {
+        let v = Table::declared().lsp_json();
+        let ids: Vec<&String> = v.as_object().expect("object").keys().collect();
+        assert_eq!(
+            ids,
+            ["json", "markdown", "nix", "rust", "shell", "toml", "yaml"]
+        );
+        assert_eq!(v["toml"]["args"], json!(["tombi"]));
+        assert_eq!(v["rust"]["extensionToLanguage"], json!({".rs": "rust"}));
+        assert!(v.get("make").is_none(), "Make has no server: lint only");
+    }
+
+    #[test]
+    fn the_git_root_is_the_nearest_repository_above() {
+        let dir = std::env::temp_dir().join(format!("lang-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("repo/.git")).expect("repo");
+        std::fs::create_dir_all(dir.join("repo/sub")).expect("sub");
+        std::fs::create_dir_all(dir.join("loose")).expect("loose");
+        std::fs::create_dir_all(dir.join("repo/inner/.git"))
+            .expect("a repository inside a repository");
+        std::fs::create_dir_all(dir.join("worktree/deep")).expect("a worktree");
+        std::fs::write(dir.join("worktree/.git"), "gitdir: /elsewhere\n")
+            .expect("a worktree's .git is a file");
+        let dir = dir.canonicalize().expect("canonical");
+        assert_eq!(
+            git_root(&dir.join("repo/sub/f.toml"), &dir),
+            Some(dir.join("repo"))
+        );
+        assert_eq!(
+            git_root(&dir.join("repo/sub/new.toml"), &dir),
+            Some(dir.join("repo"))
+        );
+        assert_eq!(
+            git_root(&dir.join("loose/f.toml"), &dir),
+            Some(dir.join("loose")),
+            "outside a repository: the file's own folder"
+        );
+    }
+}

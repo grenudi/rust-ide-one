@@ -1148,13 +1148,13 @@ Zed
 : The nix extension (unverified id): highlighting and a language server from PATH; not set up here
 
 Agents
-: No: the bridge speaks to one server, rust-analyzer
+: Through the front and the LSP tool: nil gives diagnostics, hover, definition and rename (proof: Undefined name)
 
 Status
-: gap
+: have
 
 Gap
-: No Nix server pinned; Zed's Nix extension not enabled in the composition
+: nixd (option completion by evaluation) not wired; format by nixfmt is Zed's
 
 Owner
 : a language server, wired by the composition
@@ -1185,13 +1185,13 @@ Zed
 : The community Make extension (caius/zed-make): tree-sitter only, no server
 
 Agents
-: make itself
+: Through the front: diagnostics are checkmake's findings (proof); no server, no hover or rename
 
 Status
-: gap
+: partial
 
 Gap
-: Colours only; lint and format would run as tasks or an external formatter
+: No language server exists; mbake formatting not wired
 
 Owner
 : the composition (no upstream server)
@@ -1216,19 +1216,19 @@ Vs
 : Schema completion and error marks, format
 
 Server
-: Tombi 1.11.3 (MIT): lint, format, hover, completion from schemas; Taplo 0.10.0 (MIT) older and quiet
+: Tombi 1.11.3 pinned by flake.lock, one wrapper
 
 Zed
 : TOML extension: colours only; Tombi extension adds the server
 
 Agents
-: No
+: Through the lazy front and Claude Code's LSP tool: Tombi starts when a TOML file is touched; a misspelled key in an osfact part gets the owner's schema error (proof: tests/languages.rs)
 
 Status
-: gap
+: have
 
 Gap
-: Tombi not pinned or enabled; schemas see config-schemas
+: Schemas stay with their owners: tad's and idealkb's files have none yet and some osfact-family files lack the #:schema line
 
 Owner
 : the composition wires, the format owners publish
@@ -1259,13 +1259,13 @@ Zed
 : Native; Zed fetches the server itself with npm (unverified detail)
 
 Agents
-: No
+: Through the front and the LSP tool: vscode-json-language-server gives syntax errors (proof)
 
 Status
 : partial
 
 Gap
-: Works if the author's machine reaches npm; not pinned
+: Schemas from SchemaStore need settings the bridge cannot send (issue #41); a $schema key in the file works
 
 Owner
 : the composition pins
@@ -1296,13 +1296,13 @@ Zed
 : Native with redhat yaml-language-server; Prettier formats (zed docs)
 
 Agents
-: No
+: Through the front and the LSP tool: yaml-language-server gives syntax errors (proof)
 
 Status
 : partial
 
 Gap
-: Works as Zed fetches it; not pinned; actionlint not wired
+: Workflow schemas from SchemaStore need settings the bridge cannot send; a modeline pins one; actionlint not wired
 
 Owner
 : the composition pins
@@ -1333,13 +1333,13 @@ Zed
 : Native: tree-sitter, Prettier, preview; language server N/A until one is added
 
 Agents
-: No
+: Through the front and the LSP tool: marksman marks a broken link (proof)
 
 Status
-: partial
+: have
 
 Gap
-: No server: broken links are not marked
+: none
 
 Owner
 : a language server, wired by the composition
@@ -1370,13 +1370,13 @@ Zed
 : Native bash; server fetched with npm (unverified detail)
 
 Agents
-: shellcheck in the shell
+: Through the front and the LSP tool: bash-language-server with shellcheck on its PATH (proof: SC2086)
 
 Status
-: partial
+: have
 
 Gap
-: Not pinned; shellcheck found only if on PATH
+: shfmt formatting not wired
 
 Owner
 : the composition pins

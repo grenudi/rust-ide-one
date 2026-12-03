@@ -397,3 +397,225 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="toml-schema-error"></a>
+### toml-schema-error
+
+Proves
+: A TOML part of osfact with a misspelled key gets the owner's schema error through the front, in real time
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/languages.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="nix-diagnostics"></a>
+### nix-diagnostics
+
+Proves
+: A Nix file gets nil's diagnostics through the front
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/languages.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="kinds-served-lazily"></a>
+### kinds-served-lazily
+
+Proves
+: Markdown, shell, JSON, YAML and Make are served (Make linted) through the front, each kind starting its own server for its project only when touched
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/languages.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="language-table-one-owner"></a>
+### language-table-one-owner
+
+Proves
+: Zed's settings and the plugin's .lsp.json come from the one language table: every server's installed wrapper in Zed, the .lsp.json equal to its rendering
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/languages.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-lazy-per-call
+
+Day
+: 2026-12-03
+
+
+<a id="broker-shares-per-project"></a>
+### broker-shares-per-project
+
+Proves
+: Two sessions asking for one project share one bridge (the broker owns it), and a bridge outlives the session that asked until it is idle
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-budget
+
+Day
+: 2026-12-03
+
+
+<a id="broker-budget"></a>
+### broker-budget
+
+Proves
+: The machine-wide budget ends the bridge idle longest to start another, never one in use
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-budget
+
+Day
+: 2026-12-03
+
+
+<a id="broker-measure"></a>
+### broker-measure
+
+Proves
+: The broker records each bridge's memory by server and keeps its status (budget, used, bridges) for the patrol
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs and src/broker.rs, Rust
+
+State
+: passing
+
+Backlog
+: rust-ide-bridge-budget
+
+Day
+: 2026-12-03
+
+
+<a id="window-owners"></a>
+### window-owners
+
+Proves
+: Two runs open two windows (--new), each is listed with its owner, a stranger's --close-mine closes none, each run closes only its own (by hand on the lab 2026-12-03; the scripts, parsing, record and arguments by unit proofs)
+
+Part
+: zed
+
+Stage
+: session
+
+Lives
+: grenudi/rust-ide-one src/desktop.rs, src/owners.rs, src/launch.rs (unit); the live sequence by hand, backlog rust-ide-live-zed-under-cargo-test
+
+State
+: passing
+
+Backlog
+: rust-ide-windows-owned
+
+Day
+: 2026-12-03
+
+
+<a id="broker-one-socket-owner"></a>
+### broker-one-socket-owner
+
+Proves
+: Two brokers started together leave one owner of the socket; a stale socket file is replaced; a silent client blocks nobody and is closed; the status answers while a bridge starts; a killed broker leaves no bridge
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/front.rs
+
+State
+: passing
+
+Day
+: 2026-12-03

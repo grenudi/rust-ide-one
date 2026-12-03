@@ -52,17 +52,24 @@ fn zed_settings_name_only_the_wrapper() {
 #[test]
 fn the_plugin_declares_launchers_and_no_options() {
     let lsp = json(&common::plugin().join(".lsp.json"));
-    let server = lsp["rust"].as_object().expect("server rust");
-    for key in OPTION_KEYS {
-        assert!(
-            !server.contains_key(*key),
-            ".lsp.json carries `{key}`: a client's options beat the settings file"
+    for (kind, server) in lsp.as_object().expect("servers") {
+        let server = server.as_object().expect("a server");
+        let keys: Vec<&String> = server.keys().collect();
+        assert_eq!(
+            keys,
+            ["args", "command", "extensionToLanguage"],
+            "{kind}: a server is a launcher, the server's name and its files, nothing else"
+        );
+        assert_eq!(
+            server["command"], "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-server",
+            "{kind}"
+        );
+        assert_eq!(
+            server["args"].as_array().map(Vec::len),
+            Some(1),
+            "{kind}: the argument names the server, no option"
         );
     }
-    assert_eq!(
-        server["command"],
-        "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-analyzer"
-    );
 
     let mcp = json(&common::plugin().join(".mcp.json"));
     let bridge = mcp["mcpServers"]["rust"].as_object().expect("server rust");
