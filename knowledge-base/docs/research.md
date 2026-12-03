@@ -815,3 +815,42 @@ Sources
 
 About
 : ide-threads
+
+
+<a id="ide-threads-adapter-trial"></a>
+### ide-threads-adapter-trial
+
+Date
+: 2026-12-03
+
+Brief
+: A Claude thread loads ideal-agent and rust-ide-one, runs ideal-agent's start, offers resume and bypassPermissions - but is not signed in: the desktop app's login does not reach it
+
+Question
+: Step 1 of the threads design: does a Claude thread (Zed's pinned claude-agent-acp) load our hooks and plugins, how is it guarded, started with a brief, and resumed?
+
+Found
+: THE TRY (2026-12-03, 16:03 CET). The adapter Zed's own registry pins for "Claude Agent" (claude-acp 0.114.0: the linux-x64 release of agentclientprotocol/claude-agent-acp, sha256 330fdfdc... checked; it carries its own Claude Code, 2.1.333) was started as an ACP agent over stdio in a throwaway worktree of rust-ide-one at origin/main, with the desktop app's session variables taken away, and sent initialize then session/new. This is what Zed sends when the author opens a Claude thread; Zed was not involved. The answers are in the material folder (adapter-session-new.jsonl, .stderr).
+
+SETTLED, BY WHAT WAS OBSERVED.
+- Plugins and skills load in a thread. session/new offered 67 commands, among them all 14 ideal-agent skills and rust-ide-one:rust-ide, because the adapter starts its Claude with settingSources user, project and local (read in the binary) and the user's ~/.claude/settings.json enables ideal-agent@ideal-agent and rust-ide-one@rust-ide-one.
+- ideal-agent's start runs in a thread. Its SessionStart hook wrote the thread's state file (~/.local/state/ideal-agent/sessions/SESSION_ID: "role ?", "kept first-prompt"), as it does for a desktop session before the first prompt names the role. A thread's first prompt carrying the Role/Name/Also/Brief header is therefore enough for the start; no change to ideal-agent is needed for the start to reach it. The file was removed after the try.
+- A thread has its own session id (the ACP session id is the Claude session id, 3725afd9-... here); its permission modes are default, acceptEdits, plan, auto (the one it starts in) and bypassPermissions.
+- Resuming is offered: the adapter advertises loadSession, and session resume, list, fork, close and delete. Zed reloads threads from history for an agent that offers loadSession.
+- A thread is NOT signed in. The adapter reported authStatus "Not logged in" and offered no models. The desktop app signs its sessions in through the host (no ~/.claude/.credentials.json exists on the lab); that does not reach an adapter Zed starts. A Claude thread in Zed needs its own sign-in once, on this machine: the author's to do.
+
+NOT SETTLED, NEEDING THE SIGN-IN.
+- Whether the guard (ideal-agent's PreToolUse hook) refuses inside a thread: a hook on a tool call needs a model turn. Expected yes, since the same settings load it; not observed.
+- Whether a thread is resumed after Zed restarts: offered, not tried.
+- Whether CLAUDE_CODE_SESSION_ID reaches the thread's commands (rust-ide-zed keys window ownership on it): the name is in the adapter, not observed.
+
+STARTING A THREAD WITH A BRIEF, IN STOCK ZED. Not unattended: zed://agent?prompt= fills the prompt and Zed never sends it unread (PR #50936), and Zed's CLI has no verb for it (zeditor 1.30.2 help). In stock Zed the author starts it: one Enter on a pre-filled prompt. Unattended start remains topic 3 (ide-threads-zed-start-verb). The try also shows the adapter speaks ACP to any client, so that topic is the only missing piece between a coordinator and a thread.
+
+Sources
+: claude-agent-acp-repo,zed-deeplink-safeguards
+
+About
+: ide-threads
+
+Material
+: research/ide-threads/2026-12-03/

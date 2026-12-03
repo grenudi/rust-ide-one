@@ -1148,3 +1148,34 @@ Scope
 
 Tracked by
 : ide-threads-pilot
+
+
+<a id="2026-12-03-threads-design-accepted-with-defaults"></a>
+### 2026-12-03-threads-design-accepted-with-defaults
+
+Date
+: 2026-12-03
+
+Brief
+: The author approved the threads design; its three open questions take the design's proposals as defaults until he says otherwise; step 1, the trial, goes first
+
+Decision
+: ACCEPTED: decision 2026-12-03-agents-as-threads-in-one-zed is no longer only proposed; the author approved it. Its open questions take the design's proposals as defaults, each standing until he says otherwise: threads live in his own Zed and their windows never take his focus (question ide-threads-in-his-zed); a warm Zed's idle limit is 20 minutes (ide-threads-idle-limit); the roles that become threads are builders, programmers and code keepers (ide-threads-who-is-a-thread). Work begins with step 1 alone, the trial of one Claude thread in stock Zed (ide-threads-adapter-loads-our-start); no topic is built and no rhizoid cutting changed until its result is reported.
+
+Why
+: The author, relayed by the Top 2026-12-03: "Approve, try it" (turn of today); the Top set the three defaults to the design's own proposals, to stand until he says otherwise.
+
+About
+: ide-threads
+
+Research
+: ide-threads-looked-around
+
+Amends
+: 2026-12-03-agents-as-threads-in-one-zed
+
+Scope
+: the author, the Top, rust-ide-one builders, the broker
+
+Tracked by
+: ide-threads-adapter-loads-our-start

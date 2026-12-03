@@ -157,3 +157,18 @@ Rejected
 
 About
 : ide-threads
+
+---
+
+
+<a id="2026-12-03-threads-trial-step-1"></a>
+### Step 1: the adapter trial, half settled
+
+Entry date
+: 2026-12-03
+
+Done
+: Recorded the author's approval ("Approve, try it") as a turn, decision 2026-12-03-threads-design-accepted-with-defaults (amends the design) and the three defaults as answers. Fetched Zed's pinned claude-agent-acp 0.114.0 (checksum checked) onto disk, ran it as an ACP agent in a throwaway rust-ide-one worktree with initialize and session/new: plugins, skills and ideal-agent's start load; modes and resume offered; not signed in. Closed what was opened: the worktree, the ideal-agent state file of the trial session, the 503 MB download (re-fetchable by its checksum). No Zed window was opened and no topic or cutting touched.
+
+About
+: ide-threads

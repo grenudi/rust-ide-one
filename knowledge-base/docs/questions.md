@@ -457,7 +457,10 @@ Settle
 : Your word. The design assumes yes ('one home'); a second Zed would cost a Zed and a rust-analyzer per project again.
 
 State
-: open
+: answered
+
+Answer
+: Default until he says otherwise (decision 2026-12-03-threads-design-accepted-with-defaults): yes, his own Zed; agents' windows never take his focus.
 
 Opened
 : 2026-12-03
@@ -479,7 +482,10 @@ Settle
 : Your word; the broker's setting, measured by the patrol afterwards.
 
 State
-: open
+: answered
+
+Answer
+: Default until he says otherwise (decision 2026-12-03-threads-design-accepted-with-defaults): 20 minutes.
 
 Opened
 : 2026-12-03
@@ -501,7 +507,10 @@ Settle
 : Your word.
 
 State
-: open
+: answered
+
+Answer
+: Default until he says otherwise (decision 2026-12-03-threads-design-accepted-with-defaults): builders, programmers and code keepers are threads; the rest stay desktop sessions.
 
 Opened
 : 2026-12-03
@@ -525,6 +534,9 @@ Settle
 State
 : open
 
+Answer
+: In part (research ide-threads-adapter-trial, 2026-12-03): the adapter loads user, project and local settings, so both plugins, their skills and ideal-agent's SessionStart run; modes default, acceptEdits, plan, auto, bypassPermissions; its own session id. Not yet observed: the guard on a tool call and CLAUDE_CODE_SESSION_ID in commands - they need a signed-in turn.
+
 Opened
 : 2026-12-03
 
@@ -546,6 +558,9 @@ Settle
 
 State
 : open
+
+Answer
+: In part (research ide-threads-adapter-trial): the adapter offers loadSession and resume, list, fork, close; not tried after a Zed restart - it needs a signed-in thread.
 
 Opened
 : 2026-12-03

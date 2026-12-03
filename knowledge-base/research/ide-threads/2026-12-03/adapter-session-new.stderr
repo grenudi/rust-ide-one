@@ -1,0 +1,12 @@
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=validate-cwd durationMs=0 totalMs=0
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=settings durationMs=16 totalMs=16
+[session/query] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 resume=none apiType=native baseUrl=native
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=prepare-query durationMs=6 totalMs=22
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=sdk-initialize durationMs=551 totalMs=574
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=cli-settings durationMs=6 totalMs=580
+[authStatus] session account carries no identity signal; keeping probe
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=models durationMs=1 totalMs=581
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=modes durationMs=0 totalMs=582
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=agents durationMs=0 totalMs=582
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=ultracode durationMs=2 totalMs=584
+[session/create] sessionId=3725afd9-2c43-41a9-a41b-22197eaffe21 phase=register durationMs=1 totalMs=585

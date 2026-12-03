@@ -131,7 +131,7 @@ Date
 : 2026-12-03
 
 Says
-: Proposed for the author's review, nothing built (decision 2026-12-03-agents-as-threads-in-one-zed, research ide-threads-looked-around, document THREADS.md). Builders and code agents would run as ACP threads in one warm Zed per project in focus, sharing its rust-analyzer; a project stays warm while a coordinator's hold is live, the broker owns holds and ends idle windows under the one memory budget; coordinators start threads with rust-ide-zed --thread through a start verb of ours in Zed (topic 3), since Zed's own link never sends a prompt; the Top, coordinators and research stay desktop sessions. First step, needing nothing built: ide-threads-adapter-loads-our-start. Open for the author: ide-threads-in-his-zed, ide-threads-idle-limit, ide-threads-who-is-a-thread.
+: Accepted by the author with the design's defaults (decision 2026-12-03-agents-as-threads-in-one-zed, amended by 2026-12-03-threads-design-accepted-with-defaults; THREADS.md). Step 1 is half settled (research ide-threads-adapter-trial): a Claude thread through Zed's pinned adapter loads ideal-agent and rust-ide-one, runs ideal-agent's start, offers bypassPermissions and resume - but is not signed in, since the desktop app's login does not reach it. ide-threads-adapter-loads-our-start waits on the author's one sign-in; then the guard, resume after restart and the session id are tried. Nothing else is started.
 
 Condenses
-: 2026-12-03-agents-as-threads-in-one-zed, ide-threads-looked-around
+: 2026-12-03-agents-as-threads-in-one-zed, 2026-12-03-agents-as-zed-threads-design, 2026-12-03-threads-design-accepted-with-defaults, 2026-12-03-threads-trial-step-1, ide-threads-adapter-trial, ide-threads-looked-around
