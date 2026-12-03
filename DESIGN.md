@@ -163,6 +163,18 @@ The composition's design is the rows of this base: its parts (parts), how each a
 
 </details>
 
+**Zed local on the lab now (rust-ide-zed: nixpkgs zed-editor, own data folder, composition settings, the host's NVIDIA GPU); remote development kept, declared, not installed** (`2026-12-03-zed-local-now-remote-kept`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Zed is used two ways, both read from the same composition and settings, and only the first is installed now. LOCAL, today: Zed runs on the lab machine the author works on; the composition installs it as a user build (nix, no root): the flake's `rust-ide-zed` command, linked into ~/.local/bin by the install app, starts nixpkgs' zed-editor (an upstream stable release at the locked revision, until the rhizcut) with a data folder of its own (--user-data-dir ~/.local/share/rust-ide-one/zed) whose settings.json is the composition's zed-settings (rust-analyzer's wrapper path, no options; auto_update off, so Zed changes only with the pin). It draws with the host GPU: settings/host-gpu.json names the host's Vulkan driver manifest and its userspace folder (the host's, because they must match its kernel module), and the wrapper gives Zed a folder of symlinks to those libraries plus nix's libglvnd and X11 libraries; mesa's software Vulkan stays listed only as the fallback. REMOTE, kept as a supported way, unchanged by this decision (2026-12-03-zed-server-follows-the-client stands): his window on another machine, reached over SSH by whatever network he uses (a VPN too), with Zed's remote server on the lab starting the composition's rust-analyzer; the lab side is the same zed-settings, which Zed's host settings (the lab user's ~/.config/zed/settings.json) can be - a declared output of the flake, not installed now. The GPU declaration matters where the window draws: the author's own machine in that case, not the lab. Zed asks to trust a folder before it starts rust-analyzer there: the author trusts each project once.
+
+*Why.* The author (2026-12-03): 'its the same lab machine that we are on', then 'remote development is still part of the design and can be used in future ? over network protocols through vpn and so on ?'. Measured (research rust-ide-zed-on-the-lab-measured, rust-ide-zed-gpu-measured): the cached nixpkgs zed-editor 1.30.2 opens on the GTX 1080 and starts the composition's rust-analyzer wrapper.
+
+*Rejected.* Dropping remote development: the author keeps it. Software Vulkan as the default: awful performance, and the popup the author saw. ZED_ALLOW_EMULATED_GPU=1: hides the gap. nixGL with NVIDIA's installer for the version: a 300 MB hash-pinned download for what the host's own userspace already gives. LD_LIBRARY_PATH=/usr/lib: host libraries would beat nix's for everything. Writing the author's ~/.config/zed/settings.json: his own settings stay his. Trusting every worktree in the shipped settings: his choice per folder.
+
+</details>
+
 **Until the rhizcut, Zed's lab server is the one Zed fetches to match the author's client exactly; the composition owns only the lab's Zed settings (rust-analyzer's path, no options)** (`2026-12-03-zed-server-follows-the-client`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -196,7 +208,7 @@ The first draft (2026-12-03, superseded) had the right parts and most of the rig
 | changed | limits-owned | Each bridge its own CARGO_TARGET_DIR | Kept, placed in ideal-agent's build home per worktree, and ended with its worktree (whose step: question target-dir-ends) |
 | changed | age-and-source | Figures inline: 1.6-1.7 GB, 2.8 GB, 6.6 s | Each figure is a row with its day and its source; the document shows them with their age |
 | kept | none | tests/ide_rename.rs stays in ideal-agent, run with RUST_IDE at a checkout | Kept: it is the proof agents meet; the composition's own proofs live in its tests/, in Rust |
-| changed | one-owner | The lab side of Zed is the composition's own build, installed by the lab's keeper | The remote server must match the author's client exactly, so until the rhizcut Zed fetches its own; the composition owns only the lab's Zed settings (rust-analyzer's path, no options) |
+| changed | one-owner | The lab side of Zed is the composition's own build, installed by the lab's keeper | Local Zed on the lab now (rust-ide-zed, composition settings, the host's GPU); the remote server stays declared (the same zed-settings as host settings) and is not installed |
 | kept | none | Pins move only by nix flake update on a branch that lands when the proofs pass; a timer can open it weekly | Kept; the branch has an owner and an end (limit pin-move-branch); the timer waits on the author (question pin-move-timer) |
 | kept | declared-shape | A row in ideal-agent's tools table: what it models and how to ask it | Kept, with the answer's shape named (MCP tools/list) and no version in the row; made by ideal-agent's owner (backlog rust-ide-tools-table-row) |
 | kept | none | A flake, built as a user; flakes turned on by a user-level setting or a flag; nothing system-wide, no root | Kept |
@@ -217,7 +229,7 @@ Every part is asked the same eleven questions (one-research's, for every new thi
 | An agent's session | asked | declared | asked | declared | asked | declared | declared | asked | declared | asked |
 | A worktree's build folder | *declared* | asked | *declared* | *declared* | asked | asked | declared | *?* | *declared* | *?* |
 | The Rust toolchain | asked | asked | asked | declared | asked | asked | *declared* | asked | declared | *?* |
-| Zed, the author's window | asked | declared | ? | declared | text | declared | declared | declared | declared | ? |
+| Zed, the author's window | asked | declared | asked | declared | text | asked | declared | declared | declared | ? |
 | Zed's remote server on the lab | asked | declared | declared | declared | asked | declared | declared | NOBODY | *declared* | *?* |
 | The author | declared | declared | ? | declared | declared | declared | declared | declared | declared | declared |
 | A pin move | *asked* | *asked* | *declared* | *declared* | *asked* | *declared* | *declared* | *declared* | *declared* | *?* |
@@ -446,23 +458,23 @@ cargo, rustc and rust-src that rust-analyzer runs checks and expands macros with
 
 ### Zed, the author's window
 
-The editor on the author's own machine, opening projects on the lab by remote development: what he reads, edits and watches agents' work in
+The editor the author reads, edits and watches agents' work in: on the lab machine itself today (installed by the composition, rust-ide-zed), or as a window on another machine over SSH with Zed's remote server on the lab; either way it starts the composition's rust-analyzer
 
 <details><summary>its answers</summary>
 
 | Question | Answer | Form | Stage | Checked |
 |---|---|---|---|---|
 | Which one are you? | Zed's version, from Zed itself (About Zed, zed --version) | asked | the live process | read 2026-12-03 (rust-ide-design-after-ways) |
-| What are you? | An editor; with remote development its window is local and the project on the lab | declared | the live process | read 2026-12-03 |
-| Where are you? | The author's machine, not recorded (question author-machine) | unknown | - | read 2026-12-03 |
-| Who answers for you? | Zed Industries makes it; the author installs it - until the rhizcut (decision 2026-12-03-zed-server-follows-the-client) | declared | in place on the machine | read 2026-12-03 |
+| What are you? | An editor; local on the lab machine today (the composition's rust-ide-zed command, its own data folder, the composition's settings), or a window elsewhere with remote development | declared | in place on the machine | read 2026-12-03 |
+| Where are you? | Local: the lab machine the author works on, ~/.local/bin/rust-ide-zed linked to the gc root's command by the install app. Remote: his own machine, not installed (question author-machine answered: the lab itself for now) | asked | in place on the machine | read 2026-12-03 |
+| Who answers for you? | Zed Industries makes it; the install app installs it from the composition; the author runs it (decisions 2026-12-03-zed-local-now-remote-kept, 2026-12-03-zed-server-follows-the-client) | declared | in place on the machine | read 2026-12-03 |
 | How do I ask you? | Through its window; nothing asks it in a declared shape | text | the live process | read 2026-12-03 |
-| Where did you come from? | Upstream's stable release | declared | in place on the machine | read 2026-12-03 |
+| Where did you come from? | nixpkgs' zed-editor at the locked revision - an upstream stable release until the rhizcut: nix eval --raw .#packages.SYSTEM.zed.version | asked | the pin | read 2026-12-03 |
 | Why are you here? | The author's window (decision 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server) | declared | what is written | read 2026-12-03 |
 | What do you touch? | It opens the lab project through Zed's remote server on the lab. Touched by: The author works in. | links | - | - |
-| Are you still true, and who ends you? | Until its own update; an update changes the lab server it needs | declared | in place on the machine | read 2026-12-03 |
+| Are you still true, and who ends you? | Local: until a pin move lands (auto_update is off). Remote: until its own update, which changes the lab server it needs | declared | in place on the machine | read 2026-12-03 |
 | Who may change you? | The author | declared | in place on the machine | read 2026-12-03 |
-| How do we know? | Not installed; whether he sees agents' edits live is not measured (proof author-sees-edit) | unknown | - | read 2026-12-03 |
+| How do we know? | Local, 2026-12-03: opened on the GTX 1080 and started the composition's rust-analyzer wrapper (research rust-ide-zed-on-the-lab-measured); whether he sees agents' edits live is not measured (proof author-sees-edit) | unknown | the live process | read 2026-12-03 |
 
 </details>
 
@@ -559,7 +571,7 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `plugin-starts` | The plugin's launcher starts the bridge from the installed build and it answers initialize well within the start timeout, building nothing | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
-| `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
+| `author-sees-edit` | An agent's rename on the lab appears in the author's open Zed buffer as it is made | the live process | the author's eyes: he runs rust-ide-zed on a project here (or remote development later) and an agent renames in it; a witnessed step, recorded as a turn | not-written (2026-12-03) | `rust-ide-on-the-lab` |
 
 ## Where the research is thin
 
@@ -568,6 +580,7 @@ Plainly: the parts that were measured (rust-analyzer's rename against text searc
 ### For the author to decide
 
 - **May a weekly timer on the lab open a pin-move branch by itself?** Yes or no; without it the builder moves the pin by hand when a proof or a release asks. (`pin-move-timer`)
+- **Does the author want folders trusted without asking (session.trust_all_worktrees)?** Zed waits for trust before starting rust-analyzer in a folder; one yes or no from him (`zed-trust`)
 
 ### For the build to measure first
 
@@ -600,9 +613,8 @@ flowchart TD
   rust_ide_agent_bridge --> rust_ide_composition_limits
 ```
 
-1. **rust-ide-on-the-lab** - The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
+1. **rust-ide-on-the-lab** - The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
    *Proof:* author-sees-edit
-   *Waits on:* rust-ide-repository
 2. **rust-ide-composition-limits** - Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
    *Proof:* every limits row has a measure that runs and gives a value with its day (tad q design, Limits and lifetimes)
    *Waits on:* rust-ide-agent-bridge
@@ -645,5 +657,5 @@ flowchart TD
 - [Zed docs: external agents](https://zed.dev/docs/ai/external-agents)
 - [Zed docs: remote development](https://zed.dev/docs/remote-development)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured` (`tad q row --id ID`).*
 

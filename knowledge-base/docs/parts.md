@@ -162,22 +162,6 @@ About
 : language-server
 
 
-<a id="zed"></a>
-### Zed, the author's window
-
-Pos
-: 11
-
-Nature
-: runs
-
-What
-: The editor on the author's own machine, opening projects on the lab by remote development: what he reads, edits and watches agents' work in
-
-About
-: editor
-
-
 <a id="zed-remote-server"></a>
 ### Zed's remote server on the lab
 
@@ -224,3 +208,19 @@ What
 
 About
 : composition
+
+
+<a id="zed"></a>
+### Zed, the author's window
+
+Pos
+: 11
+
+Nature
+: runs
+
+What
+: The editor the author reads, edits and watches agents' work in: on the lab machine itself today (installed by the composition, rust-ide-zed), or as a window on another machine over SSH with Zed's remote server on the lab; either way it starts the composition's rust-analyzer
+
+About
+: editor

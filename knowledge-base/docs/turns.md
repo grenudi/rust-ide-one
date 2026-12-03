@@ -207,3 +207,19 @@ Text
 
 About
 : rust-ide-on-the-lab
+
+
+<a id="2026-12-03-105813"></a>
+### 2026-12-03-105813
+
+At
+: 2026-12-03T10:58:13+01:00
+
+By
+: author
+
+Text
+: as i understood, remote development is still part of the design and can be used in future ? over network protocols through vpn and so on ?
+
+About
+: rust-ide-on-the-lab

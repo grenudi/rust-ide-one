@@ -87,15 +87,29 @@ fn the_plugin_declares_launchers_and_no_options() {
 #[test]
 fn this_repository_enables_the_plugin_for_its_own_sessions() {
     let settings = json(&common::checkout().join(".claude/settings.json"));
-    assert_eq!(
-        settings["enabledPlugins"]["rust-ide-one@rust-ide-one"],
-        true
+    // The key is the plugin's name, an ASCII at sign and the marketplace's name, byte for byte: a look-alike
+    // character (a fullwidth at sign) would never match.
+    let plugin = json(&common::plugin().join(".claude-plugin/plugin.json"));
+    let marketplace = json(&common::checkout().join(".claude-plugin/marketplace.json"));
+    let key = format!(
+        "{}\u{40}{}",
+        plugin["name"].as_str().expect("name"),
+        marketplace["name"].as_str().expect("name")
     );
+    assert!(key.is_ascii(), "the key is ASCII: {key}");
+    let enabled = settings["enabledPlugins"]
+        .as_object()
+        .expect("enabledPlugins");
+    assert_eq!(
+        enabled.keys().collect::<Vec<_>>(),
+        [&key],
+        "enabledPlugins holds exactly the plugin's key"
+    );
+    assert_eq!(enabled[&key], true);
     assert_eq!(
         settings["extraKnownMarketplaces"]["rust-ide-one"]["source"]["repo"],
         "grenudi/rust-ide-one"
     );
-    let marketplace = json(&common::checkout().join(".claude-plugin/marketplace.json"));
     assert_eq!(
         marketplace["plugins"][0]["source"], "./plugin",
         "the marketplace points at the plugin's folder"

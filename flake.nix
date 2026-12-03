@@ -79,14 +79,45 @@
         };
 
         # Zed's settings for the lab host: the wrapper's path, and no rust-analyzer option.
-        zed-settings = pkgs.writeText "zed-settings.json" (builtins.toJSON {
-          lsp.rust-analyzer.binary.path = "${rust-analyzer}/bin/rust-ide-analyzer";
-        });
+        zed-settings = pkgs.writeText "zed-settings.json" (builtins.toJSON (
+          pkgs.lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./settings/zed.json))
+            { lsp.rust-analyzer.binary.path = "${rust-analyzer}/bin/rust-ide-analyzer"; }
+        ));
+
+        # Zed, as nixpkgs builds it at the locked revision (an upstream stable release until the rhizcut, decision
+        # 2026-12-02-zed-through-our-rhizcut).
+        zed = pkgs.zed-editor;
+
+        # The host's GPU, declared once in settings/host-gpu.json: its Vulkan driver manifest and the folder of its
+        # userspace libraries. Their version must match the host's kernel module, so they are the host's, never ours;
+        # the libraries nix's loader needs beside them (libglvnd, X11's) are nix's.
+        hostGpu = builtins.fromJSON (builtins.readFile ./settings/host-gpu.json);
+        gpuSupport = pkgs.lib.makeLibraryPath [ pkgs.libglvnd pkgs.libxcb pkgs.libx11 pkgs.libxext pkgs.libxau pkgs.libxdmcp ];
+
+        # The one command the author runs: Zed with the composition's settings, in a data folder of its own
+        # (--user-data-dir: database, extensions, logs and config there). Its settings.json is this build's
+        # zed-settings, linked at every start: settings are changed in settings/, not in Zed's window.
+        # Zed draws with the host GPU (research rust-ide-zed-gpu-measured): the host driver's manifest first, mesa's
+        # software Vulkan after it as the fallback when the host has no such files (find links nothing then). LD_LIBRARY_PATH
+        # reaches everything Zed starts - its terminals and tasks too - so nix's libX11 and libglvnd shadow the host's for
+        # host programs run from there: a cost accepted for the GPU, not yet checked against any program.
+        rust-ide-zed = pkgs.writeShellApplication {
+          name = "rust-ide-zed";
+          text = ''
+            dir="''${XDG_DATA_HOME:-$HOME/.local/share}/rust-ide-one/zed"
+            mkdir -p "$dir/config" "$dir/gpu"
+            ln -sf ${zed-settings} "$dir/config/settings.json"
+            find ${hostGpu.libs} -maxdepth 1 \( -name "libnvidia-*.so*" -o -name "libGLX_nvidia.so*" -o -name "libEGL_nvidia.so*" \) -exec ln -sf {} "$dir/gpu/" \;
+            export VK_DRIVER_FILES="${hostGpu.icd}:${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.uname.processor}.json"
+            export LD_LIBRARY_PATH="$dir/gpu:${gpuSupport}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            exec ${zed}/bin/zeditor --user-data-dir "$dir" "$@"
+          '';
+        };
 
         # What the install app puts in the gc root: the binaries every client starts.
         composition = pkgs.symlinkJoin {
           name = "rust-ide-one";
-          paths = [ rust-analyzer bridge ];
+          paths = [ rust-analyzer bridge rust-ide-zed ];
           postBuild = "ln -s ${zed-settings} $out/zed-settings.json";
         };
 
@@ -104,6 +135,10 @@
               place="''${XDG_DATA_HOME:-$HOME/.local/share}/${root}"
               mkdir -p "$(dirname "$place")"
               nix --extra-experimental-features 'nix-command flakes' build --out-link "$place" ${self}#composition
+              bin="''${XDG_BIN_HOME:-$HOME/.local/bin}"
+              mkdir -p "$bin"
+              [ ! -e "$bin/rust-ide-zed" ] || [ -L "$bin/rust-ide-zed" ] || { echo "$bin/rust-ide-zed is a file of yours: not replaced"; exit 1; }
+              ln -sfn "$place/bin/rust-ide-zed" "$bin/rust-ide-zed"
               echo "installed: $(readlink "$place")"
             '';
           }}/bin/rust-ide-install";

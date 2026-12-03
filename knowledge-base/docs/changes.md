@@ -310,28 +310,6 @@ Decision
 : 2026-12-03-every-answer-from-its-owner
 
 
-<a id="zed-on-the-lab"></a>
-### zed-on-the-lab
-
-Pos
-: 16
-
-Verdict
-: changed
-
-Way
-: one-owner
-
-Draft
-: The lab side of Zed is the composition's own build, installed by the lab's keeper
-
-Now
-: The remote server must match the author's client exactly, so until the rhizcut Zed fetches its own; the composition owns only the lab's Zed settings (rust-analyzer's path, no options)
-
-Decision
-: 2026-12-03-zed-server-follows-the-client
-
-
 <a id="updates"></a>
 ### updates
 
@@ -415,3 +393,25 @@ Now
 
 Decision
 : 2026-12-03-the-design-as-rows
+
+
+<a id="zed-on-the-lab"></a>
+### zed-on-the-lab
+
+Pos
+: 16
+
+Verdict
+: changed
+
+Way
+: one-owner
+
+Draft
+: The lab side of Zed is the composition's own build, installed by the lab's keeper
+
+Now
+: Local Zed on the lab now (rust-ide-zed, composition settings, the host's GPU); the remote server stays declared (the same zed-settings as host settings) and is not installed
+
+Decision
+: 2026-12-03-zed-local-now-remote-kept

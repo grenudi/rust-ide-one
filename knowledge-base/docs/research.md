@@ -234,3 +234,48 @@ Reading: on the design's tests it does better than the patched mcp-language-serv
 
 About
 : agent-bridge
+
+
+<a id="rust-ide-zed-on-the-lab-measured"></a>
+### rust-ide-zed-on-the-lab-measured
+
+Date
+: 2026-12-03
+
+Brief
+: nixpkgs' Zed 1.30.2 installs as a user build, starts the composition's rust-analyzer and draws on the GTX 1080 through the host's NVIDIA userspace
+
+Question
+: Does Zed install from the composition on the lab as a user build, open a window on the real GPU, and start the composition's rust-analyzer?
+
+Found
+: Measured on the lab, 2026-12-03 (Wayland session, GTX 1080 with the proprietary driver 580.196.07, glibc 2.44 on host and in nix):
+- nixpkgs' zed-editor 1.30.2 at the locked revision is substituted from cache.nixos.org (245 MiB, 197 paths) - no source build; it starts (`zeditor --version`) and takes --user-data-dir DIR, under which config/settings.json is read.
+- With no Vulkan driver named it opens no window: "Failed to create surface for any enabled backend". With nix's Vulkan loader and the host's NVIDIA ICD (/usr/share/vulkan/icd.d/nvidia_icd.json) plus symlinked libnvidia-* and libX11/libXext/libxcb/libXau/libXdmcp in LD_LIBRARY_PATH, vulkaninfo still found no usable driver ("Could not get vkCreateInstance via vk_icdGetInstanceProcAddr"): the hardware path would need NVIDIA's userspace built for exactly the kernel module's version (nixGL's way) - not done, open as question zed-gpu.
+- With mesa's lavapipe (software Vulkan) VK_DRIVER_FILES, Zed opened its window and, with the folder trusted (Zed waits for trust before starting a language server), started the composition's rust-analyzer wrapper: Zed.log "starting language server process. binary path: /nix/store/...-rust-ide-analyzer/bin/rust-ide-analyzer, args: []" - no options of ours, none sent.
+- rust-analyzer's status update reached Zed's log twice: "invalid config value: check/command: unexpected field" (WARN) - the same message the bridge showed; whether Zed shows it to the author visibly is not known yet (it is a language-server status, in Zed's status bar).
+- How fast software rendering feels to the author is not measured; the author's own look decides, and the GPU question remains.
+- The install app now links ~/.local/bin/rust-ide-zed to the gc root's command: `rust-ide-zed PROJECT_FOLDER`.
+Graphics (Top's note: the author saw "Zed uses Vulkan for rendering and requires a compatible GPU. Currently you are using a software emulated GPU (llvmpipe ...)"): the GPU is a GTX 1080 with the proprietary driver 580.196.07. Reading the dynamic loader's log (LD_DEBUG=libs) for vulkaninfo through nix's loader with the host's ICD (/usr/share/vulkan/icd.d/nvidia_icd.json) showed why the first try failed: libGLX_nvidia dlopens libEGL.so.1 and libxcb-glx.so.0, which neither the host's folder (not on the path) nor nix's closure offered. With a folder of symlinks to the host's libnvidia-*, libGLX_nvidia and libEGL_nvidia plus nix's libglvnd, libxcb, libX11, libXext, libXau and libXdmcp on LD_LIBRARY_PATH, vulkaninfo lists "NVIDIA GeForce GTX 1080, DISCRETE_GPU, driver NVIDIA", and Zed's own log says: Found 2 GPU adapters (GTX 1080 Vulkan, llvmpipe); Selected GPU (passed configuration test): NVIDIA GeForce GTX 1080 (Vulkan) - with mesa's lavapipe also listed in VK_DRIVER_FILES as the fallback. The host's userspace is used because it must match the kernel module's exact version; nixGL's other way (NVIDIA's installer for that version, about 300 MB, hash-pinned) was not needed. Known cost: LD_LIBRARY_PATH reaches everything Zed starts (terminals, cargo); not measured whether any host program in Zed's terminal misbehaves. The wrapper's glob fails on a host without NVIDIA files: the host's GPU is declared in settings/host-gpu.json. The ZED_ALLOW_EMULATED_GPU override was not used (it hides the gap).
+
+About
+: editor
+
+
+<a id="rust-ide-zed-gpu-measured"></a>
+### rust-ide-zed-gpu-measured
+
+Date
+: 2026-12-03
+
+Brief
+: Zed finds the NVIDIA GPU when nix's loader gets the host's ICD, its libnvidia-* folder and libglvnd/xcb/X11 from nix
+
+Question
+: How does a nix-built Zed find the host's NVIDIA GPU on a non-NixOS host?
+
+Found
+: libGLX_nvidia dlopens libEGL.so.1 and libxcb-glx.so.0 (seen in LD_DEBUG=libs); with a symlink folder of the host's libnvidia-*/libGLX_nvidia/libEGL_nvidia plus nix's libglvnd, libxcb, libX11, libXext, libXau, libXdmcp on LD_LIBRARY_PATH and the host's nvidia_icd.json in VK_DRIVER_FILES, vulkaninfo lists the GTX 1080 and Zed selects it (2026-12-03). Full account in research rust-ide-zed-on-the-lab-measured.
+
+About
+: editor

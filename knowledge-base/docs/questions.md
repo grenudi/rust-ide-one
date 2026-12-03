@@ -21,7 +21,7 @@ State
 : answered
 
 Answer
-: The same lab machine this work runs on: he uses Zed here directly (his turn 2026-12-03), no remote development, no other machine. Auto-update: not asked - Zed is installed from the composition, so it updates only with the pin.
+: The same lab machine this work runs on: he uses Zed here directly today (his turn 2026-12-03). Remote development stays part of the design over SSH, a VPN or any network (his next turn): his window on another machine, not installed now. Auto-update: local Zed updates only with the pin.
 
 Opened
 : 2026-12-03
@@ -248,6 +248,53 @@ Settle
 
 State
 : open
+
+Opened
+: 2026-12-03
+
+
+<a id="zed-trust"></a>
+### zed-trust
+
+Asks
+: Does the author want folders trusted without asking (session.trust_all_worktrees)?
+
+About
+: zed
+
+For
+: author
+
+Settle
+: Zed waits for trust before starting rust-analyzer in a folder; one yes or no from him
+
+State
+: open
+
+Opened
+: 2026-12-03
+
+
+<a id="zed-gpu"></a>
+### zed-gpu
+
+Asks
+: Can Zed use the lab's NVIDIA GPU instead of software Vulkan?
+
+About
+: zed
+
+For
+: build
+
+Settle
+: Yes: the host's userspace through a folder of symlinks plus nix's libglvnd and X11 libs (research rust-ide-zed-gpu-measured)
+
+State
+: answered
+
+Answer
+: Yes, 2026-12-03: Zed selects the GTX 1080 (its own log); LD_LIBRARY_PATH reaches what Zed starts - terminals and cargo are not checked
 
 Opened
 : 2026-12-03

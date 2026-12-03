@@ -458,3 +458,37 @@ Scope
 
 Tracked by
 : rust-ide-agent-bridge
+
+
+<a id="2026-12-03-zed-local-now-remote-kept"></a>
+### 2026-12-03-zed-local-now-remote-kept
+
+Date
+: 2026-12-03
+
+Brief
+: Zed local on the lab now (rust-ide-zed: nixpkgs zed-editor, own data folder, composition settings, the host's NVIDIA GPU); remote development kept, declared, not installed
+
+Decision
+: Zed is used two ways, both read from the same composition and settings, and only the first is installed now. LOCAL, today: Zed runs on the lab machine the author works on; the composition installs it as a user build (nix, no root): the flake's `rust-ide-zed` command, linked into ~/.local/bin by the install app, starts nixpkgs' zed-editor (an upstream stable release at the locked revision, until the rhizcut) with a data folder of its own (--user-data-dir ~/.local/share/rust-ide-one/zed) whose settings.json is the composition's zed-settings (rust-analyzer's wrapper path, no options; auto_update off, so Zed changes only with the pin). It draws with the host GPU: settings/host-gpu.json names the host's Vulkan driver manifest and its userspace folder (the host's, because they must match its kernel module), and the wrapper gives Zed a folder of symlinks to those libraries plus nix's libglvnd and X11 libraries; mesa's software Vulkan stays listed only as the fallback. REMOTE, kept as a supported way, unchanged by this decision (2026-12-03-zed-server-follows-the-client stands): his window on another machine, reached over SSH by whatever network he uses (a VPN too), with Zed's remote server on the lab starting the composition's rust-analyzer; the lab side is the same zed-settings, which Zed's host settings (the lab user's ~/.config/zed/settings.json) can be - a declared output of the flake, not installed now. The GPU declaration matters where the window draws: the author's own machine in that case, not the lab. Zed asks to trust a folder before it starts rust-analyzer there: the author trusts each project once.
+
+Why
+: The author (2026-12-03): 'its the same lab machine that we are on', then 'remote development is still part of the design and can be used in future ? over network protocols through vpn and so on ?'. Measured (research rust-ide-zed-on-the-lab-measured, rust-ide-zed-gpu-measured): the cached nixpkgs zed-editor 1.30.2 opens on the GTX 1080 and starts the composition's rust-analyzer wrapper.
+
+Rejected
+: Dropping remote development: the author keeps it. Software Vulkan as the default: awful performance, and the popup the author saw. ZED_ALLOW_EMULATED_GPU=1: hides the gap. nixGL with NVIDIA's installer for the version: a 300 MB hash-pinned download for what the host's own userspace already gives. LD_LIBRARY_PATH=/usr/lib: host libraries would beat nix's for everything. Writing the author's ~/.config/zed/settings.json: his own settings stay his. Trusting every worktree in the shipped settings: his choice per folder.
+
+About
+: editor
+
+Research
+: rust-ide-zed-on-the-lab-measured
+
+Amends
+: 2026-12-03-zed-server-follows-the-client
+
+Scope
+: the author; the lab; whoever installs the composition
+
+Tracked by
+: rust-ide-on-the-lab

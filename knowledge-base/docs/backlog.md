@@ -84,34 +84,6 @@ Opened
 : 2026-12-02
 
 
-<a id="rust-ide-on-the-lab"></a>
-### The composition installed on the lab by its keeper with the install app (a user build), the lab's Zed host settings written by it; the author opens a lab project and watches an agent's rename land
-
-Status
-: open
-
-Waits
-: the author: Zed installed on his own machine, and the lab added as a remote host
-
-Blocked by
-: rust-ide-repository
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: author-sees-edit
-
-Rank
-: 4
-
-
 <a id="rust-ide-composition-limits"></a>
 ### Each limit of the composition measured where the design says: bridges whose session is gone, memory per bridge and in all, build folders, the gc root's closure, Zed's old servers - for the patrol
 
@@ -276,3 +248,31 @@ Needs
 
 Proof
 : ide-rename (ideal-agent tests/ide_rename.rs with RUST_IDE), rename-after-edit, bridge-ends
+
+
+<a id="rust-ide-on-the-lab"></a>
+### The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
+
+Status
+: in-progress
+
+Note
+: Built 2026-12-03 (decision 2026-12-03-zed-local-now-remote-kept, research rust-ide-zed-on-the-lab-measured): rust-ide-zed opens Zed 1.30.2 on the GTX 1080 and starts the composition's rust-analyzer after a folder is trusted. Left: the author's own look (author-sees-edit), question zed-trust; the remote server stays declared, not installed.
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: author-sees-edit
+
+Rank
+: 4
+
+Witness
+: person
