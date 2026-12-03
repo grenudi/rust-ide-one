@@ -228,3 +228,15 @@ Aspect
 
 Says
 : What the author decides: whether the statuses and gaps in the table are right; the sizes after trying three; the font after seeing three; the order of the work; and whether the plugin may be enabled in his own settings file once the helper is cheap. What waits on messages from the Top to the owners of osfact, tad and idealkb: the schema items.
+
+
+### Row 20
+
+About
+: features
+
+Aspect
+: topics
+
+Says
+: Zed can host a coding agent in its own panel, and the author can follow that agent's reading and editing. What it cannot do yet is let that agent ask Zed's own rust-analyzer a question (where is this used? rename this). A patch that does it already exists for Zed (578 lines, written in September by someone else), and the protocol's proposal is open. Our answer to 'why wait?' is: we do not. The rhizcut is for exactly this: our fork of Zed carries the patch as our first topic, rebuilt on each stable release, and a second small topic gives Claude's Zed adapter the two tools that call it. Both are ours to schedule; sending them to Zed later is a separate step on his word. What it gives: an agent started in Zed uses the one rust-analyzer the author already has open, and he sees its edits as they land. What it does not give: our other agents, which run outside Zed; they keep the cheap-until-used helper. First in line is the rhizcut itself, which waits only on the order of the rhizoid lane's queue, not on any technical block.

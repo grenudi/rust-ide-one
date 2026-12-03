@@ -9,10 +9,7 @@ Status
 : open
 
 Note
-: 2026-12-03 (research rust-ide-agents-use-the-ide): ACP reaches only agents run inside Zed, not our fleet of desktop sessions; PR #2154 still open, one comment, last touched 2026-11-18. It helps the author's own Zed threads (Zed's rust-analyzer, no second one) but does not replace the lazy front (rust-ide-bridge-lazy-per-call) for the fleet. Features rows code-actions, quick-fix and agent-lsp-in-zed point here.
-
-Waits
-: the author's word before anything goes upstream
+: 2026-12-03 (the author's correction): this is our work through topics, not a wait: items rust-ide-zed-lsp-topic and rust-ide-adapter-lsp-topic. What stays here: sending the topics to Zed and to the adapter upstream later, after they run for us, and only on the author's word (ACP PR #2154 is the RFD; still open). Then the beside-bridge goes for Zed-hosted agents; the fleet keeps the lazy front (rust-ide-bridge-lazy-per-call).
 
 About
 : agent-bridge
@@ -580,3 +577,53 @@ Opened
 
 Needs
 : build
+
+
+<a id="rust-ide-zed-lsp-topic"></a>
+### Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+
+Status
+: open
+
+Note
+: Not waiting on upstream: ours to do (author, 2026-12-03: 'isnt that what we have a rhizcut, topics and tags for?'). The patch is ojkelly/zed 2dc1c62, 578 lines, September; keep his name on the commit. Research rust-ide-zed-lsp-topic-plan. First step: rebase it onto v1.30.2 and read the conflicts. Ask the rhizoid lane to rank zed-integration-cutting (now 3) first.
+
+Blocked by
+: rust-ide-zed-rhizcut
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
+
+
+<a id="rust-ide-adapter-lsp-topic"></a>
+### Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
+
+Status
+: open
+
+Note
+: Needs no cutting built to start: a fork and a pin. Unread: whether the adapter lets a tool call a custom client method, and how a Node fork is held as a cutting (rhizoid's first). Research rust-ide-zed-lsp-topic-plan.
+
+Blocked by
+: rust-ide-zed-lsp-topic
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window

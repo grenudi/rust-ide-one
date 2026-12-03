@@ -549,3 +549,47 @@ Sources
 
 About
 : ide-features
+
+
+<a id="rust-ide-zed-lsp-topic-plan"></a>
+### rust-ide-zed-lsp-topic-plan
+
+Date
+: 2026-12-03
+
+Brief
+: Zed's ACP LSP side is a 578-line patch to rebase as our first topic; the adapter needs a second; the cutting needs rhizoid rank 3, not 4-7; it gives the author's Zed threads, not the fleet
+
+Question
+: What do the two topics need, how soon can the Zed rhizcut be built, and what should be ranked first so agents use Zed's rust-analyzer and the author sees edits live?
+
+Found
+: THE AUTHOR'S CORRECTION (2026-12-03): "why do we need to wait on anything? isnt that what we have a rhizcut, topics and tags for?" He is right, and I wrote the earlier rows too tamely (agent-lsp-in-zed 'later, upstream'). Decision 2026-12-02-zed-through-our-rhizcut already makes the Zed side of ACP PR #2154 our first topic on grenudi/zed. This row plans it as our work.
+
+WHAT EXISTS (read 2026-12-03).
+- The ACP side is an RFD only: PR #2154 'docs(rfd): propose LSP proxy methods' (open, one bot comment, no review, 2026-11-18). It proposes two client methods, lsp/servers and lsp/request, behind an 'lsp' client capability; the client stays the only LSP client and owns the servers and document sync; the agent sends a method name and params and gets the raw result; notifications, lifecycle, document sync and server-to-client requests are refused; push diagnostics are out of scope (pull diagnostics work).
+- The Zed side exists as a patch: ojkelly/zed commit 2dc1c62 (2026-09-14, 'agent_servers: Add the _zed.dev/lsp ACP extension'): 578 lines in 6 files - a new crates/agent_servers/src/lsp_proxy.rs (487 lines), 63 lines in acp.rs, 25 in project/src/lsp_store.rs, a line each in two manifests. Wire shape: _zed.dev/lsp/servers and _zed.dev/lsp/request, restart-stable opaque server ids, an explicit Starting state, lspResult; a tested allow-list (hover, definition, references, rename, diagnostic, executeCommand ... forwarded; didOpen/didChange/didClose/didSave, watched files and applyEdit withheld). The patch is on the _meta/extension namespace, so it does not wait for ACP to accept the RFD. The author of the RFD says he would raise it as a Zed PR; Zed is GPL-3.0-or-later, so carrying it in our fork is allowed, with his name kept on the commit.
+- The agent side does not exist. Zed offers the methods to an ACP agent; the agent's model needs a tool that calls them. claude-agent-acp (agentclientprotocol/claude-agent-acp, Apache-2.0, TypeScript, version 0.114.0, pushed today) has no LSP mention; its recent merged pull request list holds no lsp change. So a tool (say lsp_request and lsp_servers) that forwards to the client's _zed.dev/lsp methods is a second topic, on a fork of that adapter.
+
+WHAT EACH TOPIC NEEDS.
+Topic 1, Zed side: rebase the patch onto the stable tag the cutting builds (v1.30.2 is what nixpkgs has; the patch is from September, so expect conflicts in acp.rs and lsp_store.rs, moderate), keep it as one topic commit series on grenudi/zed, add a test that an ACP client lists the servers and gets a definition from rust-analyzer. The patch's own unit tests (allow-list) come with it. Work: about one builder day plus the first Zed build (the repository is about 564 MB; the build is nix on the lab, hours, once).
+Topic 2, agent side: a fork of claude-agent-acp carrying one topic: register the two tools in the adapter's in-process tool set (src/mcp-servers.ts, 30 KB, is where its own servers are built; not read in detail), gated on the client advertising the capability, mapping to the client's two methods. Work: about one builder day. Open until read: whether the adapter lets a tool call a custom client method (its ACP library has an extension-request call; not confirmed) and how a Node package is held as a cutting (rhizoid's cuttings are git dependencies; a TypeScript fork is a first for it).
+Third piece, our configuration: Zed's agent_servers setting points the Claude agent at our adapter build, and nix pins it (the adapter is node; the composition already finds node for Zed).
+
+WHAT THIS GIVES, AND WHAT IT DOES NOT. Gives: an agent the author starts in Zed's agent panel uses Zed's own rust-analyzer, one process, no second 1.6 GB; rename, references, diagnostics, hover from the editor's live buffers; and he can follow it (crosshair) with its edits in his window. Does not give the fleet anything: our sessions are Claude desktop sessions outside Zed, so they cannot call a Zed client method; for them the lazy bridge front stays (rust-ide-bridge-lazy-per-call). Both routes are needed; the Zed route is the one where 'the author sees their edits live' and the cheapest in memory. If the Top wants fleet agents in Zed's view too, the way is to start them as ACP threads there - a different decision, not made here.
+Edits being live: the Zed patch opens the referenced buffer itself and the servers track files under the project root whatever process changed them, so an agent's edit to disk is seen by rust-analyzer; whether the adapter writes through the client (fs write) or straight to disk was not read, and the RFD's own note says LSP wants editor-routed edits for sync, which Zed handles by reloading.
+
+HOW SOON THE RHIZCUT CAN BE BUILT (rhizoid's rows, read 2026-12-03 from git-rhizoid.github.io's backlog). Ranks: 1 follow-lays-base-in-folder, 2 bump-moves-layer-pins (both the device-layer follower, nothing to do with Zed), 3 zed-integration-cutting, 4 integration-follows-releases, 5 bump-follows-assembled-tags, 6 carried-topic-names-its-rejection, 7 send-back-as-pull-request. The fork grenudi/zed exists (public, pushed 2026-12-02) and the author already said yes; the first row's own proof is 'an assembled tag on a stable release that builds'. The verbs it needs - add, an [[integration]] edge, assemble on a stable tag - are in rhizoid 0.3.13 as far as I could tell (the land skill describes rhizoid assemble; I did not run it, and the Zed row's own proof is what settles it). So the first Zed topic does NOT need ranks 4-7: those are conveniences (weekly releases carried by themselves, the pin bumped by rhizoid, rejections named, PRs sent back). Rank 3 waits only on the lane getting to it behind ranks 1 and 2, which are other followers' work; that is the Top's and the lane's order to change, not a technical block. Without 4 and 5 each weekly Zed release is carried by hand (about hours) and the pin moved by hand, tolerable for a first topic.
+
+WHAT TO RANK FIRST (proposal). (1) rhizoid zed-integration-cutting, before ranks 1 and 2 (or alongside), the lane's decision. (2) Topic 1 (Zed side) the day the cutting exists. (3) Topic 2 (adapter) at once beside it; it does not need the cutting built, only a fork and a pin. (4) integration-follows-releases and bump-follows-assembled-tags next, because the topic's cost is rebasing every Wednesday. (5) The configuration piece and the author's try in Zed. The lazy bridge front stays on its own track for the fleet.
+
+NOT TRIED. Nothing was built or rebased. Whether the September patch applies to v1.30.2 is the first thing the topic work learns; conflicts could be large (three months of Zed). Whether claude-agent-acp can host the tools is read from file names, not source.
+
+Sources
+: acp-pr-2154-lsp-proxy,zed-lsp-patch-ojkelly,rhizoid-backlog-zed,claude-agent-acp-repo,zed-external-agents,zed-agent-panel-docs
+
+About
+: ide-agents-use
+
+Material
+: research/ide-agents-use/2026-12-03/

@@ -611,7 +611,11 @@ flowchart TD
   rust_ide_bridge_trial["rust-ide-bridge-trial"]
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
+  rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
+  rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_agent_bridge --> rust_ide_composition_limits
+  rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
+  rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
 
 1. **rust-ide-on-the-lab** - The composition installed on the lab with the install app (a user build), Zed from it on the machine the author works on; he opens a project with rust-ide-zed and watches an agent's rename land; remote development stays declared
@@ -631,11 +635,18 @@ flowchart TD
 9. **rust-ide-zed-rhizcut** - Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
    *Proof:* a Zed stable release followed with no hand: assembled, built, tests/ide_rename.rs passing, installed on the lab
    *Waits on:* rust-ide-repository
+10. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
+   *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
+   *Waits on:* rust-ide-zed-lsp-topic
+11. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+   *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
+   *Waits on:* rust-ide-zed-rhizcut
 
 ## Sources
 
 - [ACP PR #2154: propose LSP proxy methods](https://github.com/agentclientprotocol/agent-client-protocol/pull/2154)
 - [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp)
+- [agentclientprotocol/claude-agent-acp (Apache-2.0, 0.114.0)](https://github.com/agentclientprotocol/claude-agent-acp)
 - [Claude Code: agent teams](https://code.claude.com/docs/en/agent-teams)
 - [Claude Code: code intelligence plugins and the LSP tool](https://code.claude.com/docs/en/plugins/code-intelligence.md)
 - [Claude Code: MCP and its environment variables](https://code.claude.com/docs/en/mcp)
@@ -652,6 +663,7 @@ flowchart TD
 - [mcp-language-server PR #141: rename on stale buffers corrupts files](https://github.com/isaacphi/mcp-language-server/pull/141)
 - [Open Collaboration Tools](https://github.com/eclipse-oct/open-collaboration-tools)
 - [lab-tools osfact README (schema/)](https://github.com/linux-phone-oco/lab-tools/blob/main/osfact/README.md)
+- [git-rhizoid.github.io backlog: zed-integration-cutting and ranks 1-7](https://github.com/git-rhizoid/git-rhizoid.github.io)
 - [rust-analyzer book: configuration](https://rust-analyzer.github.io/book/configuration.html)
 - [rust-analyzer config.rs at tag 2026-11-23](https://github.com/rust-lang/rust-analyzer/blob/2026-11-23/crates/rust-analyzer/src/config.rs)
 - [zeenix/rust-analyzer-mcp](https://github.com/zeenix/rust-analyzer-mcp)
@@ -668,6 +680,7 @@ flowchart TD
 - [Zed docs: external agents](https://zed.dev/docs/ai/external-agents)
 - [zed-industries/zed-fonts README](https://github.com/zed-industries/zed-fonts)
 - [Zed on Linux (docs)](https://zed.dev/docs/linux)
+- [ojkelly/zed 2dc1c62: agent_servers: Add the _zed.dev/lsp ACP extension](https://github.com/ojkelly/zed/commit/2dc1c62334e70cb8f563f0508ce6ed689c520050)
 - [Zed docs: Makefile](https://zed.dev/docs/languages/makefile)
 - [Zed docs: Markdown](https://zed.dev/docs/languages/markdown)
 - [Zed docs: remote development](https://zed.dev/docs/remote-development)

@@ -528,3 +528,33 @@ Url
 
 Takes
 : -n new workspace, -a add to the open workspace, -e open in an existing window, -w wait, path:line:column
+
+
+<a id="zed-lsp-patch-ojkelly"></a>
+### ojkelly/zed 2dc1c62: agent_servers: Add the _zed.dev/lsp ACP extension
+
+Url
+: https://github.com/ojkelly/zed/commit/2dc1c62334e70cb8f563f0508ce6ed689c520050
+
+Takes
+: 578 lines, 6 files: lsp_proxy.rs, acp.rs, lsp_store.rs; _zed.dev/lsp/servers and /request, allow-list tested
+
+
+<a id="rhizoid-backlog-zed"></a>
+### git-rhizoid.github.io backlog: zed-integration-cutting and ranks 1-7
+
+Url
+: https://github.com/git-rhizoid/git-rhizoid.github.io
+
+Takes
+: ranks 3 zed-integration-cutting, 4 integration-follows-releases, 5 bump-follows-assembled-tags; grenudi/zed fork exists
+
+
+<a id="claude-agent-acp-repo"></a>
+### agentclientprotocol/claude-agent-acp (Apache-2.0, 0.114.0)
+
+Url
+: https://github.com/agentclientprotocol/claude-agent-acp
+
+Takes
+: The adapter has no LSP tool; in-process servers in src/mcp-servers.ts
