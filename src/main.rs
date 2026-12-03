@@ -57,6 +57,15 @@ contract! {
         summary: "For an agent working in FOLDER: record that one folder as trusted in Zed, so no popup waits for it (never its parents, never all folders); the author's own opening keeps Zed's popup",
         ..Input::EMPTY
     };
+    /// Open without taking the focus.
+    BACKGROUND: bool = Input {
+        key: "background",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("background")),
+        summary: "For an agent: open Zed without taking the keyboard focus from the window that has it (the desktop's adapter gives the focus back); the author's own opening takes it as usual",
+        ..Input::EMPTY
+    };
     /// Show the derivation and stop.
     EXPLAIN: bool = Input {
         key: "explain",
@@ -177,6 +186,9 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
     } else {
         folder
     };
+    if flag(&Contract::BACKGROUND, asked) {
+        hold_focus(&config.desktop);
+    }
     Err(anyhow!(launch::exec_zed(&dir, config, folder.as_deref())))
 }
 
@@ -200,4 +212,27 @@ fn usage() -> String {
         }
     }
     text
+}
+
+/// An agent's window must not take the keyboard focus: asked of the desktop's adapter, if the desktop has one. What it
+/// could not do is said on standard error; it never stops Zed from starting.
+fn hold_focus(declared: &rust_ide_one::desktop::Declared) {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let adapter = match rust_ide_one::desktop::adapter_for(&desktop, declared) {
+        Ok(Some(adapter)) => adapter,
+        Ok(None) => {
+            eprintln!("rust-ide-zed: no focus adapter for the desktop '{desktop}': Zed's window may take the focus there");
+            return;
+        }
+        Err(e) => {
+            eprintln!("rust-ide-zed: the focus adapter is misdeclared: {e:#}");
+            return;
+        }
+    };
+    if let Err(e) = adapter.hold_focus_for_next_window(&declared.zed_window_class) {
+        eprintln!(
+            "rust-ide-zed: the {} adapter could not hold the focus: {e:#}",
+            adapter.name()
+        );
+    }
 }
