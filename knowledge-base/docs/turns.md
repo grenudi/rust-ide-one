@@ -763,3 +763,19 @@ Text
 
 About
 : 2026-12-03-kernel-tools-by-when-they-help
+
+
+<a id="2026-12-03-214855"></a>
+### 2026-12-03-214855
+
+At
+: 2026-12-03T21:48:55+01:00
+
+By
+: author
+
+Text
+: on the name rust-ide-one sounds about right, thats what one is there for, it speaks for itself on multiple levels
+
+About
+: 2026-12-03-kernel-is-a-pack-of-the-one-composition

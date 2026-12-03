@@ -783,7 +783,7 @@ Opened
 ### kernel-pack-name
 
 Asks
-: What is the kernel pack called? Recommended: 'kernel' (the kernel pack). Alternatives kernel-one, linux-kernel-ide-one, kdev
+: What is the kernel pack called?
 
 About
 : ide-kernel-tools
@@ -792,10 +792,13 @@ For
 : author
 
 Settle
-: The author's call, with the words weighed (research kernel-pack-prior-art). THE KIND OF THING: 'pack' - VS Code's extension pack and profile, Emacs' layer and module: a declared, switchable bundle of one domain's tools; free in this base. Rejected: layer (Zed's settings layers, lab-tools' layer), profile (Zed's and VS Code's saved settings), module (kernel and Rust), plugin and extension (the Claude plugin and Zed's extension, which a pack is not), console (the lab's serial console), bundle, kit, perspective (vague or jargon). THE KERNEL ONE: recommended 'kernel' - the kernel pack, `packs/kernel/`, `rust-ide-check list --pack kernel`: the plain word, one meaning, names what it serves. Alternatives: 'kernel-one' (follows the '-one' family but says 'a whole composition', which it is not); 'linux-kernel-ide-one' (the author's first try: three words that repeat the composition's own, and 'linux-kernel' names a project); 'kdev' (a made-up word). Say which, or another.
+: his choice
 
 State
-: open
+: answered
+
+Answer
+: 'kernel' inside rust-ide-one (decision 2026-12-03-kernel-pack-is-named-kernel); no separate name.
 
 Opened
 : 2026-12-03
@@ -805,7 +808,7 @@ Opened
 ### composition-name-later
 
 Asks
-: rust-ide-one now serves Rust, Nix, TOML, C, devicetree and Kconfig: should the composition be renamed, and to what - later, once packs exist?
+: Should rust-ide-one be renamed once packs exist?
 
 About
 : ide-kernel-tools
@@ -814,10 +817,13 @@ For
 : author
 
 Settle
-: Not now: the binaries (rust-ide-zed, rust-ide-compdb, rust-ide-check ...), the plugin id (rust-ide-one:rust, the tool names agents see), the repository, the flake and every record carry the name, and a rename is one mechanical change worth doing once, after the pack layout exists. When it is done, recommended 'dev-one' (the one composed developer environment; short; no domain in it). Alternatives: 'bench-one' (a workbench), 'kernel-ide-one' (rejected: a domain in the name of a whole that serves Rust, Nix, TOML and C), 'ide-one' (rejected: one letter from 'idea-one', his new direction, and easy to mistype), 'code-one' (Microsoft's word). He decides when; until then 'rust-ide-one' stays, and the pack lives in it.
+: his choice
 
 State
-: open
+: answered
+
+Answer
+: No: 'rust-ide-one sounds about right' (the author, 2026-12-03).
 
 Opened
 : 2026-12-03

@@ -1437,3 +1437,37 @@ Scope
 
 Tracked by
 : kernel-gate-in-walleye-land-check
+
+
+<a id="2026-12-03-kernel-pack-is-named-kernel"></a>
+### 2026-12-03-kernel-pack-is-named-kernel
+
+Date
+: 2026-12-03
+
+Brief
+: The kernel pack is called kernel (packs/kernel) inside rust-ide-one; no separate product name and no rename of the composition (the author)
+
+Decision
+: There is no separate product name and no rename. The kernel toolset is the pack `kernel` (folder packs/kernel/, `rust-ide-check list --pack kernel`) inside rust-ide-one, and rust-ide-one stays the name of the one developer environment for agents and the author. 'pack' stays the word for a declared, switchable bundle of one domain's tools. This settles the questions kernel-pack-name and composition-name-later; the item kernel-pack-name-applied is met by using `kernel` from the first commit.
+
+Why
+: The author, 2026-12-03: 'on the name rust-ide-one sounds about right, thats what one is there for, it speaks for itself on multiple levels'. Nothing to rename, so the binaries, plugin id and tool names stay stable.
+
+Rejected
+: linux-kernel-ide-one and kernel-one (a separate product name for a pack: it is not a whole composition); kdev (a made-up word); renaming the composition to dev-one, bench-one, ide-one (one letter from his idea-one) or code-one: the author keeps rust-ide-one. Words for the bundle already rejected: layer, profile, module, plugin, extension, console, bundle, kit, perspective.
+
+About
+: ide-kernel-tools
+
+Research
+: kernel-pack-prior-art
+
+Amends
+: 2026-12-03-kernel-is-a-pack-of-the-one-composition
+
+Scope
+: rust-ide-one and every repository that names the pack
+
+Tracked by
+: kernel-pack-name-applied

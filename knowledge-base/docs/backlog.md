@@ -1020,7 +1020,7 @@ Note
 : For the owner of the walleye kernel builds (lab-tools): after each build, rust-ide-compdb --objtree O --write WORKTREE/compile_commands.json, and the file is kept out of git (.git/info/exclude). Until then an agent has C only where the file was made.
 
 Waits
-: the owner of the kernel build tooling
+: owned in the base of lab-tools (filed from rust-ide-one #38); this row only tracks it
 
 About
 : editor
@@ -1247,7 +1247,7 @@ Status
 : open
 
 Waits
-: routed by the Top to the lab-tools coordinator (linux-phone-oco/lab-tools): item for its builder
+: owned in the base of lab-tools (filed from rust-ide-one #38); this row only tracks it
 
 Blocked by
 : kernel-checks-in-the-table
@@ -1272,7 +1272,7 @@ Status
 : open
 
 Waits
-: routed by the Top to the walleye coordinator (linux-phone-oco/google-walleye-lab): item for its builder
+: owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 
 Blocked by
 : kernel-gate-in-lab-tools
@@ -1297,7 +1297,7 @@ Status
 : open
 
 Waits
-: routed by the Top to the walleye coordinator: item for its builder
+: owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 
 Blocked by
 : kernel-b4-config-verb
@@ -1322,7 +1322,7 @@ Status
 : open
 
 Waits
-: routed by the Top to the walleye coordinator: item for its builder
+: owned in the base of google-walleye-lab (filed from rust-ide-one #38); this row only tracks it
 
 Blocked by
 : kernel-cocci-named-check
@@ -1347,7 +1347,7 @@ Status
 : open
 
 Waits
-: routed by the Top to the ideal-agent coordinator (grenudi/ideal-agent): item for its builder; a skill, short, ways not specifics (practice 46)
+: owned in the base of ideal-agent (filed from rust-ide-one #38); this row only tracks it
 
 Blocked by
 : kernel-trailers-verb
@@ -1435,13 +1435,10 @@ Proof
 
 
 <a id="kernel-pack-name-applied"></a>
-### Apply the name the author chooses for the kernel pack (default: kernel): folder, flake option, list --pack, the text of KERNEL.md; the composition's own rename is a separate question (composition-name-later)
+### Use the name kernel for the pack from the first commit: folder packs/kernel, flake option, list --pack kernel; no rename of the composition (decision 2026-12-03-kernel-pack-is-named-kernel)
 
 Status
 : open
-
-Waits
-: the author's word on the name (question kernel-pack-name)
 
 About
 : ide-kernel-tools
