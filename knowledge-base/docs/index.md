@@ -13,8 +13,8 @@
 - [Plain](plain.md): 11
 - [Proofs](proofs.md): 8
 - [Questions](questions.md): 11
-- [Research](research.md): 5
-- [Session Log](session_log.md): 4
+- [Research](research.md): 6
+- [Session Log](session_log.md): 5
 - [Sources](sources.md): 23
 - [Subjects](subjects.md): 4
 - [Summaries](summaries.md): 2

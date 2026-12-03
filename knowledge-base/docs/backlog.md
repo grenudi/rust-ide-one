@@ -84,31 +84,6 @@ Opened
 : 2026-12-02
 
 
-<a id="rust-ide-agent-bridge"></a>
-### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
-
-Status
-: open
-
-Blocked by
-: rust-ide-repository
-
-About
-: agent-bridge
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends
-
-Rank
-: 2
-
-
 <a id="rust-ide-bridge-trial"></a>
 ### Try zeenix/rust-analyzer-mcp as the bridge against the same proofs: packaged by the flake, ide-rename, rename-after-edit, bridge-ends, and what applying its returned edits costs an agent
 
@@ -276,3 +251,25 @@ Needs
 
 Proof
 : one-settings, no-client-options, plugin-starts, installed-is-main (tests/, cargo test after nix run .#install)
+
+
+<a id="rust-ide-agent-bridge"></a>
+### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
+
+Status
+: in-progress
+
+Note
+: Built 2026-12-03: bridge-ends and rename-after-edit pass, each against an unpatched control; ide-rename passes with RUST_IDE at this checkout (research rust-ide-agent-bridge-built). Left: taking the ignore off ide_rename.rs is ideal-agent's owner's change; lsp-tool-run in a real session; CI for the proofs.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: ide-rename (ideal-agent tests/ide_rename.rs, its ignore taken away), rename-after-edit, bridge-ends

@@ -155,3 +155,32 @@ Sources
 
 About
 : composition
+
+
+<a id="rust-ide-agent-bridge-built"></a>
+### rust-ide-agent-bridge-built
+
+Date
+: 2026-12-03
+
+Brief
+: The patched bridge ends with its session and renames from fresh text (each against an unpatched control); references by name fails where position works
+
+Question
+: Do the carried patches do what the design says, and do agents' tools work through the composition?
+
+Found
+: Built 2026-12-03 (rust-ide-agent-bridge), on the lab, against the installed composition:
+- bridge-ends: with the carried PR #140 the bridge and its rust-analyzer are gone within 15 s of its input closing; the control (the same bridge without the patch, nixpkgs' build) is still running - the lingering seen 2026-12-02 is reproduced, so the proof can fail. The control fails the day upstream merges #140, which says to drop the patch.
+- rename-after-edit: a file edited on disk after the bridge opened it (hover) is renamed from its new text with the patch; the control without PR #141 refuses ("No references found at position", the file left as edited) - the stale buffer, pinned exactly so the control fails only when the bug is gone.
+- ideal-agent's tests/ide_rename.rs with RUST_IDE at this checkout: passes (5.1 s). Its ignore is ideal-agent's to take away - not done from here.
+- The bridge's `references` tool answered "No references found for symbol: alpha" for minutes on a tiny crate where hover and rename_symbol at a position worked: it asks by symbol name through workspace symbols. Agents should ask by position (hover, definition, rename_symbol); not known yet whether it is rust-analyzer's workspace-symbol indexing or the bridge.
+- The launchers give each worktree its own cargo build folder in the build home (AGENT_BUILD), keyed by its whole path, one for the bridge and one for Claude Code's LSP tool; the proofs pass with that. Whether Claude Code passes AGENT_BUILD to an MCP server's environment is not known yet (falls back to TMPDIR, then /tmp); no proof checks the launchers' build folder yet, and folders of finished runs are removed by nobody (limit target-dir-ends).
+- The plugin has a skill (skills/rust-ide) telling agents to rename and ask through the bridge, the indexing fallback marked a workaround with its item (rust-ide-bridge-gaps), and the memory figure with its day.
+- Not done: lsp-tool-run (Claude Code's LSP tool against this composition in a real session), CLAUDE_PROJECT_DIR in a plugin's MCP environment, CI running the proofs (they need the install; no workflow runs cargo test yet).
+
+Sources
+: mcp-language-server
+
+About
+: agent-bridge
