@@ -1,0 +1,9 @@
+{
+  "name": "rust-ide-one",
+  "description": "The composed Rust IDE for agents: rename, find references and read diagnostics through rust-analyzer - the same rust-analyzer, reading the same settings, that Zed runs in the composition.",
+  "author": { "name": "grenudi", "url": "https://github.com/grenudi" },
+  "homepage": "https://github.com/grenudi/rust-ide-one",
+  "repository": "https://github.com/grenudi/rust-ide-one",
+  "license": "0BSD",
+  "keywords": ["rust", "rust-analyzer", "lsp", "zed"]
+}

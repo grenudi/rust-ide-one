@@ -1,0 +1,5 @@
+#!/bin/sh
+# The plugin's bridge launcher: starts the installed bridge for the session's worktree, building nothing.
+# The installed place is named once, in install-root (the flake's install app writes there).
+root="$(dirname "$0")/.."
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/$(cat "$root/install-root")/bin/rust-ide-bridge" --workspace "${CLAUDE_PROJECT_DIR:-$PWD}"

@@ -1,0 +1,123 @@
+//! Proof `one-settings`: a setting with a visible effect (check.command = clippy, in settings/rust-analyzer.toml)
+//! shows a clippy lint through each client that starts the wrapper - Claude Code's lspServers launcher, Zed's
+//! binary.path, and the bridge. Plain `cargo check` does not report the lint, so seeing it is the file's doing.
+
+mod common;
+use serde_json::{json, Value};
+use std::process::Command;
+use std::time::Duration;
+
+const WAIT: Duration = Duration::from_secs(240);
+
+fn lsp_through(command: Command, name: &str, wait: Duration, until: &str) -> Vec<String> {
+    let ws = common::lint_workspace(name);
+    let mut lsp = common::Lsp::start(command, &ws);
+    lsp.diagnostic_codes(&ws.join("src/lib.rs"), wait, until)
+}
+
+#[test]
+fn clippy_shows_through_zed_binary_path() {
+    let zed: Value = serde_json::from_str(
+        &std::fs::read_to_string(common::installed().join("zed-settings.json"))
+            .expect("zed-settings.json"),
+    )
+    .expect("JSON");
+    let command = Command::new(
+        zed["lsp"]["rust-analyzer"]["binary"]["path"]
+            .as_str()
+            .expect("binary.path"),
+    );
+    let codes = lsp_through(command, "zed", WAIT, "ptr_arg");
+    assert!(
+        codes.iter().any(|c| c.contains("ptr_arg")),
+        "no clippy lint through Zed's path: {codes:?}"
+    );
+}
+
+#[test]
+fn clippy_shows_through_the_plugins_lsp_launcher() {
+    let lsp: Value = serde_json::from_str(
+        &std::fs::read_to_string(common::checkout().join(".lsp.json")).expect(".lsp.json"),
+    )
+    .expect("JSON");
+    let declared = lsp["rust"]["command"].as_str().expect("command").replace(
+        "${CLAUDE_PLUGIN_ROOT}",
+        &common::checkout().to_string_lossy(),
+    );
+    let codes = lsp_through(Command::new(declared), "lsp", WAIT, "ptr_arg");
+    assert!(
+        codes.iter().any(|c| c.contains("ptr_arg")),
+        "no clippy lint through lspServers: {codes:?}"
+    );
+}
+
+#[test]
+fn clippy_shows_through_the_bridge() {
+    let ws = common::lint_workspace("bridge");
+    let launcher = common::checkout().join("bin/rust-ide-bridge");
+    let (mut bridge, _) = common::Mcp::start(Command::new(launcher), &ws);
+    let file = ws.join("src/lib.rs");
+    let began = std::time::Instant::now();
+    loop {
+        let answer = bridge.ask(
+            "tools/call",
+            json!({"name": "diagnostics", "arguments": {"filePath": file, "contextLines": 0, "showLineNumbers": false}}),
+        );
+        let said = answer["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        if said.contains("clippy::ptr_arg") {
+            return;
+        }
+        assert!(
+            began.elapsed() < WAIT,
+            "no clippy lint through the bridge: {said}"
+        );
+        std::thread::sleep(Duration::from_secs(3));
+    }
+}
+
+/// The control: the same rust-analyzer without the settings file reports no clippy lint, so the lint seen
+/// above is the file's doing and the proof can fail.
+#[test]
+fn without_the_file_there_is_no_clippy_lint() {
+    let out = Command::new("nix")
+        .args([
+            "--extra-experimental-features",
+            "nix-command flakes",
+            "build",
+            "--no-link",
+            "--print-out-paths",
+        ])
+        .arg(".#rust-analyzer-bare")
+        .current_dir(common::checkout())
+        .output()
+        .expect("nix");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let store = String::from_utf8(out.stdout)
+        .expect("text")
+        .trim()
+        .to_string();
+    let empty = common::lint_workspace("empty-config");
+    let mut command = Command::new(format!("{store}/bin/rust-analyzer"));
+    command.env("XDG_CONFIG_HOME", &empty);
+    let codes = lsp_through(
+        command,
+        "bare",
+        Duration::from_secs(120),
+        "unused_variables",
+    );
+    assert!(
+        codes.iter().any(|c| c.contains("unused_variables")),
+        "rustc's own warning never came, so the check did not run and absence proves nothing: {codes:?}"
+    );
+    assert!(
+        codes.iter().all(|c| !c.contains("ptr_arg")),
+        "clippy ran without the settings file, the proof shows nothing: {codes:?}"
+    );
+}

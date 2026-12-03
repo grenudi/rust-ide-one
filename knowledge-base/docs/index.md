@@ -13,11 +13,11 @@
 - [Plain](plain.md): 11
 - [Proofs](proofs.md): 8
 - [Questions](questions.md): 11
-- [Research](research.md): 4
-- [Session Log](session_log.md): 3
+- [Research](research.md): 5
+- [Session Log](session_log.md): 4
 - [Sources](sources.md): 23
 - [Subjects](subjects.md): 4
 - [Summaries](summaries.md): 2
-- [Turns](turns.md): 9
+- [Turns](turns.md): 10
 - [Upstream Items](upstream_items.md): 0
 - [Upstreams](upstreams.md): 0

@@ -1,0 +1,4 @@
+# The one set of rust-analyzer settings, for every client (Zed, the agents' bridge, Claude Code's LSP tool).
+# rust-analyzer reads it as its user settings through the flake's wrapper; no client sends options.
+[check]
+command = "clippy"

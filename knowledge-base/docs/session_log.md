@@ -58,3 +58,21 @@ Rejected
 
 About
 : composition
+
+---
+
+
+<a id="2026-12-03-ide-composition-built"></a>
+### The composition built from the design
+
+Entry date
+: 2026-12-03
+
+Done
+: flake (wrapper, patched bridge, zed-settings, composition, install app), settings/rust-analyzer.toml, plugin (.mcp.json, .lsp.json, launchers), four proofs in Rust; installed to the gc root; proofs pass.
+
+Considered
+: nix run in the launcher (rejected by the design: builds at start); client options (rejected: the bridge cannot carry them).
+
+About
+: composition

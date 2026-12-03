@@ -1,0 +1,85 @@
+//! Proof `no-client-options`: no client carries rust-analyzer options - Zed's settings and the plugin's
+//! language-server and bridge declarations only start the wrapper. Reads the files the flake builds and the
+//! plugin's own files, so a client that sent options (which would beat the one settings file) is caught.
+
+mod common;
+use serde_json::Value;
+
+fn json(path: &std::path::Path) -> Value {
+    serde_json::from_str(
+        &std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display())),
+    )
+    .expect("JSON")
+}
+
+const OPTION_KEYS: &[&str] = &[
+    "initialization_options",
+    "initializationOptions",
+    "settings",
+    "env",
+    "args",
+];
+
+#[test]
+fn zed_settings_name_only_the_wrapper() {
+    let zed = json(&common::installed().join("zed-settings.json"));
+    let analyzer = &zed["lsp"]["rust-analyzer"];
+    let wrapper = common::installed().join("bin/rust-ide-analyzer");
+    assert_eq!(
+        std::fs::canonicalize(analyzer["binary"]["path"].as_str().expect("binary.path"))
+            .expect("it exists"),
+        std::fs::canonicalize(wrapper).expect("the wrapper is installed"),
+        "Zed starts the installed wrapper"
+    );
+    let keys: Vec<&String> = analyzer.as_object().expect("object").keys().collect();
+    assert_eq!(
+        keys,
+        ["binary"],
+        "Zed's rust-analyzer entry holds nothing but its binary: {keys:?}"
+    );
+    let binary: Vec<&String> = analyzer["binary"]
+        .as_object()
+        .expect("object")
+        .keys()
+        .collect();
+    assert_eq!(
+        binary,
+        ["path"],
+        "and the binary nothing but its path: {binary:?}"
+    );
+}
+
+#[test]
+fn the_plugin_declares_launchers_and_no_options() {
+    let lsp = json(&common::checkout().join(".lsp.json"));
+    let server = lsp["rust"].as_object().expect("server rust");
+    for key in OPTION_KEYS {
+        assert!(
+            !server.contains_key(*key),
+            ".lsp.json carries `{key}`: a client's options beat the settings file"
+        );
+    }
+    assert_eq!(
+        server["command"],
+        "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-analyzer"
+    );
+
+    let mcp = json(&common::checkout().join(".mcp.json"));
+    let bridge = mcp["mcpServers"]["rust"].as_object().expect("server rust");
+    for key in OPTION_KEYS {
+        assert!(!bridge.contains_key(*key), ".mcp.json carries `{key}`");
+    }
+    assert_eq!(
+        bridge["command"],
+        "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-bridge"
+    );
+    let manifest = json(&common::checkout().join(".claude-plugin/plugin.json"));
+    assert!(
+        manifest.get("lspServers").is_none(),
+        "lspServers live in .lsp.json, once"
+    );
+    assert!(
+        manifest.get("version").is_none(),
+        "flake.lock owns every version, plugin.json names none"
+    );
+}

@@ -84,31 +84,6 @@ Opened
 : 2026-12-02
 
 
-<a id="rust-ide-repository"></a>
-### The composition in grenudi/rust-ide-one as designed: a flake with the rust-analyzer wrapper and its settings, the patched bridge and an install app; settings/rust-analyzer.toml; the plugin
-
-Status
-: open
-
-Note
-: Design: DESIGN.md (decisions 2026-12-03-every-answer-from-its-owner, -the-bridge-patched-then-tried). The set-aside builder/ide-repository is material: its launcher builds at start (nix run) and plugin.json carries a version - both change. Next: the author's review.
-
-About
-: composition
-
-Opened
-: 2026-12-02
-
-Needs
-: build
-
-Proof
-: one-settings, no-client-options, plugin-starts, installed-is-main (tad q design, The proofs)
-
-Rank
-: 1
-
-
 <a id="rust-ide-agent-bridge"></a>
 ### Agents rename, find references and read diagnostics through the composition: the patched bridge and Claude Code's LSP tool from the plugin, the indexing fallback marked a workaround
 
@@ -279,3 +254,25 @@ Opened
 
 Needs
 : build
+
+
+<a id="rust-ide-repository"></a>
+### The composed Rust IDE in grenudi/rust-ide-one as designed: a flake with the rust-analyzer wrapper and its settings, the patched bridge and an install app; settings/rust-analyzer.toml; the plugin
+
+Status
+: done
+
+Note
+: Built 2026-12-03 from DESIGN.md; all four proofs pass on the lab (research rust-ide-repository-built). Open from it: rust-analyzer's start warning about the settings file, lsp-tool-run and CLAUDE_PROJECT_DIR in a real session (rust-ide-agent-bridge).
+
+About
+: composition
+
+Opened
+: 2026-12-02
+
+Needs
+: build
+
+Proof
+: one-settings, no-client-options, plugin-starts, installed-is-main (tests/, cargo test after nix run .#install)

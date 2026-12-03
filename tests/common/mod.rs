@@ -1,0 +1,295 @@
+//! What the proofs share: the installed composition (asked of its one declarer, install-root), a fixture
+//! workspace with one clippy lint, and two small wire clients - LSP framing and MCP's line-per-message.
+#![allow(dead_code)]
+
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::time::{Duration, Instant};
+
+pub fn checkout() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// The gc root: the place install-root declares, under the user's data home.
+pub fn installed() -> PathBuf {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".local/share")
+        });
+    let declared = std::fs::read_to_string(checkout().join("install-root")).expect("install-root");
+    data.join(declared.trim())
+}
+
+/// A workspace whose one function breaks a clippy lint (ptr_arg) that plain `cargo check` does not report.
+pub fn lint_workspace(name: &str) -> PathBuf {
+    let base = std::env::var_os("AGENT_BUILD")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let dir = base.join(format!("rust-ide-one-proof-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("src")).expect("workspace");
+    std::fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    )
+    .expect("manifest");
+    std::fs::write(
+        dir.join("src/lib.rs"),
+        "pub fn len_of(v: &Vec<i32>) -> usize {\n    v.len()\n}\n\npub fn idle() {\n    let unused = 1;\n}\n",
+    )
+    .expect("source");
+    dir
+}
+
+/// One LSP message from a server's output, framed by Content-Length; None when the output ends.
+fn read_frame(output: &mut BufReader<ChildStdout>) -> Option<Value> {
+    let mut length = 0;
+    loop {
+        let mut line = String::new();
+        if output.read_line(&mut line).ok()? == 0 {
+            return None;
+        }
+        let line = line.trim();
+        if line.is_empty() {
+            break;
+        }
+        if let Some(n) = line.strip_prefix("Content-Length: ") {
+            length = n.parse().ok()?;
+        }
+    }
+    let mut body = vec![0; length];
+    output.read_exact(&mut body).ok()?;
+    let message: Value = serde_json::from_slice(&body).ok()?;
+    if std::env::var_os("PROOF_TRACE").is_some() {
+        eprintln!(
+            "<- {}",
+            message.to_string().chars().take(300).collect::<String>()
+        );
+    }
+    Some(message)
+}
+
+/// A language server over stdio, framed as LSP.
+pub struct Lsp {
+    child: Child,
+    input: ChildStdin,
+    incoming: std::sync::mpsc::Receiver<Value>,
+    next: u64,
+    /// What the server said by window/showMessage (a warning about a setting is read here).
+    pub messages: Vec<String>,
+}
+
+impl Lsp {
+    pub fn start(mut command: Command, workspace: &Path) -> Lsp {
+        let mut child = command
+            .current_dir(workspace)
+            .env("CARGO_TARGET_DIR", workspace.join("target"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the language server starts");
+        let input = child.stdin.take().expect("input");
+        let mut output = BufReader::new(child.stdout.take().expect("output"));
+        let (tell, incoming) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            while let Some(message) = read_frame(&mut output) {
+                if tell.send(message).is_err() {
+                    break;
+                }
+            }
+        });
+        let mut lsp = Lsp {
+            child,
+            input,
+            incoming,
+            next: 1,
+            messages: Vec::new(),
+        };
+        let uri = format!("file://{}", workspace.display());
+        lsp.request(
+            "initialize",
+            json!({"processId": null, "rootUri": uri, "capabilities": {"textDocument": {"publishDiagnostics": {}}},
+                   "workspaceFolders": [{"uri": uri, "name": "fixture"}]}),
+        );
+        lsp.notify("initialized", json!({}));
+        lsp
+    }
+
+    fn send(&mut self, message: Value) {
+        let body = message.to_string();
+        write!(self.input, "Content-Length: {}\r\n\r\n{}", body.len(), body).expect("send");
+        self.input.flush().expect("flush");
+    }
+
+    /// The next message, or None when none comes within `wait`.
+    fn next_within(&mut self, wait: Duration) -> Option<Value> {
+        let message = self.incoming.recv_timeout(wait).ok()?;
+        if message["method"] == "window/showMessage" {
+            self.messages.push(
+                message["params"]["message"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string(),
+            );
+        }
+        Some(message)
+    }
+
+    pub fn notify(&mut self, method: &str, params: Value) {
+        self.send(json!({"jsonrpc": "2.0", "method": method, "params": params}));
+    }
+
+    pub fn request(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next;
+        self.next += 1;
+        self.send(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        loop {
+            let message = self
+                .next_within(Duration::from_secs(60))
+                .expect("the server answers");
+            if message["id"] == id && message.get("method").is_none() {
+                return message;
+            }
+            self.answer_server(&message);
+        }
+    }
+
+    /// A server's own request (configuration, progress) gets an empty answer so it goes on.
+    fn answer_server(&mut self, message: &Value) {
+        if message.get("method").is_some() && message.get("id").is_some() {
+            let result = if message["method"] == "workspace/configuration" {
+                json!(message["params"]["items"]
+                    .as_array()
+                    .map(|a| vec![Value::Null; a.len()])
+                    .unwrap_or_default())
+            } else {
+                Value::Null
+            };
+            self.send(json!({"jsonrpc": "2.0", "id": message["id"], "result": result}));
+        }
+    }
+
+    /// Opens a file and collects the diagnostic codes rust-analyzer publishes for it until one containing `until`
+    /// has come, or `wait` is over.
+    pub fn diagnostic_codes(&mut self, file: &Path, wait: Duration, until: &str) -> Vec<String> {
+        let text = std::fs::read_to_string(file).expect("file");
+        self.notify(
+            "textDocument/didOpen",
+            json!({"textDocument": {"uri": format!("file://{}", file.display()), "languageId": "rust", "version": 1, "text": text}}),
+        );
+        let began = Instant::now();
+        let mut codes: Vec<String> = Vec::new();
+        while let Some(left) = wait.checked_sub(began.elapsed()) {
+            let Some(message) = self.next_within(left) else {
+                break;
+            };
+            if message["method"] == "textDocument/publishDiagnostics" {
+                for d in message["params"]["diagnostics"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                {
+                    if let Some(code) = d["code"].as_str() {
+                        codes.push(code.to_string());
+                    }
+                }
+                if codes.iter().any(|c| c.contains(until)) {
+                    break;
+                }
+            } else {
+                self.answer_server(&message);
+            }
+        }
+        codes
+    }
+}
+
+impl Drop for Lsp {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// An MCP server over stdio: one JSON message per line.
+pub struct Mcp {
+    pub child: Child,
+    input: Option<ChildStdin>,
+    incoming: std::sync::mpsc::Receiver<Value>,
+    next: u64,
+}
+
+impl Mcp {
+    pub fn start(mut command: Command, workspace: &Path) -> (Mcp, Duration) {
+        let began = Instant::now();
+        let mut child = command
+            .current_dir(workspace)
+            .env("CARGO_TARGET_DIR", workspace.join("target"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the bridge starts");
+        let input = child.stdin.take().expect("input");
+        let output = BufReader::new(child.stdout.take().expect("output"));
+        let (tell, incoming) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in output.lines().map_while(Result::ok) {
+                if let Ok(message) = serde_json::from_str::<Value>(&line) {
+                    if tell.send(message).is_err() {
+                        break;
+                    }
+                }
+            }
+        });
+        let mut mcp = Mcp {
+            child,
+            input: Some(input),
+            incoming,
+            next: 1,
+        };
+        mcp.ask(
+            "initialize",
+            json!({"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "proof", "version": "0"}}),
+        );
+        let took = began.elapsed();
+        let told = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+        writeln!(mcp.input.as_mut().expect("open"), "{told}").expect("told");
+        (mcp, took)
+    }
+
+    /// Asks and waits up to a minute for the answer.
+    pub fn ask(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next;
+        self.next += 1;
+        let asked = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+        writeln!(self.input.as_mut().expect("open"), "{asked}").expect("the bridge reads");
+        let began = Instant::now();
+        loop {
+            let left = Duration::from_secs(60).saturating_sub(began.elapsed());
+            let answer = self
+                .incoming
+                .recv_timeout(left)
+                .expect("the bridge answers within a minute");
+            if answer["id"] == id {
+                return answer;
+            }
+        }
+    }
+
+    /// Closes the bridge's input - the end of an agent's session.
+    pub fn close_input(&mut self) {
+        self.input = None;
+    }
+}
+
+impl Drop for Mcp {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
