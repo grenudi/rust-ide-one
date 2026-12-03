@@ -136,3 +136,24 @@ Rejected
 
 About
 : ide-features
+
+---
+
+
+<a id="2026-12-03-agents-as-zed-threads-design"></a>
+### Design: agents as threads in one Zed
+
+Entry date
+: 2026-12-03
+
+Done
+: Read this base's Zed, adapter, broker and window rows; Zed 1.30.2's CLI from the locked nixpkgs; Zed's agent-panel docs, PRs #47959 and #50936 and discussion #66184; claude-agent-acp's README. Recorded research ide-threads-looked-around, decision 2026-12-03-agents-as-threads-in-one-zed (proposed, amends 2026-12-03-agents-through-zeds-rust-analyzer-by-our-topics), seven questions, six backlog items with proofs, the author's three turns (their moments are the brief's write time, 14:30 CET; he said them before it; the first is the Top's relay, not verbatim), plain rows and a new query threads-doc rendering THREADS.md. Build nothing, by the brief's stop: the failing tests are named as each item's proof, not written.
+
+Considered
+: Five vectors (research ide-threads-looked-around).
+
+Rejected
+: See the decision's rejected.
+
+About
+: ide-threads

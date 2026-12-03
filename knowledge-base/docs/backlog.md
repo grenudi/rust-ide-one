@@ -785,3 +785,150 @@ Opened
 
 Needs
 : build
+
+
+<a id="ide-threads-adapter-loads-our-start"></a>
+### Settle first: does a Claude thread in stock Zed 1.30.2 (claude-agent-acp) load the user's settings, the ideal-agent plugin's start and guard, skills and subagents, and which permission modes and session id it has
+
+Status
+: open
+
+Note
+: Needs nothing built; read-only on the repositories, one thread in a throwaway folder. Decision 2026-12-03-agents-as-threads-in-one-zed step 2. If hooks do not load, the start goes into the first prompt and the guard becomes the first gap (for ideal-agent).
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: research
+
+Proof
+: not written: a recorded try where the thread shows ideal-agent's start, the guard refuses a push to main, a skill and a subagent run; each observed, with the day
+
+
+<a id="ide-threads-zed-start-verb"></a>
+### Topic 3 on grenudi/zed: Zed's CLI starts an external-agent thread in a project's workspace with a first prompt sent, lists threads as JSON with their state, and sends a message to a thread by session id
+
+Status
+: open
+
+Note
+: Through the socket the running Zed listens on for its own CLI, not the zed://agent link (which never sends, by PR #50936). Pieces named in Zed discussion #66184: AgentPanel::load_agent_thread, ThreadMetadataStore. A candidate to offer upstream later, on the author's word.
+
+Blocked by
+: rust-ide-zed-rhizcut
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: not written: a test in Zed's tree that the verb starts a thread in the named workspace, its first prompt is sent, the session id printed, the listing shows it generating then waiting
+
+
+<a id="ide-threads-warm-holds"></a>
+### The broker owns warm holds: rust-ide-zed --hold PROJECT --by SESSION --until T keeps a project's window in the user's one Zed; the window ends after the idle limit once no hold is live and no thread works; Zed's servers count in the one budget
+
+Status
+: open
+
+Note
+: Zed started by the broker runs in its own user scope, outside the Claude app's group. When Zed holds a project's rust-analyzer the broker starts no bridge for it. Decision 2026-12-03-agents-as-threads-in-one-zed step 4.
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: not written: two holds under a small budget - the idle-longest project's window closed through the desktop adapter, never one with a thread generating; the Zed process outside the Claude app's group; rust-ide-broker --status shows each warm project's memory
+
+
+<a id="ide-threads-launch"></a>
+### rust-ide-zed --thread --role R --name N --brief FILE PROJECT starts an agent as a thread of the project's warm Zed with the launch header as its first prompt, records it, and --threads lists every thread with its starter and state
+
+Status
+: open
+
+Note
+: The thread record is the launcher's state; the patrol and the lanes-waker read --threads.
+
+Blocked by
+: ide-threads-zed-start-verb,ide-threads-warm-holds,rust-ide-adapter-lsp-topic
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: not written: a launch records the thread and --threads shows it generating, then waiting after its report file is written
+
+
+<a id="ide-threads-ideal-agent-start"></a>
+### In ideal-agent: orchestrate-agents starts a builder as its project's thread where a warm Zed exists; the start and the guard reach a thread; a thread's report is a file in the starter's notes folder and its rows
+
+Status
+: open
+
+Note
+: Owned by ideal-agent; the Top sends it there. What the change is depends on ide-threads-adapter-loads-our-start.
+
+Blocked by
+: ide-threads-adapter-loads-our-start
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: not written: ideal-agent's own test that a thread's first prompt carries the card and practices, and the guard refuses in a thread
+
+
+<a id="ide-threads-pilot"></a>
+### Pilot: one rust-ide-one builder runs as a thread of rust-ide-one's warm Zed, lands its change, and its report reaches the starter, while the author watches it live
+
+Status
+: open
+
+Note
+: Then lane by lane. Measures a warm project's memory with threads in it.
+
+Blocked by
+: ide-threads-launch,ide-threads-ideal-agent-start
+
+About
+: ide-threads
+
+Opened
+: 2026-12-03
+
+Needs
+: build
+
+Proof
+: not written: the builder's PR landed, its report read by its starter, one rust-analyzer for the project counted by the broker, the author saw the edits in his window
+
+Witness
+: person

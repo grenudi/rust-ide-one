@@ -558,3 +558,33 @@ Url
 
 Takes
 : The adapter has no LSP tool; in-process servers in src/mcp-servers.ts
+
+
+<a id="zed-agent-url-prompt"></a>
+### Zed PR #47959: initial prompt via zed://agent URL
+
+Url
+: https://github.com/zed-industries/zed/pull/47959
+
+Takes
+: zed://agent?prompt= opens a new thread with a pre-filled prompt
+
+
+<a id="zed-deeplink-safeguards"></a>
+### Zed PR #50936: safeguards for deep link prompt injections
+
+Url
+: https://github.com/zed-industries/zed/pull/50936
+
+Takes
+: a prompt from outside is never auto-submitted; the user reviews it; control characters stripped
+
+
+<a id="zed-thread-url-discussion"></a>
+### Zed discussion #66184: open an existing agent thread from a URL
+
+Url
+: https://github.com/zed-industries/zed/discussions/66184
+
+Takes
+: no route yet to reach a thread by session id from outside; the pieces (AgentPanel::load_agent_thread, ThreadMetadataStore) named

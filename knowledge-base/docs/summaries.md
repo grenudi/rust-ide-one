@@ -120,3 +120,18 @@ Says
 
 Condenses
 : 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front, rust-ide-agents-use-the-ide
+
+
+### Row 9
+
+About
+: ide-threads
+
+Date
+: 2026-12-03
+
+Says
+: Proposed for the author's review, nothing built (decision 2026-12-03-agents-as-threads-in-one-zed, research ide-threads-looked-around, document THREADS.md). Builders and code agents would run as ACP threads in one warm Zed per project in focus, sharing its rust-analyzer; a project stays warm while a coordinator's hold is live, the broker owns holds and ends idle windows under the one memory budget; coordinators start threads with rust-ide-zed --thread through a start verb of ours in Zed (topic 3), since Zed's own link never sends a prompt; the Top, coordinators and research stay desktop sessions. First step, needing nothing built: ide-threads-adapter-loads-our-start. Open for the author: ide-threads-in-his-zed, ide-threads-idle-limit, ide-threads-who-is-a-thread.
+
+Condenses
+: 2026-12-03-agents-as-threads-in-one-zed, ide-threads-looked-around
