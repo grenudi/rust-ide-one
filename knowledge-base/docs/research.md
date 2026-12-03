@@ -184,3 +184,25 @@ Sources
 
 About
 : agent-bridge
+
+
+<a id="rust-ide-plugin-env-checked"></a>
+### rust-ide-plugin-env-checked
+
+Date
+: 2026-12-03
+
+Brief
+: A plugin's MCP server gets CLAUDE_PROJECT_DIR, CLAUDE_PLUGIN_ROOT and AGENT_BUILD from Claude Code 2.1.321; a model-driven run is not done (CLI not logged in)
+
+Question
+: Do the variables the launchers rely on reach a plugin's MCP server, and does the plugin work in a real Claude Code session?
+
+Found
+: Checked 2026-12-03 with Claude Code 2.1.321 (the lab's own build under ~/.config/Claude/claude-code), a throwaway plugin loaded with --plugin-dir whose MCP server only dumped its environment:
+- CLAUDE_PROJECT_DIR (the session's directory), CLAUDE_PLUGIN_ROOT (the plugin's folder) and AGENT_BUILD (the build home, from the session's own environment) all reach a plugin's MCP server; its working directory is the project's. So the bridge launcher's per-worktree build folder and project path are met as designed; the $PWD fallback is not needed but harmless. Answers the open point CLAUDE_PROJECT_DIR in a plugin's MCP environment.
+- `claude plugin validate` on the repository: passes; warnings only - no version in plugin.json and marketplace.json (kept: flake.lock owns every version), no marketplace description, CLAUDE.md at the root not loaded as plugin context (it is this repository's own).
+- NOT done: Claude Code's LSP tool and the bridge driven by a model in a real session. The lab's Claude Code CLI is not logged in (claude auth status: loggedIn false; a headless `claude -p` answers "Not logged in"), and signing in is the author's step, not ours. The plugin's start by Claude Code itself is shown (the environment dump ran); a tool call through it by a model is not. What is needed: a session already logged in (a desktop session) with the plugin installed - /plugin marketplace add grenudi/rust-ide-one - which changes that user's Claude settings, so it is the author's or the Top's go.
+
+About
+: agent-bridge

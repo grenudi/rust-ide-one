@@ -260,7 +260,10 @@ Status
 : in-progress
 
 Note
-: Built 2026-12-03: bridge-ends and rename-after-edit pass, each against an unpatched control; ide-rename passes with RUST_IDE at this checkout (research rust-ide-agent-bridge-built). Left: taking the ignore off ide_rename.rs is ideal-agent's owner's change; lsp-tool-run in a real session; CI for the proofs.
+: Built 2026-12-03; bridge-ends, rename-after-edit and ide-rename pass. Env checked (research rust-ide-plugin-env-checked): CLAUDE_PROJECT_DIR, CLAUDE_PLUGIN_ROOT and AGENT_BUILD reach the MCP server. Left: the LSP tool and the bridge driven by a model in a real session (the lab CLI is not logged in); the ignore on ide_rename.rs; CI for the proofs.
+
+Waits
+: a logged-in Claude Code session with the plugin installed (the author's or the Top's go) for the model-driven run; ideal-agent's owner taking the ignore off ide_rename.rs
 
 About
 : agent-bridge
