@@ -2,5 +2,5 @@
 # AGENTS.md and tables.toml between its marker lines. The pin job (ideal-knowledge-base bin/update-pins.sh) moves it;
 # own names the files this base keeps as its own; source is where the job finds its releases.
 source = "grenudi/ideal-knowledge-base"
-version = "0.32.0"
+version = "0.33.0"
 own = []
