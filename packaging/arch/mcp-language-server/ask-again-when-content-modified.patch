@@ -1,0 +1,199 @@
+From 5245ad35891c6ced084fdf85f3a5603f798a2326 Mon Sep 17 00:00:00 2001
+From: "builder.54f8a7" <idunerg+builder.54f8a7@gmail.com>
+Date: Mon, 7 Dec 2026 08:58:50 +0100
+Subject: [PATCH] fix: ask again a request the server answered ContentModified
+
+A server answers ContentModified (-32801) when a change to the document arrived while it computed the
+result (LSP 3.17): the request was right, its answer is stale, and the spec leaves asking again to the
+client. The bridge returned it as a failure, so a rename that met the workspace watcher's didChange -
+on a slow machine, past the watcher's 300 ms debounce - failed with "content modified" though the
+same request a moment later succeeds.
+
+Call now asks again, up to five times with a growing pause (0.1 s to 0.5 s), while the answer is
+ContentModified; any other error, and the last stale answer, is returned as before. Only queries are
+asked again (a rename returns its edit, applied by the bridge), so asking again changes nothing on the
+server; workspace/executeCommand, initialize and shutdown, which act, return their first answer. The
+pause waits on c.closed, not ctx, as callOnce does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ internal/lsp/transport.go      | 50 ++++++++++++++++++-
+ internal/lsp/transport_test.go | 87 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 136 insertions(+), 1 deletion(-)
+ create mode 100644 internal/lsp/transport_test.go
+
+diff --git a/internal/lsp/transport.go b/internal/lsp/transport.go
+index 0ff3cb8..007c9b2 100644
+--- a/internal/lsp/transport.go
++++ b/internal/lsp/transport.go
+@@ -4,9 +4,11 @@ import (
+ 	"bufio"
+ 	"context"
+ 	"encoding/json"
++	"errors"
+ 	"fmt"
+ 	"io"
+ 	"strings"
++	"time"
+ 
+ 	"github.com/isaacphi/mcp-language-server/internal/logging"
+ )
+@@ -205,8 +207,51 @@ func (c *Client) handleMessages() {
+ 	}
+ }
+ 
+-// Call makes a request and waits for the response
++// contentModified is the LSP error a server answers when a change to the document arrived while it was
++// computing the result (LSP 3.17, ErrorCodes.ContentModified): the request was right, its answer is stale.
++const contentModified = -32801
++
++// contentModifiedRetries bounds how often a request the server called stale is asked again.
++const contentModifiedRetries = 5
++
++// notAskedAgain are the requests that act rather than ask: a command may have run before the server
++// called its answer stale, and the lifecycle requests are sent once.
++var notAskedAgain = map[string]bool{"workspace/executeCommand": true, "initialize": true, "shutdown": true}
++
++// Call makes a request and waits for the response. A query the server answers with ContentModified is
++// asked again, a few times with a short pause, since a later answer is computed from the current text;
++// asking again changes nothing on the server (a rename returns its edit, applied here). The requests in
++// notAskedAgain return their first answer.
+ func (c *Client) Call(ctx context.Context, method string, params any, result any) error {
++	for attempt := 1; ; attempt++ {
++		err := c.callOnce(ctx, method, params, result)
++		var stale *staleError
++		if !errors.As(err, &stale) {
++			return err
++		}
++		if notAskedAgain[method] || attempt > contentModifiedRetries {
++			lspLogger.Error("Request failed: %v", err)
++			return err
++		}
++		lspLogger.Debug("%s was answered ContentModified; asking again (attempt %d)", method, attempt+1)
++		// Waits on c.closed, not ctx, as callOnce does: callers may ask on a context already past its deadline.
++		select {
++		case <-c.closed:
++			return err
++		case <-time.After(time.Duration(attempt) * 100 * time.Millisecond):
++		}
++	}
++}
++
++// staleError is a ContentModified answer, told apart so Call can ask again.
++type staleError struct{ message string }
++
++func (e *staleError) Error() string {
++	return fmt.Sprintf("request failed: %s (code: %d)", e.message, contentModified)
++}
++
++// callOnce makes a request and waits for the response
++func (c *Client) callOnce(ctx context.Context, method string, params any, result any) error {
+ 	if c.isClosed() {
+ 		return fmt.Errorf("LSP client is closed")
+ 	}
+@@ -272,6 +317,9 @@ func (c *Client) Call(ctx context.Context, method string, params any, result any
+ 	lspLogger.Debug("Received response for request ID: %v", msg.ID)
+ 
+ 	if resp.Error != nil {
++		if resp.Error.Code == contentModified {
++			return &staleError{resp.Error.Message}
++		}
+ 		lspLogger.Error("Request failed: %s (code: %d)", resp.Error.Message, resp.Error.Code)
+ 		return fmt.Errorf("request failed: %s (code: %d)", resp.Error.Message, resp.Error.Code)
+ 	}
+diff --git a/internal/lsp/transport_test.go b/internal/lsp/transport_test.go
+new file mode 100644
+index 0000000..3a4248b
+--- /dev/null
++++ b/internal/lsp/transport_test.go
+@@ -0,0 +1,87 @@
++package lsp
++
++import (
++	"bufio"
++	"context"
++	"encoding/json"
++	"io"
++	"strings"
++	"testing"
++)
++
++// fakeServer answers each request on the client's pipes: the first `stale` with ContentModified, as
++// rust-analyzer does when a change arrived while it computed the answer, then `final`.
++func fakeServer(t *testing.T, stale int, final *ResponseError) (*Client, *int) {
++	t.Helper()
++	toServer, clientStdin := io.Pipe()
++	clientStdout, fromServer := io.Pipe()
++	c := &Client{
++		stdin:                 clientStdin,
++		stdout:                bufio.NewReader(clientStdout),
++		handlers:              make(map[string]chan *Message),
++		notificationHandlers:  make(map[string]NotificationHandler),
++		serverRequestHandlers: make(map[string]ServerRequestHandler),
++		closed:                make(chan struct{}),
++	}
++	asked := 0
++	go func() {
++		in := bufio.NewReader(toServer)
++		for {
++			req, err := ReadMessage(in)
++			if err != nil {
++				return
++			}
++			asked++
++			resp := &Message{JSONRPC: "2.0", ID: req.ID}
++			switch {
++			case asked <= stale:
++				resp.Error = &ResponseError{Code: contentModified, Message: "content modified"}
++			case final != nil:
++				resp.Error = final
++			default:
++				resp.Result = json.RawMessage(`"renamed"`)
++			}
++			if err := WriteMessage(fromServer, resp); err != nil {
++				return
++			}
++		}
++	}()
++	go c.handleMessages()
++	t.Cleanup(func() { clientStdin.Close(); fromServer.Close() })
++	return c, &asked
++}
++
++func TestContentModifiedIsAskedAgain(t *testing.T) {
++	c, asked := fakeServer(t, 2, nil)
++	var got string
++	if err := c.Call(context.Background(), "textDocument/rename", nil, &got); err != nil {
++		t.Fatalf("a request answered ContentModified twice was not asked again: %v", err)
++	}
++	if got != "renamed" || *asked != 3 {
++		t.Fatalf("got %q after %d requests, want \"renamed\" after 3", got, *asked)
++	}
++}
++
++func TestContentModifiedGivesUpAfterTheBound(t *testing.T) {
++	c, asked := fakeServer(t, 100, nil)
++	err := c.Call(context.Background(), "textDocument/rename", nil, nil)
++	if err == nil || !strings.Contains(err.Error(), "-32801") || *asked != contentModifiedRetries+1 {
++		t.Fatalf("got %v after %d requests, want ContentModified after %d", err, *asked, contentModifiedRetries+1)
++	}
++}
++
++func TestOtherErrorsAreNotAskedAgain(t *testing.T) {
++	c, asked := fakeServer(t, 0, &ResponseError{Code: -32602, Message: "invalid params"})
++	err := c.Call(context.Background(), "textDocument/rename", nil, nil)
++	if err == nil || !strings.Contains(err.Error(), "invalid params") || *asked != 1 {
++		t.Fatalf("got %v after %d requests, want the error after 1", err, *asked)
++	}
++}
++
++func TestACommandIsNotAskedAgain(t *testing.T) {
++	c, asked := fakeServer(t, 1, nil)
++	err := c.Call(context.Background(), "workspace/executeCommand", nil, nil)
++	if err == nil || !strings.Contains(err.Error(), "-32801") || *asked != 1 {
++		t.Fatalf("got %v after %d requests, want ContentModified after 1: a command may have run", err, *asked)
++	}
++}
+-- 
+2.56.1
+

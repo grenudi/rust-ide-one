@@ -28,3 +28,40 @@ Waits
 
 Last update
 : 2026-12-07
+
+
+<a id="ask-again-a-request-the-server-answered"></a>
+### Ask again a request the server answered ContentModified (-32801): a rename that met the watcher's didChange failed though it succeeds a moment later
+
+Upstream
+: mcp-language-server
+
+Form
+: patch
+
+State
+: draft
+
+From work
+: rust-ide-bridge-gaps
+
+About
+: agent-bridge
+
+Local ref
+: packaging/arch/mcp-language-server/ask-again-when-content-modified.patch
+
+File
+: upstream/mcp-language-server/ask-again-a-request-the-server-answered/
+
+Carried in
+: grenudi/rust-ide-one packaging/arch/mcp-language-server (pkgrel 2) and flake.nix
+
+Waits
+: the author's go: a pull request upstream is a message on his behalf
+
+Note
+: Seen 2026-12-07 when main's Arch package run failed rename_after_edit with 'content modified (code: -32801)' on GitHub's runner, the same commit having passed on the pull request; the patch carries its own transport tests. Next: on the author's go, open it upstream beside PRs 140 and 141.
+
+Last update
+: 2026-12-07

@@ -20,5 +20,5 @@
 - [Subjects](subjects.md): 13
 - [Summaries](summaries.md): 10
 - [Turns](turns.md): 49
-- [Upstream Items](upstream_items.md): 1
-- [Upstreams](upstreams.md): 1
+- [Upstream Items](upstream_items.md): 2
+- [Upstreams](upstreams.md): 2
