@@ -1520,3 +1520,25 @@ Needs
 
 Proof
 : on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
+
+
+<a id="clippy-bridge-flake"></a>
+### tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
+
+Status
+: open
+
+Note
+: Seen 2026-12-07 on grenudi/rust-ide-one#48 (a data-only change), run 47854278824, 'Prove it, in another clean Arch container': after 246 s the bridge gave rustc's unused_variables warning but no clippy lint (tests/one_settings.rs:80). The same tree passed on main at 14:12 and on the re-run. One failure: not yet a flake. If it fails again, look at how the test waits for clippy's check-on-save (flycheck runs after rustc's native diagnostics) before raising any timeout.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-07
+
+Needs
+: build
+
+Proof
+: the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
