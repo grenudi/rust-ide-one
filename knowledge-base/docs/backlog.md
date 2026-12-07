@@ -1457,10 +1457,10 @@ Proof
 ### Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
 
 Status
-: in-progress
+: done
 
 Note
-: PKGBUILDs and CI landed with decision 2026-12-07-each-piece-its-own-release-tag; next: the releases' packages attached, then one [[take]] per piece in grenudi/arch-repository at its tag
+: Served by [grenudi] since 2026-12-07 (grenudi/arch-repository#2): pacman -Si answers nil, dts-lsp, kconfig-lsp, checkmake and mcp-language-server from grenudi in a clean container; the repository's install check passed for each. A new version is a pkgver/pkgrel move here, then a PR there moving its tag.
 
 About
 : arch-package
@@ -1479,10 +1479,10 @@ Proof
 ### rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
 
 Status
-: open
+: in-progress
 
 Note
-: Decision 2026-12-07-rust-ide-one-is-an-arch-package. Steps: an arch field per server and lint in settings/languages.json; a PKGBUILD whose depends are those names plus zed and the fonts, building rust-ide-zed, rust-ide-front, rust-ide-broker with cargo and composing the settings at build; the launcher and front read /usr/share/rust-ide-one; host-gpu.json dropped; the plugin starts /usr/bin/rust-ide-front; packaging/conveyor.toml with [arch] pkgbuild and the [grenudi] repository; a clean-container install test (packaging/test/) that installs from [grenudi] and runs cargo test's proofs against it. Proof tests/arch_package.rs fails today for the three right reasons.
+: PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, rust-ide-compose and arch-package.yml landed with decision 2026-12-07-the-package-composes-in-rust; proved locally in a clean container (packaging/test/prove.sh). Next: the release v0.1.0-1 attached, a [[take]] in grenudi/arch-repository, then the proof from [grenudi] itself.
 
 Waits
 : the conveyor's shared Arch repository (conveyor items cv-arch-many-packages, cv-arch-shared-repository); the lanes, paused 2026-12-06

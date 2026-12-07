@@ -143,6 +143,14 @@ contract! {
         summary: "With --promote: the composition's declaration file to write the key into (settings/zed.json of a rust-ide-one checkout)",
         ..Input::EMPTY
     };
+    /// The kernel's display connectors.
+    DRM: String = Input {
+        key: "drm",
+        ty: Type::Path,
+        env: Some(Env::new("RUST_IDE_DRM")),
+        summary: "The folder of the kernel's display connectors the size is derived from, each with status, enabled, edid and modes (default: /sys/class/drm); the proofs point it at a captured one, so they do not depend on the machine's display",
+        ..Input::EMPTY
+    };
     /// Show the derivation and stop.
     EXPLAIN: bool = Input {
         key: "explain",
@@ -206,7 +214,11 @@ fn run() -> Result<()> {
     {
         return promote(&config, &asked, &key);
     }
-    let display = display::active(Path::new("/sys/class/drm"))?;
+    let drm = Contract::DRM
+        .get_from_or_default(&asked)
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "/sys/class/drm".into());
+    let display = display::active(Path::new(&drm))?;
     let chosen = chosen_size(&asked)?;
     let sizes = config.scale.sizes(&display, chosen);
     if flag(&Contract::EXPLAIN, &asked) {
@@ -225,9 +237,8 @@ fn config_path(asked: &Resolution) -> Result<PathBuf> {
         .get_from_or_default(asked)
         .filter(|p| !p.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| {
-            anyhow!("RUST_IDE_ZED_CONFIG is not set: run the installed command (nix run .#install)")
-        })
+        .or_else(|| rust_ide_one::compose::built_for("rust-ide-zed.json"))
+        .ok_or_else(|| anyhow!("RUST_IDE_ZED_CONFIG is not set: run the installed rust-ide-zed"))
 }
 
 /// A size asked for with --size, checked at the edge.

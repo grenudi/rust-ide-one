@@ -1,0 +1,56 @@
+# Maintainer: grenudi
+# rust-ide-one as an Arch package (decision 2026-12-07-rust-ide-one-is-an-arch-package): Zed, rust-analyzer and the
+# language servers are Arch's own packages, the five Arch lacks are ours (packaging/arch/NAME/, served by [grenudi]
+# too), and every program the composition starts is a depends - the language table (settings/languages.json) names
+# each server's package and tests/arch_package.rs holds this list to it. The composition (settings for Zed,
+# rust-analyzer and the front; each server's wrapper) is composed at build by rust-ide-compose into
+# /usr/lib/rust-ide-one; /usr/bin/rust-ide-zed is the one command. Nothing runs at install: an editor runs no
+# service, and everything placed is under /usr and goes with pacman -R. What rust-ide-zed writes per user (Zed's data
+# folder, ~/.local/share/rust-ide-one) stays the user's.
+# Released from https://github.com/grenudi/rust-ide-one as the tag v$pkgver-$pkgrel, served by [grenudi].
+pkgname=rust-ide-one
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='One composed Rust IDE for people and agents: Zed, rust-analyzer, the language servers and the agents bridge'
+arch=('x86_64')
+url='https://github.com/grenudi/rust-ide-one'
+license=('0BSD')
+depends=('gcc-libs' 'glibc' 'cargo' 'sqlite'
+         'zed' 'rust-analyzer' 'mcp-language-server'
+         'tombi' 'nil' 'vscode-json-languageserver' 'yaml-language-server' 'marksman'
+         'bash-language-server' 'shellcheck' 'clang' 'dts-lsp' 'kconfig-lsp' 'checkmake'
+         'ttc-iosevka' 'ttc-iosevka-aile' 'ttf-jetbrains-mono' 'ttf-lilex')
+optdepends=('qt6-tools: qdbus6, for closing and listing Zed windows on KDE')
+makedepends=('git')
+# The release's tag; CI builds a pull request's own commit by setting RUST_IDE_ONE_SOURCE (git+file://...#commit=...).
+source=("$pkgname::${RUST_IDE_ONE_SOURCE:-git+$url.git#tag=v$pkgver-$pkgrel}")
+sha256sums=('SKIP')
+_root=/usr/lib/rust-ide-one
+
+prepare() {
+  cd "$pkgname"
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname"
+  # the installed programs find their declarations under $_root (src/compose.rs, built_for)
+  export RUST_IDE_ONE_ROOT="$_root" CARGO_TARGET_DIR=target
+  cargo build --frozen --release --bins
+}
+
+check() {
+  cd "$pkgname"
+  # the unit proofs; the rest are run against the installed package (packaging/test/prove.sh)
+  RUST_IDE_ONE_ROOT="$_root" CARGO_TARGET_DIR=target cargo test --frozen --release --lib
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/rust-ide-{zed,front,broker,compdb} -t "$pkgdir$_root/bin/"
+  target/release/rust-ide-compose --settings settings --root "$_root" --bin /usr/bin --out "$pkgdir$_root"
+  install -d "$pkgdir/usr/bin"
+  ln -s "$_root/bin/rust-ide-zed" "$pkgdir/usr/bin/rust-ide-zed"
+  ln -s "$_root/bin/rust-ide-compdb" "$pkgdir/usr/bin/rust-ide-compdb"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

@@ -1,0 +1,112 @@
+# rust-ide-one as an Arch package (decision 2026-12-07-rust-ide-one-is-an-arch-package): packaging/arch/PKGBUILD built
+# at this commit in a clean Arch container (its .SRCINFO held to it), then proved in another clean one
+# (packaging/test/prove.sh: the README's own install lines with [grenudi] for the pieces, then cargo test against what
+# pacman installed). On main, a new pkgver-pkgrel is released as the tag vPKGVER-PKGREL (the repository's latest
+# release) and the package conveyor (arch-release.yml, through arch-piece-release.yml: one run per tag, retried while the
+# release has no package) attaches the package, which [grenudi] takes, signs and serves.
+# Every week the package as [grenudi] serves it is proved against current Arch: the weekly pin move's successor; a
+# failure is the report, and pkgrel does not move.
+name: Arch package
+
+on:
+  pull_request:
+    paths-ignore: ['knowledge-base/**', 'packaging/arch/*/**', '.github/workflows/arch-pieces.yml', '.github/workflows/tad.yml']
+  push:
+    branches: [main]
+    paths-ignore: ['knowledge-base/**', 'packaging/arch/*/**', '.github/workflows/arch-pieces.yml', '.github/workflows/tad.yml']
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arch-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: build and prove this commit's package
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build, in a clean Arch container with [grenudi] for the pieces
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/out:/out" -e SHA="$GITHUB_SHA" archlinux:latest bash -euo pipefail -c '
+            pacman -Syu --noconfirm --needed base-devel sudo git >/dev/null
+            pacman-key --init >/dev/null 2>&1
+            useradd -m builder
+            echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+            sed "\$d" /src/packaging/test/install.sh > /tmp/lines.sh
+            sudo -Hu builder bash -euo pipefail /tmp/lines.sh
+            pacman -Sy >/dev/null
+            cp -r /src/packaging/arch /home/builder/b && chown -R builder: /home/builder/b
+            git config --global --add safe.directory "*"
+            sudo -Hu builder bash -euo pipefail -c "
+              git config --global --add safe.directory \"*\"
+              cd ~/b
+              makepkg --printsrcinfo | diff - .SRCINFO
+              RUST_IDE_ONE_SOURCE=git+file:///src#commit=$SHA makepkg -s --noconfirm"
+            cp /home/builder/b/rust-ide-one-[0-9]*.pkg.tar.zst /out/'
+          ls -l out
+      - name: Prove it, in another clean Arch container
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/out:/p:ro" archlinux:latest \
+            bash /src/packaging/test/prove.sh "/p/$(cd out && ls rust-ide-one-[0-9]*.pkg.tar.zst)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-rust-ide-one
+          path: out/*.pkg.tar.zst
+
+  release:
+    name: release a new version, and hand a release without its package to the conveyor
+    needs: package
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release this version if it is new (its PKGBUILD attached, the latest release), then the conveyor if it has no package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)-$(sed -n 's/^pkgrel=//p' packaging/arch/PKGBUILD)"
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" packaging/arch/PKGBUILD --target "$GITHUB_SHA" --latest --title "rust-ide-one $tag" \
+              --notes "rust-ide-one $tag as an Arch package, served by [grenudi] (README: Install on Arch)."
+          if gh release view "$tag" --json assets -q '.assets[].name' | grep -qxF arch-packages.sha256; then
+            echo "$tag has its package"
+          else
+            gh workflow run arch-piece-release.yml --ref main -f tag="$tag"
+            echo "$tag handed to the conveyor"
+          fi
+
+  weekly:
+    name: the served package, proved against current Arch
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      # [grenudi] takes the newest release every six hours: within those hours after a release the served version is
+      # the one before, and installed-is-main says so - a failure that ends with the next take.
+      - name: Installed from [grenudi] with the README's lines, and proved
+        run: |
+          # the proofs of the version [grenudi] serves: the checkout at its release tag
+          tag="$(gh release view --json tagName -q .tagName)"
+          git fetch --depth 1 origin tag "$tag" && git checkout -q "$tag"
+          docker run --rm -v "$PWD:/src:ro" archlinux:latest bash /src/packaging/test/prove.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -286,3 +286,24 @@ Rejected
 
 About
 : arch-package
+
+---
+
+
+<a id="2026-12-07-arch-package"></a>
+### rust-ide-one as a pacman package
+
+Entry date
+: 2026-12-07
+
+Done
+: packaging/arch/PKGBUILD (+ .SRCINFO, packaging/conveyor.toml) depending on Arch's zed, rust-analyzer and servers and on [grenudi]'s five pieces; rust-ide-compose (src/compose.rs) composes into /usr/lib/rust-ide-one what the flake composed into its gc root; the programs find their declarations by a root built in; the launcher's GPU workaround is the nix install's alone (a partial one refused); the table names each server's Arch package; the README's install lines are packaging/test/install.sh, which packaging/test/prove.sh runs. Proved on the lab: in a clean archlinux container the README's lines with the live [grenudi] installed the built package (pacman -Q rust-ide-one 0.1.0-1) and cargo test passed against it, 132 tests, none failed. CI (arch-package.yml) builds, proves, releases v0.1.0-1 on main and proves the served package weekly.
+
+Considered
+: The proofs' controls built unpatched programs with nix; on Arch the bare rust-analyzer is Arch's own and the bare bridge is upstream's tag by go install (the proofs' need, as nix was). The front needs XDG_RUNTIME_DIR, which a login session gives and a container does not: prove.sh makes it. Gaps raised to the Top, not bent: shell in prove.sh chooses between the README's last line and a package file, and the workflows read pkgver/pkgrel with sed - a Rust proof runner would hold both; and the conveyor's artifact name and take by tag prefix.
+
+Rejected
+: Leaving the nix controls failing on Arch: a control that cannot run proves nothing. Reading the launcher's declaration from a wrapper script (the flake's): the package has none. A pacman -Sy without -u in proofs: a partial upgrade.
+
+About
+: arch-package

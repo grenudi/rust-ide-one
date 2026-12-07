@@ -12,6 +12,27 @@ agent works through, composed and declared in one place, so what an agent sees a
 drift. The decisions that shaped it, with what was rejected, its research, its backlog and the author's words
 that led to them are this repository's tad base; ask it (`tad q about`), never read `data/`.
 
+## Install on Arch
+
+On Arch, CachyOS, Manjaro and the like, rust-ide-one is a pacman package from the shared signed repository
+[grenudi] (grenudi/arch-repository): Arch's own zed, rust-analyzer and language servers are its depends, and the five
+Arch lacks (nil, dts-lsp, kconfig-lsp, checkmake and the patched mcp-language-server) come from [grenudi] too. Trust
+the key once, add the section and install (these lines are `packaging/test/install.sh`, which the package's proof
+runs as they are):
+
+<!-- snippet:install -->
+```sh
+curl -fsSL https://grenudi.github.io/arch-repository/key.asc -o /tmp/grenudi-repo.asc
+sudo pacman-key --add /tmp/grenudi-repo.asc
+sudo pacman-key --lsign-key 9D20247C632A47A6AEEA6753C388B6405FCCD5BE
+printf '\n[grenudi]\nServer = https://grenudi.github.io/arch-repository/$arch\nSigLevel = Required\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu rust-ide-one
+```
+
+Then `rust-ide-zed PROJECT`. `pacman -Syu` keeps it current with the rest of the system and `sudo pacman -R
+rust-ide-one` takes away everything it placed (all under /usr); Zed's data folder it made for you,
+`~/.local/share/rust-ide-one`, stays yours.
+
 ## Map
 
 - `flake.nix`, `flake.lock` - the pin (flake.lock owns every version) and what is built from it: `rust-analyzer` (the wrapper reading `settings/`), `bridge`, `zed-settings`, `composition`; `nix run .#install` builds it into the gc root named by `plugin/install-root` (`~/.local/share/rust-ide-one/current`), no root needed
