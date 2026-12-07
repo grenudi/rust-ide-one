@@ -18,8 +18,28 @@ pub fn plugin() -> PathBuf {
     checkout().join("plugin")
 }
 
-/// The gc root: the place install-root declares, under the user's data home.
+/// Where the Arch package installs the composition (packaging/arch/PKGBUILD, `_root`).
+pub const PACKAGE_ROOT: &str = "/usr/lib/rust-ide-one";
+
+/// The installed composition the proofs run against: RUST_IDE_ONE_INSTALLED when set, else the Arch package's place
+/// when it is installed, else the nix gc root (until the flake retires: backlog rust-ide-retire-nix-install).
 pub fn installed() -> PathBuf {
+    if let Some(place) = std::env::var_os("RUST_IDE_ONE_INSTALLED").filter(|p| !p.is_empty()) {
+        return PathBuf::from(place);
+    }
+    if Path::new(PACKAGE_ROOT).join("bin/rust-ide-front").exists() {
+        return PathBuf::from(PACKAGE_ROOT);
+    }
+    nix_root()
+}
+
+/// True when the proofs run against the Arch package, not the nix install.
+pub fn is_package() -> bool {
+    installed() != nix_root()
+}
+
+/// The gc root: the place install-root declares, under the user's data home.
+pub fn nix_root() -> PathBuf {
     let data = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -330,8 +350,7 @@ pub fn built(attr: &str) -> PathBuf {
 
 /// The bridge without our patches, started the way the installed one is: the pinned rust-analyzer wrapper.
 pub fn bare_bridge(workspace: &Path) -> Command {
-    let mut command =
-        Command::new(built("mcp-language-server-bare").join("bin/mcp-language-server"));
+    let mut command = Command::new(bare_bridge_program());
     command
         .arg("--lsp")
         .arg(installed().join("bin/rust-ide-analyzer"))
@@ -483,4 +502,48 @@ impl Drop for BrokerEnv {
         self.apply(&mut command);
         let _ = command.arg("--shutdown").status();
     }
+}
+
+/// rust-analyzer without the composition's settings: the control. For the package, Arch's own (the depends the wrapper
+/// runs); for the nix install, the pinned one the flake builds bare.
+pub fn bare_rust_analyzer() -> PathBuf {
+    if is_package() {
+        return PathBuf::from("/usr/bin/rust-analyzer");
+    }
+    built("rust-analyzer-bare").join("bin/rust-analyzer")
+}
+
+/// mcp-language-server as upstream releases it, without our patches: the control the patched bridge is compared with.
+/// For the package, upstream's tag of the version packaging/arch/mcp-language-server/PKGBUILD carries, built by `go
+/// install` into this checkout's target/ (go is the proofs' need, as nix is the flake's); for the nix install, the
+/// flake's bare build.
+pub fn bare_bridge_program() -> PathBuf {
+    if !is_package() {
+        return built("mcp-language-server-bare").join("bin/mcp-language-server");
+    }
+    let pkgbuild =
+        std::fs::read_to_string(checkout().join("packaging/arch/mcp-language-server/PKGBUILD"))
+            .expect("the bridge's PKGBUILD");
+    let version = pkgbuild
+        .lines()
+        .find_map(|l| l.strip_prefix("pkgver="))
+        .expect("pkgver in the bridge's PKGBUILD");
+    let bin = checkout().join(format!("target/bare-bridge-{version}"));
+    let program = bin.join("mcp-language-server");
+    if !program.exists() {
+        let out = Command::new("go")
+            .arg("install")
+            .arg(format!(
+                "github.com/isaacphi/mcp-language-server@v{version}"
+            ))
+            .env("GOBIN", &bin)
+            .output()
+            .expect("go runs");
+        assert!(
+            out.status.success(),
+            "go install of the bare bridge: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    program
 }

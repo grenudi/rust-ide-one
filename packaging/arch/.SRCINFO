@@ -1,0 +1,35 @@
+pkgbase = rust-ide-one
+	pkgdesc = One composed Rust IDE for people and agents: Zed, rust-analyzer, the language servers and the agents bridge
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/grenudi/rust-ide-one
+	arch = x86_64
+	license = 0BSD
+	makedepends = git
+	depends = gcc-libs
+	depends = glibc
+	depends = cargo
+	depends = sqlite
+	depends = zed
+	depends = rust-analyzer
+	depends = mcp-language-server
+	depends = tombi
+	depends = nil
+	depends = vscode-json-languageserver
+	depends = yaml-language-server
+	depends = marksman
+	depends = bash-language-server
+	depends = shellcheck
+	depends = clang
+	depends = dts-lsp
+	depends = kconfig-lsp
+	depends = checkmake
+	depends = ttc-iosevka
+	depends = ttc-iosevka-aile
+	depends = ttf-jetbrains-mono
+	depends = ttf-lilex
+	optdepends = qt6-tools: qdbus6, for closing and listing Zed windows on KDE
+	source = rust-ide-one::git+https://github.com/grenudi/rust-ide-one.git#tag=v0.1.0-1
+	sha256sums = SKIP
+
+pkgname = rust-ide-one

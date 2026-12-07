@@ -1,0 +1,10 @@
+# How rust-ide-one is delivered on Arch: read by the package conveyor
+# (https://github.com/linux-package-distribution-oco/conveyor). Its PKGBUILD and the proof of the installed package
+# stay here; the conveyor's arch-release.yml builds the release's PKGBUILD and attaches the package, and the shared
+# repository [grenudi] (grenudi/arch-repository) takes, signs and serves it.
+[package]
+name = "rust-ide-one"
+tag-prefix = "v"
+
+[arch]
+pkgbuild = "packaging/arch/PKGBUILD"

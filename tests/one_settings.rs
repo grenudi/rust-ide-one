@@ -89,29 +89,8 @@ fn clippy_shows_through_the_bridge() {
 /// above is the file's doing and the proof can fail.
 #[test]
 fn without_the_file_there_is_no_clippy_lint() {
-    let out = Command::new("nix")
-        .args([
-            "--extra-experimental-features",
-            "nix-command flakes",
-            "build",
-            "--no-link",
-            "--print-out-paths",
-        ])
-        .arg(".#rust-analyzer-bare")
-        .current_dir(common::checkout())
-        .output()
-        .expect("nix");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let store = String::from_utf8(out.stdout)
-        .expect("text")
-        .trim()
-        .to_string();
     let empty = common::lint_workspace("empty-config");
-    let mut command = Command::new(format!("{store}/bin/rust-analyzer"));
+    let mut command = Command::new(common::bare_rust_analyzer());
     command.env("XDG_CONFIG_HOME", &empty);
     let codes = lsp_through(
         command,

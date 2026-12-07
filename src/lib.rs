@@ -3,6 +3,7 @@
 pub mod author_settings;
 pub mod broker;
 pub mod compdb;
+pub mod compose;
 pub mod desktop;
 pub mod display;
 pub mod front;

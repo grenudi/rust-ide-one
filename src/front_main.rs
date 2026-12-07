@@ -151,10 +151,7 @@ fn config_file(asked: &Resolution) -> Result<Installed> {
         .get_from_or_default(asked)
         .filter(|c| !c.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| {
-            anyhow!(
-                "RUST_IDE_FRONT_CONFIG is not set: run the installed command (nix run .#install)"
-            )
-        })?;
+        .or_else(|| rust_ide_one::compose::built_for("rust-ide-front.json"))
+        .ok_or_else(|| anyhow!("RUST_IDE_FRONT_CONFIG is not set: run the installed command"))?;
     Ok(serde_json::from_str(&std::fs::read_to_string(&path)?)?)
 }

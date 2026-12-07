@@ -2,7 +2,7 @@
 # composition's proofs (tests/).
 [package]
 name = "rust-ide-one"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 license = "0BSD"
@@ -31,3 +31,7 @@ path = "src/broker_main.rs"
 [[bin]]
 name = "rust-ide-compdb"
 path = "src/compdb_main.rs"
+
+[[bin]]
+name = "rust-ide-compose"
+path = "src/compose_main.rs"

@@ -1,5 +1,5 @@
 //! The one table of file kinds (settings/languages.json): which server answers for which files, with the project each
-//! kind is worked in. Zed's settings are composed from it by the flake and the front reads it from here (the same
+//! kind is worked in. Zed's settings are composed from it (src/compose.rs; the flake until it retires) and the front reads it from here (the same
 //! file), and the plugin's `.lsp.json` is rendered from it and held equal by a proof - so what is seen in Zed is what an
 //! agent gets, one owner per fact.
 use serde::Deserialize;
@@ -48,6 +48,8 @@ pub struct Zed {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct Server {
+    /// The Arch package that holds the program (the PKGBUILD depends on it: proof arch-package-declares-its-needs).
+    pub arch: String,
     pub package: String,
     pub binary: String,
     pub args: Vec<String>,
@@ -69,6 +71,8 @@ pub struct Server {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct Lint {
+    /// The Arch package that holds the program.
+    pub arch: String,
     pub package: String,
     pub binary: String,
     pub args: Vec<String>,

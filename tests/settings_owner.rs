@@ -12,8 +12,14 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// The declaration the installed command hands the launcher, read from its wrapper (the one place it is named).
+/// The declaration the installed command hands the launcher: for the package, the file in the installed place (its
+/// programs are built to read it there); for the nix install, read from its wrapper (the one place it is named).
 fn installed_config() -> Value {
+    if common::is_package() {
+        let path = common::installed().join("rust-ide-zed.json");
+        return serde_json::from_str(&std::fs::read_to_string(&path).expect("config"))
+            .expect("JSON");
+    }
     let wrapper =
         std::fs::read_to_string(common::installed().join("bin/rust-ide-zed")).expect("wrapper");
     let line = wrapper
@@ -57,6 +63,11 @@ impl Home {
     fn run(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_rust-ide-zed"))
             .env("RUST_IDE_ZED_CONFIG", &self.config)
+            // the lab's HDMI-A-2 as /sys/class/drm had it on 2026-12-07 (a 23.8-inch monitor), not the machine's
+            .env(
+                "RUST_IDE_DRM",
+                common::checkout().join("tests/fixtures/drm"),
+            )
             .env("XDG_DATA_HOME", &self.data)
             .env_remove("CLAUDE_CODE_SESSION_ID")
             .args(args)

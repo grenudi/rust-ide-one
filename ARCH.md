@@ -75,6 +75,18 @@ On Arch, rust-ide-one is delivered as a pacman package, rust-ide-one, built by t
 
 </details>
 
+**The package composes its settings and wrappers at build with rust-ide-compose into /usr/lib/rust-ide-one; the programs find it by a root built in; /usr/bin/rust-ide-zed is the one command** (`2026-12-07-the-package-composes-in-rust`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+packaging/arch/PKGBUILD builds the Rust programs with RUST_IDE_ONE_ROOT=/usr/lib/rust-ide-one (compose::built_for: the installed programs find rust-ide-zed.json and rust-ide-front.json there with no environment), and runs rust-ide-compose (src/compose.rs, the flake's composition logic in Rust) to write into that place what the flake wrote into its gc root: bin/ (rust-ide-analyzer, rust-ide-bridge, one rust-ide-ls-NAME wrapper per server, the programs), zed-settings.json, the launcher's and the front's declarations, config/rust-analyzer/. Same shape as the gc root, so the proofs ask one place (tests/common: RUST_IDE_ONE_INSTALLED, else the package's place when installed, else the gc root). /usr/bin gets only rust-ide-zed and rust-ide-compdb, the commands a person runs. The launcher's GPU fields become optional (nix_gpu): the package declares none, Arch's zed uses the system's Vulkan loader. The source is the release tag (git); CI builds a pull request's commit by RUST_IDE_ONE_SOURCE. The README's install lines are one file, packaging/test/install.sh, which the proof runs and a test holds the README to. The weekly pin move's successor is the weekly proof of the served package (arch-package.yml schedule); the pin-timer proof checks it on Arch.
+
+*Why.* One owner per fact: the composition was nix code, and a PKGBUILD composing JSON with jq would be logic in shell (practice 21); in Rust it is tested (compose's unit proofs) and the same file serves both installs until the flake retires. A root built in keeps every client (Zed, the plugin's launchers, agents) starting the same binary with nothing set. /usr/lib/PACKAGE is Arch's place for a package's own programs.
+
+*Rejected.* jq or a shell script in the PKGBUILD composing the settings: logic in shell, untested. Shell wrappers in /usr/bin setting RUST_IDE_ZED_CONFIG (the flake's wrapProgram): a second program per command, for a path known at build. Every rust-ide-ls-NAME in /usr/bin: ten names on every PATH that only the composition starts. /usr/share/rust-ide-one for the whole: share holds no programs. The tarball of the tag as source: a pull request's commit has no tarball; git's tag is the release's.
+
+</details>
+
 **rust-ide-one's PKGBUILD lives in this repository (packaging/arch/, packaging/conveyor.toml), as osctrl-arch's does; a separate repository only for a program that is not ours** (`2026-12-07-the-package-lives-in-the-project`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -89,9 +101,9 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 
 ## The work, in order
 
-- **rust-ide-arch-missing-pieces** (in-progress) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
+- **rust-ide-arch-missing-pieces** (done) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
   *Proof:* each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
-- **rust-ide-arch-package** (open) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
+- **rust-ide-arch-package** (in-progress) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
   *Proof:* arch-package-declares-its-needs
   *Waits on:* rust-ide-arch-missing-pieces
 - **rust-ide-retire-nix-install** (open) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
