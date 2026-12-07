@@ -878,6 +878,7 @@ flowchart TD
   rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_zed_trust_upstream["rust-ide-zed-trust-upstream"]
+  clippy_bridge_flake["clippy-bridge-flake"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
@@ -912,6 +913,8 @@ flowchart TD
    *Waits on:* rust-ide-zed-rhizcut
 17. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
+18. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
+   *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
 
 ## Sources
 

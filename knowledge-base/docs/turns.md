@@ -830,3 +830,19 @@ Text
 
 About
 : ide-agents-use
+
+
+<a id="2026-12-07-164822"></a>
+### 2026-12-07-164822
+
+At
+: 2026-12-07T16:48:22+01:00
+
+By
+: author
+
+Text
+: Yes, record it
+
+About
+: clippy-bridge-flake
