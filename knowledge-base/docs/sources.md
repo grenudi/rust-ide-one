@@ -769,7 +769,7 @@ Takes
 ### one-research docs/needs.md: how a program's needs are made true
 
 Url
-: https://github.com/grenudi/one-research/blob/main/docs/needs.md
+: https://github.com/grenudi/one-research/blob/main/docs/composed/needs.md
 
 Year
 : 2026

@@ -937,7 +937,7 @@ flowchart TD
 - [mcp-language-server issue #41: how to configure the language server (rust-analyzer)](https://github.com/isaacphi/mcp-language-server/issues/41)
 - [mcp-language-server PR #140: exit on stdin EOF, reliable child teardown](https://github.com/isaacphi/mcp-language-server/pull/140)
 - [mcp-language-server PR #141: rename on stale buffers corrupts files](https://github.com/isaacphi/mcp-language-server/pull/141)
-- [one-research docs/needs.md: how a program's needs are made true](https://github.com/grenudi/one-research/blob/main/docs/needs.md)
+- [one-research docs/needs.md: how a program's needs are made true](https://github.com/grenudi/one-research/blob/main/docs/composed/needs.md)
 - [Open Collaboration Tools](https://github.com/eclipse-oct/open-collaboration-tools)
 - [osctrl-arch: PKGBUILD, units, sysusers, tmpfiles, osctrl.target, conveyor.toml](https://github.com/grenudi/osctrl-arch)
 - [lab-tools osfact README (schema/)](https://github.com/linux-phone-oco/lab-tools/blob/main/osfact/README.md)
