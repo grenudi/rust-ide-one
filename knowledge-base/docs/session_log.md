@@ -244,3 +244,24 @@ Rejected
 
 About
 : ide-kernel-tools
+
+---
+
+
+<a id="2026-12-07-arch-package-research"></a>
+### Research: rust-ide-one as an Arch package
+
+Entry date
+: 2026-12-07
+
+Done
+: Research for the author's turn 2026-12-07-062454 (brief from the Top): measured rust-ide-one against osctrl-arch's way (research arch-package-how-it-stands, material research/arch-package/2026-12-07/), read why nix was chosen, checked every piece in Arch and the AUR, asked Lighthouse what to watch for in a shared repository, and decided: an Arch package (2026-12-07-rust-ide-one-is-an-arch-package), declared in this project (2026-12-07-the-package-lives-in-the-project), published through one shared repository [grenudi] (in the conveyor's base). Wrote the failing proof tests/arch_package.rs; three backlog items for the builder. Built nothing: the lanes are paused.
+
+Considered
+: Nix only; nix and pacman side by side; an Arch package carrying the nix closure; IgnorePkg or own pinned builds of zed and rust-analyzer; cargo-aur, cargo-dist, cargo-deb as the packager; the AUR; a separate rust-ide-one-arch repository; PKGBUILDs collected in the shared repository
+
+Rejected
+: Each in decision 2026-12-07-rust-ide-one-is-an-arch-package or 2026-12-07-the-package-lives-in-the-project, with why
+
+About
+: arch-package

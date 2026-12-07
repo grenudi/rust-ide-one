@@ -779,3 +779,19 @@ Text
 
 About
 : 2026-12-03-kernel-is-a-pack-of-the-one-composition
+
+
+<a id="2026-12-07-062454"></a>
+### 2026-12-07-062454
+
+At
+: 2026-12-07T06:24:54+01:00
+
+By
+: author
+
+Text
+: is our rust-ide-one packaged right for arch ? the right way like lighthouse have discovered. properly describing and propagating all dependencies , initiating and uninitiating with .d and so on. can our agents consult with eachother on how best to do it ? maybe it makes sense to make another repo for distributing it as arch package ? and to consider making a repo for package distribution under my name grenudi/arch-repository or something (suggest more fitting name if there is any) , where a package will be properly prepared in respective project git and then arch-repository takes them , signs, serves , would it be the right way ? and do we need it ? and why do we use nix in it at all instead of working with arch packages properly ? also what about these "crates that put system libraries in Cargo.toml (system-deps), and the cargo tools that make distro packages (cargo-deb, cargo-aur, cargo-dist);" i havent seen them regarded in research (i may have missed it) . maybe we should first consider using that as packaging system, or what is that ? can it replace pacman/nix and alike ? i think it all needs a little research crack
+
+About
+: arch-package

@@ -1,0 +1,96 @@
+# rust-ide-one as an Arch package
+
+*Every line below is made from the rows of this repository's knowledge base by one named query (`tad q arch-doc`); to change the document, change the rows.*
+
+**In short.** Today rust-ide-one is a per-user nix install, not an Arch package: pacman knows none of its needs, nothing takes it down, and zed and rust-analyzer are installed twice. It becomes a pacman package declared in this repository, depending on Arch's own zed, rust-analyzer and language servers, with packages of ours for the five pieces Arch lacks, and published through one signed repository, [grenudi], that serves every Arch package of the author's projects. Nix is kept only until the package passes its proofs. Nothing is built yet: the lanes are paused.
+
+## From a project to pacman
+
+```mermaid
+flowchart LR
+  subgraph P["each project's git (rust-ide-one, osctrl-arch)"]
+    A["packaging/arch/PKGBUILD + .SRCINFO<br/>depends = Arch's packages"]
+    C["packaging/conveyor.toml"]
+  end
+  subgraph R["project release (conveyor publish.yml)"]
+    B["built + tested in a clean container<br/>unsigned .pkg.tar.zst on the release"]
+  end
+  subgraph S["grenudi/arch-repository = [grenudi]"]
+    K["takes each listed project's release<br/>checks sha256, signs with the one key<br/>repo-add keeping the others"]
+    W["GitHub Pages<br/>grenudi.github.io/arch-repository/x86_64"]
+  end
+  M["a machine: pacman.conf [grenudi]<br/>key lsigned once<br/>pacman -S rust-ide-one / -R takes it all"]
+  X["Arch's own repositories<br/>zed, rust-analyzer, servers, fonts"]
+  A --> B
+  C --> B
+  B --> K --> W --> M
+  X -->|depends satisfied by pacman| M
+```
+
+## Why nix, and why no longer
+
+Why nix was used: flake.lock owned every version exactly, it installed as a user with no root, and it carried our patches; pacman's zed was set aside for having no place for our patches and needing root. Measured on 2026-12-07, Arch is at or ahead of every pin (zed 1.31.0 against 1.30.2), a PKGBUILD carries patches as well, and root is needed once, by pacman, which should own the programs anyway. What nix costs: a second store beside pacman, no teardown, and a workaround so its Zed finds the machine's GPU.
+
+## The cargo packaging tools
+
+The cargo tools the author asked about, as one-research #15 found them (docs/needs.md): system-deps only checks, at build, that pkg-config libraries are there - it never installs; cargo-dist installs dependencies on CI build machines only; cargo-deb and cargo-generate-rpm turn a crate into a .deb or an .rpm whose needs apt or dnf then satisfy - the right idea, for other distributions; cargo-aur writes a PKGBUILD for a binary release, its needs written by hand. None of them replaces pacman or nix: nobody has made cargo an operating system's package manager, and one-research decided against it - each fact has one owner, and the distribution's package is the owner of what a program needs. On Arch the PKGBUILD is that declaration, so we write it ourselves.
+
+## One repository for every package
+
+One shared repository, decided in the conveyor's base (decision 2026-12-07-one-arch-repository-grenudi, item cv-arch-shared-repository): the pacman section [grenudi], kept in grenudi/arch-repository - the author's own name kept, the section named after him as the ArchWiki's personal repositories are (alerque, seblu, heftig). Each project builds and tests its package and puts it, unsigned, on its release; the shared repository takes it, signs it with its one key and serves it, keeping every other package. A machine adds one section and trusts one key, however many packages come. It is needed from the day a second project's package exists - rust-ide-one's - and osctrl moves into it once it serves osctrl.
+
+## The decisions
+
+**On Arch, rust-ide-one is a pacman package in [grenudi]: Arch's own zed, rust-analyzer and servers as depends, our packages for the 5 Arch lacks; the flake retires when its proofs pass** (`2026-12-07-rust-ide-one-is-an-arch-package`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+On Arch, rust-ide-one is delivered as a pacman package, rust-ide-one, built by the conveyor from a PKGBUILD in this repository, and installed with pacman from the shared signed repository [grenudi] (conveyor decision 2026-12-07-one-arch-repository-grenudi).
+
+- Needs: every program the composition starts is a depends= of the package, taken from Arch's own packages where Arch has it (zed, rust-analyzer, tombi, vscode-json-languageserver, yaml-language-server, marksman, bash-language-server, shellcheck, clang, the four fonts); the five Arch lacks are packages of ours in the same repository (the patched mcp-language-server, nil, dts-lsp, kconfig-lsp, checkmake). The one language table (settings/languages.json) names each server's Arch package in a field `arch`, so the table stays the one owner and the PKGBUILD's depends are checked against it (proof arch-package-declares-its-needs).
+
+- Build: our Rust programs (rust-ide-zed, rust-ide-front, rust-ide-broker) built by cargo in the PKGBUILD; the settings (Zed's, rust-analyzer.toml, the front's config) composed at build into /usr/share/rust-ide-one, naming /usr/bin paths. settings/host-gpu.json and the LD_LIBRARY_PATH workaround go: Arch's zed uses the system's Vulkan loader.
+
+- Setup and teardown: an editor runs no service, so nothing system-wide is enabled; whatever is placed is under /usr and goes with pacman -R. What the launcher writes per user (Zed's data folder) stays the user's and is named in the README. The weekly pin move gives way to a weekly CI proof against current Arch in a clean container; a failure is reported and the package's pkgrel does not move.
+
+- Versions: Arch's rolling versions, proved weekly; flake.lock stops being the owner of versions on Arch. The flake is retired once the package's proofs pass, unless a non-Arch host is named by then.
+
+- Zed's rhizcut, when it is built, is its own package (zed-rhizcut, provides and conflicts zed) in the same repository: a PKGBUILD carries the topics as patches.
+
+*Why.* The author (turn 2026-12-07-062454): packaged right for Arch, the way Lighthouse found, needs described and propagated, set up and taken down with .d files; why nix at all. Research arch-package-how-it-stands: the nix install meets none of the osctrl-arch marks (needs, setup, teardown, clean test), runs a second store beside pacman with zed and rust-analyzer installed twice, and costs a GPU workaround; Arch is at or ahead of every pin, so the pin buys exactness, not freshness; a PKGBUILD carries patches, so "no place for our topics" (2026-12-02-zed-through-our-rhizcut) does not hold for a package of ours. one-research #15: one owner per fact, and the distro package is that owner.
+
+*Rejected.* Keep the nix install only: a second owner of programs beside pacman, no teardown, no declared needs - what the author asks to leave. Both, side by side on the same machine: two owners of zed and rust-analyzer, which one-research ruled out. An Arch package that carries the nix closure (/nix inside a .pkg): pacman would own files whose needs it cannot see, and nix stays a runtime need. Holding Arch's versions back (IgnorePkg, or our own builds of zed and rust-analyzer at pinned versions): it fights a rolling distro and duplicates Arch's maintainers' work for exactness the proofs already guard. cargo-aur, cargo-dist or cargo-deb as the packager: cargo-aur writes a binary-release PKGBUILD with needs by hand, cargo-dist installs needs on CI only, cargo-deb makes .deb; none declares needs better than a PKGBUILD (one-research #15). Publishing to the AUR instead of a binary repository: every user builds Zed's dependencies' worth from source, and the AUR does not sign.
+
+</details>
+
+**rust-ide-one's PKGBUILD lives in this repository (packaging/arch/, packaging/conveyor.toml), as osctrl-arch's does; a separate repository only for a program that is not ours** (`2026-12-07-the-package-lives-in-the-project`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The package of a project of ours is declared in that project: packaging/arch/PKGBUILD and .SRCINFO, packaging/conveyor.toml, packaging/test/ - changed in the same change as the code it packages, released by the project's own tags. The five pieces Arch lacks get their PKGBUILDs under packaging/arch/NAME/ here, the project that needs them, until a second project needs one; then it moves to a repository of its own named NAME-arch, as osctrl-arch is. The shared repository [grenudi] holds no PKGBUILD: it takes built packages, signs and serves them.
+
+*Why.* The author (turn 2026-12-07-062454) asked whether another repository should distribute it. osctrl-arch is separate because osctrl is jmpsec's program and the packaging is ours; rust-ide-one is ours, so its package changes with its code, and one owner per fact puts its declaration beside what it declares.
+
+*Rejected.* A separate rust-ide-one-arch repository: a second place that must follow every change of settings and programs, and a release in two repositories for one change. PKGBUILDs collected in the shared repository (as archlinux/packaging or chaotic-aur do): it makes the repository the owner of every project's declaration, against the author's own shape (prepared in the project, taken by the repository).
+
+</details>
+
+## The work, in order
+
+- **rust-ide-arch-missing-pieces** (open) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
+  *Proof:* each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
+- **rust-ide-arch-package** (open) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
+  *Proof:* arch-package-declares-its-needs
+  *Waits on:* rust-ide-arch-missing-pieces
+- **rust-ide-retire-nix-install** (open) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
+  *Proof:* on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
+  *Waits on:* rust-ide-arch-package
+
+*Proof `arch-package-declares-its-needs`* (failing, grenudi/rust-ide-one tests/arch_package.rs): Every server and lint of the language table names its Arch package, the package's .SRCINFO depends on each, and conveyor.toml builds packaging/arch/PKGBUILD
+
+## The author's words
+
+- 2026-12-07T06:24:54+01:00: is our rust-ide-one packaged right for arch ? the right way like lighthouse have discovered. properly describing and propagating all dependencies , initiating and uninitiating with .d and so on. can our agents consult with eachother on how best to do it ? maybe it makes sense to make another repo for distributing it as arch package ? and to consider making a repo for package distribution under my name grenudi/arch-repository or something (suggest more fitting name if there is any) , where a package will be properly prepared in respective project git and then arch-repository takes them , signs, serves , would it be the right way ? and do we need it ? and why do we use nix in it at all instead of working with arch packages properly ? also what about these "crates that put system libraries in Cargo.toml (system-deps), and the cargo tools that make distro packages (cargo-deb, cargo-aur, cargo-dist);" i havent seen them regarded in research (i may have missed it) . maybe we should first consider using that as packaging system, or what is that ? can it replace pacman/nix and alike ? i think it all needs a little research crack
+
+*Research behind it: `arch-package-how-it-stands` (`tad q row --id ID`).*
+

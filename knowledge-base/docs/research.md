@@ -1095,3 +1095,31 @@ Sources
 
 About
 : ide-kernel-tools
+
+
+<a id="arch-package-how-it-stands"></a>
+### arch-package-how-it-stands
+
+Date
+: 2026-12-07
+
+Brief
+: rust-ide-one is a per-user nix install, not an Arch package: no needs declared to pacman, no teardown, no clean test; Arch is at or ahead of every pin; 5 pieces need packages of ours
+
+Question
+: Is rust-ide-one packaged right for Arch, by the osctrl-arch way, and why is nix used at all?
+
+Found
+: rust-ide-one is not an Arch package: it is a per-user nix install (nix run .#install builds the composition into a gc root under ~/.local/share and links into ~/.local/bin, fonts and user units). Against the osctrl-arch way it meets none of the four marks: no need declared to pacman (about 20 programs come from the nix store, a second owner beside pacman - zed and rust-analyzer are installed twice on the lab machine); setup by links an install app makes, the timer enabled by a hand-made link in timers.target.wants, not by files the package owns; no teardown at all; no clean-install test (proofs run on a staging install, CI checks the base only).
+Why nix was chosen (decisions 2026-12-03-every-answer-from-its-owner, 2026-12-02-zed-through-our-rhizcut): flake.lock as the one owner of versions, a user build with no root, patches carried, and pacman's zed rejected for "no place for our topics, and root to install". Measured 2026-12-07: Arch is at or ahead of the pin for every piece both have (zed 1.31.0 against 1.30.2, rust-analyzer 20261130 against 2026-11-23, tombi 1.11.4 against 1.11.3), so the pin buys exactness, not freshness. A PKGBUILD carries patches (osctrl-arch, every Arch package with a prepare()), so "no place for our topics" does not hold for a package of our own; root is needed once, for pacman, which is the owner. The nix way's own costs: host-gpu.json and LD_LIBRARY_PATH so nix's Zed finds the host Vulkan (shadowing the host's libraries for everything Zed starts), and two stores.
+Five pieces are in no Arch binary repository: the patched mcp-language-server (AUR has it unpatched), nil, dts-lsp, kconfig-lsp (not in the AUR either), checkmake (AUR). They need packages of ours.
+The cargo tools the author asked about were weighed by one-research #15 (docs/needs.md): system-deps only checks pkg-config libraries at build; cargo-dist installs dependencies on CI build machines only; cargo-deb and cargo-generate-rpm turn a crate into a .deb or .rpm whose needs apt or dnf satisfy; cargo-aur writes a PKGBUILD for a binary release with dependencies by hand. None replaces pacman or nix: nobody has made cargo an OS package manager, and one-research rejected doing so (one owner per fact: the distro package). For Arch the PKGBUILD is the declaration; cargo-aur adds nothing a hand PKGBUILD lacks.
+
+Sources
+: osctrl-arch-packaging,one-research-needs,aur-rpc-2026-12-07
+
+About
+: arch-package
+
+Material
+: research/arch-package/2026-12-07/
