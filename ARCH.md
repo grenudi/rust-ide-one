@@ -115,7 +115,7 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 
 - **rust-ide-arch-missing-pieces** (done) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
   *Proof:* each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
-- **rust-ide-retire-nix-install** (in-progress) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
+- **rust-ide-retire-nix-install** (done) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
   *Proof:* on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
 - **rust-ide-arch-package** (done) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
   *Proof:* arch-package-declares-its-needs
