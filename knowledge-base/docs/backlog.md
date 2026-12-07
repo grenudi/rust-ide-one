@@ -116,7 +116,7 @@ Status
 : open
 
 Note
-: Upstream is unmaintained since 2025-06 (research rust-ide-design-after-ways); each carried patch is an upstream item with --carried-in when the flake carries it.
+: Upstream is unmaintained since 2025-06 (research rust-ide-design-after-ways); each carried patch is an upstream item with --carried-in. Carried 2026-12-07: PRs 140 and 141, ours one-initialized, and ours ask-again-a-request-the-server-answered (ContentModified asked again; mcp-language-server 0.1.1-2).
 
 About
 : agent-bridge

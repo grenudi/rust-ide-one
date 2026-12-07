@@ -16,3 +16,19 @@ How
 
 Contacts
 : barbuk (maintainer)
+
+
+<a id="mcp-language-server"></a>
+### mcp-language-server (isaacphi)
+
+Kind
+: code-project
+
+Address
+: https://github.com/isaacphi/mcp-language-server
+
+How
+: a pull request on GitHub
+
+Notes
+: Unmaintained since 2025-06 (research rust-ide-design-after-ways); PRs 140 and 141 are open there, carried by us
