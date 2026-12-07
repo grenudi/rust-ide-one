@@ -67,7 +67,7 @@
             })
             # Ours, not upstream's yet: the bridge sends `initialized` twice, which strict servers (nil) take for a protocol
             # error and exit on; a later send, after its handlers are registered, is the one kept (item rust-ide-bridge-gaps).
-            ./patches/mcp-language-server-one-initialized.patch
+            ./packaging/arch/mcp-language-server/one-initialized.patch
           ];
           # The patches carry integration tests that need a language server; dropped with the patches.
           doCheck = false;

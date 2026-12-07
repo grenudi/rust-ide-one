@@ -1457,10 +1457,10 @@ Proof
 ### Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
 
 Status
-: open
+: in-progress
 
 Note
-: Decision 2026-12-07-rust-ide-one-is-an-arch-package. Each a PKGBUILD under packaging/arch/NAME/ here (the patches stay in patches/, fetched at the tag), built and published by the conveyor into [grenudi]. Next: the mcp-language-server PKGBUILD from upstream v0.1.1 plus the three patches the flake carries.
+: PKGBUILDs and CI landed with decision 2026-12-07-each-piece-its-own-release-tag; next: the releases' packages attached, then one [[take]] per piece in grenudi/arch-repository at its tag
 
 About
 : arch-package
