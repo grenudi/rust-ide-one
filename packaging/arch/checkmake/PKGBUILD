@@ -1,0 +1,42 @@
+# Maintainer: grenudi
+# Contributor: Julien Virey <julien.virey+aur@gmail.com> (the AUR's checkmake, this one's base)
+# Contributor: Martino Pilia <martino.pilia@gmail.com>
+# The lint rust-ide-one runs on Makefiles; Arch has no package for it (decision
+# 2026-12-07-rust-ide-one-is-an-arch-package). The AUR's PKGBUILD, with the upstream's new home
+# (mrtazz/checkmake moved to checkmake/checkmake) and the builder's name kept out of the binary.
+# Released from https://github.com/grenudi/rust-ide-one as the tag checkmake-v$pkgver-$pkgrel, served by [grenudi].
+pkgname=checkmake
+pkgver=0.3.2
+pkgrel=1
+pkgdesc='Linter/analyzer for Makefiles'
+arch=('x86_64')
+url='https://github.com/checkmake/checkmake'
+license=('MIT')
+depends=('glibc')
+makedepends=('go' 'pandoc-cli')
+conflicts=('checkmake-git' 'checkmake-bin')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('450412ba6500ef7c4c8a0150a5e1a3d2e76591ce9f37609bcbd5508298ad9bef')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export GOMODCACHE="$srcdir/gomod"
+  go mod download -modcacherw
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export GOMODCACHE="$srcdir/gomod"
+  export CGO_LDFLAGS="$LDFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_CPPFLAGS="$CPPFLAGS"
+  export BUILDER_NAME=makepkg BUILDER_EMAIL=makepkg
+  # the binary and its man page only: the default goal (all) also fetches golangci-lint and lints, which fails on
+  # the v0.3.2 tag itself (goconst), so the AUR PKGBUILD this one builds on fails there too
+  make binaries checkmake.1 VERSION="$pkgver" GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 checkmake "$pkgdir/usr/bin/checkmake"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 checkmake.1 "$pkgdir/usr/share/man/man1/checkmake.1"
+}

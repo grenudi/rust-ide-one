@@ -41,6 +41,18 @@ One shared repository, decided in the conveyor's base (decision 2026-12-07-one-a
 
 ## The decisions
 
+**Each of the five pieces is released from rust-ide-one as its own tag NAME-vPKGVER-PKGREL, never the latest release; [grenudi] takes each at its tag** (`2026-12-07-each-piece-its-own-release-tag`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The five pieces Arch lacks (nil, dts-lsp, kconfig-lsp, checkmake, mcp-language-server) each have packaging/arch/NAME/PKGBUILD here, every file it needs beside it (the bridge's three patches, fetched at the tag). CI (.github/workflows/arch-pieces.yml) builds each in a clean Arch container and installs it in another: a server must answer LSP initialize (packaging/test/lsp-answers.sh), a tool must start. On main, a piece whose pkgver-pkgrel has no release gets one, tag NAME-vPKGVER-PKGREL, PKGBUILD attached, --latest=false; every release without its arch-packages.sha256 is handed to the conveyor's arch-release.yml@v1 by a run of its own (arch-piece-release.yml, workflow_dispatch), so a failed attach is retried by the next run. grenudi/arch-repository takes each piece at its own tag (release = the tag); 'latest' stays rust-ide-one's own release; a piece's new version is a PR there moving its tag. checkmake and mcp-language-server build on the AUR's PKGBUILDs (credited); nil, dts-lsp and kconfig-lsp follow nixpkgs' builds at the versions the flake pins. Our mcp-language-server patch moves from patches/ to packaging/arch/mcp-language-server/ (the flake reads it there until it retires).
+
+*Why.* The conveyor's arch-release.yml builds one PKGBUILD per release (the release's asset named PKGBUILD) and names its artifact without the tag, so one call per run; arch-repository's take reads 'latest' as the project's newest release, so one project releasing six packages needs one release per package and tags the take can name. Decision 2026-12-07-the-package-lives-in-the-project keeps the pieces' PKGBUILDs here until a second project needs one. The author: 'Build it now' (turn 2026-12-07-072700).
+
+*Rejected.* One split PKGBUILD making all six: split packages share pkgver and pkgrel, so nil would carry rust-ide-one's version. A repository NAME-arch per piece now: the decision keeps them here until a second project needs one. Every piece at 'latest': GitHub's latest is one release, so all but one take would fail. A matrix of arch-release.yml calls in one run: its fixed artifact name collides (409). The PR patches fetched from github.com/.../commit/SHA.patch: generated on each request, so its checksum can drift. --version as the servers' smoke: kconfig-lsp ignores it and exits 0 on a closed input. Gaps raised to the Top for the conveyor, not bent around: a take by tag prefix (newest NAME-v*), and an artifact named per tag.
+
+</details>
+
 **On Arch, rust-ide-one is a pacman package in [grenudi]: Arch's own zed, rust-analyzer and servers as depends, our packages for the 5 Arch lacks; the flake retires when its proofs pass** (`2026-12-07-rust-ide-one-is-an-arch-package`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -77,7 +89,7 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 
 ## The work, in order
 
-- **rust-ide-arch-missing-pieces** (open) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
+- **rust-ide-arch-missing-pieces** (in-progress) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
   *Proof:* each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
 - **rust-ide-arch-package** (open) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
   *Proof:* arch-package-declares-its-needs
@@ -91,6 +103,7 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 ## The author's words
 
 - 2026-12-07T06:24:54+01:00: is our rust-ide-one packaged right for arch ? the right way like lighthouse have discovered. properly describing and propagating all dependencies , initiating and uninitiating with .d and so on. can our agents consult with eachother on how best to do it ? maybe it makes sense to make another repo for distributing it as arch package ? and to consider making a repo for package distribution under my name grenudi/arch-repository or something (suggest more fitting name if there is any) , where a package will be properly prepared in respective project git and then arch-repository takes them , signs, serves , would it be the right way ? and do we need it ? and why do we use nix in it at all instead of working with arch packages properly ? also what about these "crates that put system libraries in Cargo.toml (system-deps), and the cargo tools that make distro packages (cargo-deb, cargo-aur, cargo-dist);" i havent seen them regarded in research (i may have missed it) . maybe we should first consider using that as packaging system, or what is that ? can it replace pacman/nix and alike ? i think it all needs a little research crack
+- 2026-12-07T07:27:00+01:00: Build it now
 
 *Research behind it: `arch-package-how-it-stands` (`tad q row --id ID`).*
 

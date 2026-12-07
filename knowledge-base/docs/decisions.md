@@ -1541,3 +1541,31 @@ Scope
 
 Tracked by
 : rust-ide-arch-package
+
+
+<a id="2026-12-07-each-piece-its-own-release-tag"></a>
+### 2026-12-07-each-piece-its-own-release-tag
+
+Date
+: 2026-12-07
+
+Brief
+: Each of the five pieces is released from rust-ide-one as its own tag NAME-vPKGVER-PKGREL, never the latest release; [grenudi] takes each at its tag
+
+Decision
+: The five pieces Arch lacks (nil, dts-lsp, kconfig-lsp, checkmake, mcp-language-server) each have packaging/arch/NAME/PKGBUILD here, every file it needs beside it (the bridge's three patches, fetched at the tag). CI (.github/workflows/arch-pieces.yml) builds each in a clean Arch container and installs it in another: a server must answer LSP initialize (packaging/test/lsp-answers.sh), a tool must start. On main, a piece whose pkgver-pkgrel has no release gets one, tag NAME-vPKGVER-PKGREL, PKGBUILD attached, --latest=false; every release without its arch-packages.sha256 is handed to the conveyor's arch-release.yml@v1 by a run of its own (arch-piece-release.yml, workflow_dispatch), so a failed attach is retried by the next run. grenudi/arch-repository takes each piece at its own tag (release = the tag); 'latest' stays rust-ide-one's own release; a piece's new version is a PR there moving its tag. checkmake and mcp-language-server build on the AUR's PKGBUILDs (credited); nil, dts-lsp and kconfig-lsp follow nixpkgs' builds at the versions the flake pins. Our mcp-language-server patch moves from patches/ to packaging/arch/mcp-language-server/ (the flake reads it there until it retires).
+
+Why
+: The conveyor's arch-release.yml builds one PKGBUILD per release (the release's asset named PKGBUILD) and names its artifact without the tag, so one call per run; arch-repository's take reads 'latest' as the project's newest release, so one project releasing six packages needs one release per package and tags the take can name. Decision 2026-12-07-the-package-lives-in-the-project keeps the pieces' PKGBUILDs here until a second project needs one. The author: 'Build it now' (turn 2026-12-07-072700).
+
+Rejected
+: One split PKGBUILD making all six: split packages share pkgver and pkgrel, so nil would carry rust-ide-one's version. A repository NAME-arch per piece now: the decision keeps them here until a second project needs one. Every piece at 'latest': GitHub's latest is one release, so all but one take would fail. A matrix of arch-release.yml calls in one run: its fixed artifact name collides (409). The PR patches fetched from github.com/.../commit/SHA.patch: generated on each request, so its checksum can drift. --version as the servers' smoke: kconfig-lsp ignores it and exits 0 on a closed input. Gaps raised to the Top for the conveyor, not bent around: a take by tag prefix (newest NAME-v*), and an artifact named per tag.
+
+About
+: arch-package
+
+Scope
+: rust-ide-one, grenudi/arch-repository
+
+Tracked by
+: rust-ide-arch-missing-pieces

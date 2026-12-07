@@ -1,0 +1,49 @@
+# Maintainer: grenudi
+# The bridge rust-ide-one's agents rename and navigate through, with its open fixes carried (decision
+# 2026-12-07-rust-ide-one-is-an-arch-package; backlog rust-ide-bridge-gaps): exit when its input closes
+# (upstream PR 140, commit 7eb5f2f), rename against fresh buffers (PR 141, commit e212948; both kept beside
+# this file as GitHub served them on 2026-12-07), and ours, one `initialized` only (strict servers,
+# nil, exit on a second). Each patch goes when upstream merges it. Built on the AUR's mcp-language-server (none of
+# the fixes); the same name, so it takes that one's place.
+# Released from https://github.com/grenudi/rust-ide-one as the tag mcp-language-server-v$pkgver-$pkgrel, served
+# by [grenudi]; the files beside this PKGBUILD are fetched at that tag (a local build uses the copies beside it).
+pkgname=mcp-language-server
+pkgver=0.1.1
+pkgrel=1
+pkgdesc='Model Context Protocol server that proxies LSP language servers (with the fixes rust-ide-one needs)'
+arch=('x86_64')
+url='https://github.com/isaacphi/mcp-language-server'
+license=('BSD-3-Clause')
+# static (CGO_ENABLED=0): no library needs
+depends=()
+makedepends=('go')
+_here="https://raw.githubusercontent.com/grenudi/rust-ide-one/$pkgname-v$pkgver-$pkgrel/packaging/arch/$pkgname"
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "exit-when-input-closes-pr-140.patch::$_here/exit-when-input-closes-pr-140.patch"
+        "fresh-buffers-before-rename-pr-141.patch::$_here/fresh-buffers-before-rename-pr-141.patch"
+        "one-initialized.patch::$_here/one-initialized.patch")
+sha256sums=('cc8a052d6c0283545edaf6d50e452660baa726bc18e76591680f9a611f9d2b48'
+            'a172e1d8aa44f9f74793239df6a12281a6bfd8204ac07b6a841563984b3d9fd9'
+            '65be317ca2b43a61c6b91f5d9ab0ebbc602d8e5fab0fde3383b8609198f3319b'
+            '8ddf2fbc0b0bd5cf94186de0973a54709b7fd2f5d7a368c2851413625440ce20')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  patch -Np1 -i ../exit-when-input-closes-pr-140.patch
+  patch -Np1 -i ../fresh-buffers-before-rename-pr-141.patch
+  patch -Np1 -i ../one-initialized.patch
+  export GOMODCACHE="$srcdir/gomod"
+  go mod download -modcacherw
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export GOMODCACHE="$srcdir/gomod" CGO_ENABLED=0
+  go build -buildmode=pie -trimpath -mod=readonly -modcacherw -ldflags='-s -w' -o mcp-language-server .
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 mcp-language-server -t "$pkgdir/usr/bin/"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

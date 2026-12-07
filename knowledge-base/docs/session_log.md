@@ -265,3 +265,24 @@ Rejected
 
 About
 : arch-package
+
+---
+
+
+<a id="2026-12-07-arch-pieces"></a>
+### The five pieces Arch lacks, as packages
+
+Entry date
+: 2026-12-07
+
+Done
+: packaging/arch/{nil,dts-lsp,kconfig-lsp,checkmake,mcp-language-server}/PKGBUILD, each built in a clean Arch container on the lab (docker archlinux:latest) and installed by pacman in another; .github/workflows/arch-pieces.yml does the same in CI (servers proved by an LSP initialize answer, packaging/test/lsp-answers.sh) and on main releases each new version as NAME-vPKGVER-PKGREL for the conveyor's arch-release.yml (decision 2026-12-07-each-piece-its-own-release-tag). Our mcp-language-server patch moved to packaging/arch/mcp-language-server/; the flake reads it there.
+
+Considered
+: The AUR first (brief): checkmake (barbuk's AUR PKGBUILD, 0.3.2) and mcp-language-server (0.1.1, no patches) are built on, credited; nil has only nil-git there (2024); dts-lsp and kconfig-lsp are in neither Arch nor the AUR, so they follow nixpkgs' builds. Contributing back: the AUR checkmake fails at 0.3.2 (its default make goal lints, and the tag fails its own lint) and its URL is the old one - a comment to its maintainer is a message on the author's behalf, so it is proposed, not sent.
+
+Rejected
+: --version as the pieces' smoke: kconfig-lsp ignores its arguments and exits 0 on a closed input, which proves nothing; the initialize answer does. Makepkg's LTO for dts-lsp: tree-sitter's C built as GCC bitcode cannot be linked by lld, which rustc now uses (options=('!lto'), Arch's usual answer).
+
+About
+: arch-package

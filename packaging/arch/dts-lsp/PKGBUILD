@@ -1,0 +1,33 @@
+# Maintainer: grenudi
+# One of the five servers rust-ide-one starts that Arch has no package for (decision
+# 2026-12-07-rust-ide-one-is-an-arch-package); none in the AUR. As nixpkgs builds it (pkgs/by-name/dt/dts-lsp).
+# Released from https://github.com/grenudi/rust-ide-one as the tag dts-lsp-v$pkgver-$pkgrel, served by [grenudi].
+pkgname=dts-lsp
+pkgver=0.1.7
+pkgrel=1
+pkgdesc='Language server for Device Tree Source files'
+arch=('x86_64')
+url='https://github.com/igor-prusov/dts-lsp'
+license=('Apache-2.0 OR MIT')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+# its tree-sitter C code built with makepkg's LTO is GCC bitcode, which rustc's linker (lld) cannot read
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
+sha256sums=('b951b1625cc7b751cf206f2cf1df3cfe7bb20301b67bb3048ed6a742e8b66ede')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  CARGO_TARGET_DIR=target cargo build --frozen --release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/dts-lsp -t "$pkgdir/usr/bin/"
+  install -Dm644 LICENSE-MIT LICENSE-APACHE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
