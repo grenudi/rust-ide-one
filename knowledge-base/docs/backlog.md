@@ -1482,10 +1482,10 @@ Status
 : in-progress
 
 Note
-: PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, rust-ide-compose and arch-package.yml landed with decision 2026-12-07-the-package-composes-in-rust; proved locally in a clean container (packaging/test/prove.sh). Next: the release v0.1.0-1 attached, a [[take]] in grenudi/arch-repository, then the proof from [grenudi] itself.
+: Landed (#42, decision 2026-12-07-the-package-composes-in-rust) and proved by its CI with [grenudi] added; the release v0.1.0-1 exists without its package: the conveyor builds in a container with Arch repositories only, so the five pieces from [grenudi] are "target not found" (run 47779009716, 2026-12-07). Next, once the conveyor can: the release job hands v0.1.0-1 on again, a [[take]] in grenudi/arch-repository, the proof from [grenudi] itself, then the flake retired.
 
 Waits
-: the conveyor's shared Arch repository (conveyor items cv-arch-many-packages, cv-arch-shared-repository); the lanes, paused 2026-12-06
+: the conveyor: arch-release.yml@v1 building with [grenudi]'s repository added (gap 4 in the Top's note rust-ide-one-arch-gaps-for-conveyor, 2026-12-07)
 
 Blocked by
 : rust-ide-arch-missing-pieces
