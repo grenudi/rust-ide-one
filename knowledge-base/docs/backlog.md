@@ -1482,10 +1482,7 @@ Status
 : in-progress
 
 Note
-: Landed (#42, decision 2026-12-07-the-package-composes-in-rust) and proved by its CI with [grenudi] added; the release v0.1.0-1 exists without its package: the conveyor builds in a container with Arch repositories only, so the five pieces from [grenudi] are "target not found" (run 47779009716, 2026-12-07). Next, once the conveyor can: the release job hands v0.1.0-1 on again, a [[take]] in grenudi/arch-repository, the proof from [grenudi] itself, then the flake retired.
-
-Waits
-: the conveyor: arch-release.yml@v1 building with [grenudi]'s repository added (gap 4 in the Top's note rust-ide-one-arch-gaps-for-conveyor, 2026-12-07)
+: Landed (#42, decision 2026-12-07-the-package-composes-in-rust) and proved by its CI with [grenudi] added. The conveyor builds with [grenudi] since v1.7.0 (repositories, gap 4 closed); Arch release passes it. Next: v0.1.0-1 attached, a [[take]] in grenudi/arch-repository, the proof from [grenudi] itself, then the flake retired.
 
 Blocked by
 : rust-ide-arch-missing-pieces
