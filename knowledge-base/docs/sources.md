@@ -747,3 +747,67 @@ By
 
 Takes
 : a named set of settings, extensions and layout for one workflow, switchable
+
+
+<a id="osctrl-arch-packaging"></a>
+### osctrl-arch: PKGBUILD, units, sysusers, tmpfiles, osctrl.target, conveyor.toml
+
+Url
+: https://github.com/grenudi/osctrl-arch
+
+Year
+: 2026
+
+By
+: grenudi
+
+Takes
+: The worked Arch way: needs in depends, setup as units and .d files, a target to turn it on and off, a clean-container test, the conveyor publishing
+
+
+<a id="one-research-needs"></a>
+### one-research docs/needs.md: how a program's needs are made true
+
+Url
+: https://github.com/grenudi/one-research/blob/main/docs/needs.md
+
+Year
+: 2026
+
+By
+: grenudi
+
+Takes
+: system-deps checks only; cargo-deb, cargo-generate-rpm, cargo-aur make distro packages; cargo-dist installs on CI only; nobody made cargo an OS package manager; one owner per fact
+
+
+<a id="archwiki-unofficial-repositories"></a>
+### ArchWiki: Unofficial user repositories
+
+Url
+: https://wiki.archlinux.org/title/Unofficial_user_repositories
+
+Year
+: 2026
+
+By
+: Arch Linux wiki
+
+Takes
+: Personal repositories are named after their maintainer (alerque, seblu, heftig, orhun, grawlinson); signed with a key users lsign
+
+
+<a id="aur-rpc-2026-12-07"></a>
+### AUR RPC v5 info for the pieces Arch lacks
+
+Url
+: https://aur.archlinux.org/rpc/v5/info
+
+Year
+: 2026
+
+By
+: Arch User Repository
+
+Takes
+: mcp-language-server 0.1.1 (unpatched) and checkmake 0.3.2 in the AUR; nil, dts-lsp, kconfig-lsp not found

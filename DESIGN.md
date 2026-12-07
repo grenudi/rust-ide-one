@@ -355,6 +355,40 @@ Until our rhizcut builds Zed (decision 2026-12-02-zed-through-our-rhizcut), the 
 
 </details>
 
+**On Arch, rust-ide-one is a pacman package in [grenudi]: Arch's own zed, rust-analyzer and servers as depends, our packages for the 5 Arch lacks; the flake retires when its proofs pass** (`2026-12-07-rust-ide-one-is-an-arch-package`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+On Arch, rust-ide-one is delivered as a pacman package, rust-ide-one, built by the conveyor from a PKGBUILD in this repository, and installed with pacman from the shared signed repository [grenudi] (conveyor decision 2026-12-07-one-arch-repository-grenudi).
+
+- Needs: every program the composition starts is a depends= of the package, taken from Arch's own packages where Arch has it (zed, rust-analyzer, tombi, vscode-json-languageserver, yaml-language-server, marksman, bash-language-server, shellcheck, clang, the four fonts); the five Arch lacks are packages of ours in the same repository (the patched mcp-language-server, nil, dts-lsp, kconfig-lsp, checkmake). The one language table (settings/languages.json) names each server's Arch package in a field `arch`, so the table stays the one owner and the PKGBUILD's depends are checked against it (proof arch-package-declares-its-needs).
+
+- Build: our Rust programs (rust-ide-zed, rust-ide-front, rust-ide-broker) built by cargo in the PKGBUILD; the settings (Zed's, rust-analyzer.toml, the front's config) composed at build into /usr/share/rust-ide-one, naming /usr/bin paths. settings/host-gpu.json and the LD_LIBRARY_PATH workaround go: Arch's zed uses the system's Vulkan loader.
+
+- Setup and teardown: an editor runs no service, so nothing system-wide is enabled; whatever is placed is under /usr and goes with pacman -R. What the launcher writes per user (Zed's data folder) stays the user's and is named in the README. The weekly pin move gives way to a weekly CI proof against current Arch in a clean container; a failure is reported and the package's pkgrel does not move.
+
+- Versions: Arch's rolling versions, proved weekly; flake.lock stops being the owner of versions on Arch. The flake is retired once the package's proofs pass, unless a non-Arch host is named by then.
+
+- Zed's rhizcut, when it is built, is its own package (zed-rhizcut, provides and conflicts zed) in the same repository: a PKGBUILD carries the topics as patches.
+
+*Why.* The author (turn 2026-12-07-062454): packaged right for Arch, the way Lighthouse found, needs described and propagated, set up and taken down with .d files; why nix at all. Research arch-package-how-it-stands: the nix install meets none of the osctrl-arch marks (needs, setup, teardown, clean test), runs a second store beside pacman with zed and rust-analyzer installed twice, and costs a GPU workaround; Arch is at or ahead of every pin, so the pin buys exactness, not freshness; a PKGBUILD carries patches, so "no place for our topics" (2026-12-02-zed-through-our-rhizcut) does not hold for a package of ours. one-research #15: one owner per fact, and the distro package is that owner.
+
+*Rejected.* Keep the nix install only: a second owner of programs beside pacman, no teardown, no declared needs - what the author asks to leave. Both, side by side on the same machine: two owners of zed and rust-analyzer, which one-research ruled out. An Arch package that carries the nix closure (/nix inside a .pkg): pacman would own files whose needs it cannot see, and nix stays a runtime need. Holding Arch's versions back (IgnorePkg, or our own builds of zed and rust-analyzer at pinned versions): it fights a rolling distro and duplicates Arch's maintainers' work for exactness the proofs already guard. cargo-aur, cargo-dist or cargo-deb as the packager: cargo-aur writes a binary-release PKGBUILD with needs by hand, cargo-dist installs needs on CI only, cargo-deb makes .deb; none declares needs better than a PKGBUILD (one-research #15). Publishing to the AUR instead of a binary repository: every user builds Zed's dependencies' worth from source, and the AUR does not sign.
+
+</details>
+
+**rust-ide-one's PKGBUILD lives in this repository (packaging/arch/, packaging/conveyor.toml), as osctrl-arch's does; a separate repository only for a program that is not ours** (`2026-12-07-the-package-lives-in-the-project`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The package of a project of ours is declared in that project: packaging/arch/PKGBUILD and .SRCINFO, packaging/conveyor.toml, packaging/test/ - changed in the same change as the code it packages, released by the project's own tags. The five pieces Arch lacks get their PKGBUILDs under packaging/arch/NAME/ here, the project that needs them, until a second project needs one; then it moves to a repository of its own named NAME-arch, as osctrl-arch is. The shared repository [grenudi] holds no PKGBUILD: it takes built packages, signs and serves them.
+
+*Why.* The author (turn 2026-12-07-062454) asked whether another repository should distribute it. osctrl-arch is separate because osctrl is jmpsec's program and the packaging is ours; rust-ide-one is ours, so its package changes with its code, and one owner per fact puts its declaration beside what it declares.
+
+*Rejected.* A separate rust-ide-one-arch repository: a second place that must follow every change of settings and programs, and a release in two repositories for one change. PKGBUILDs collected in the shared repository (as archlinux/packaging or chaotic-aur do): it makes the repository the owner of every project's declaration, against the author's own shape (prepared in the project, taken by the repository).
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.
@@ -740,6 +774,7 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `one-settings` | A setting with a visible effect (check.command = clippy) shows a clippy lint through each client that starts the wrapper: the bridge, Claude Code's lspServers, Zed's binary.path | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `pin-timer` | The composition keeps a weekly user timer for the pin move: valid units, a service that runs the installed job, linked by the install app | in place on the machine | grenudi/rust-ide-one tests/pin_timer.rs, Rust | passing (2026-12-03) | `rust-ide-pin-timer` |
 | `zed-topics-name-their-reason` | Every topic grenudi/zed carries for us names why settings and an extension were not enough, and the upstream item it travels with | what is written | grenudi/rust-ide-one tests/zed_topics.rs and src/topics.rs, Rust | passing (2026-12-03) | - |
+| `arch-package-declares-its-needs` | Every server and lint of the language table names its Arch package, the package's .SRCINFO depends on each, and conveyor.toml builds packaging/arch/PKGBUILD | what is written | grenudi/rust-ide-one tests/arch_package.rs | failing (2026-12-07) | `rust-ide-arch-package` |
 | `installed-is-main` | The gc root holds the build of main's flake.lock: its derivation equals what nix evaluates from main | in place on the machine | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-repository` |
 | `bridge-ends` | When its input closes the bridge and its rust-analyzer exit within seconds, leaving no process | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `bridge-memory` | A running bridge's memory is read from the process table (peak resident and proportional, per process and in all) so the limit row has data with its day | the live process | grenudi/rust-ide-one tests/bridge_memory.rs, Rust (fixture; BRIDGE_MEMORY_WORKSPACE for a real workspace) | passing (2026-12-03) | `rust-ide-composition-limits` |
@@ -845,6 +880,8 @@ flowchart TD
 ## Sources
 
 - [ACP PR #2154: propose LSP proxy methods](https://github.com/agentclientprotocol/agent-client-protocol/pull/2154)
+- [ArchWiki: Unofficial user repositories](https://wiki.archlinux.org/title/Unofficial_user_repositories)
+- [AUR RPC v5 info for the pieces Arch lacks](https://aur.archlinux.org/rpc/v5/info)
 - [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp)
 - [agentclientprotocol/claude-agent-acp (Apache-2.0, 0.114.0)](https://github.com/agentclientprotocol/claude-agent-acp)
 - [Claude Code: agent teams](https://code.claude.com/docs/en/agent-teams)
@@ -861,7 +898,9 @@ flowchart TD
 - [mcp-language-server issue #41: how to configure the language server (rust-analyzer)](https://github.com/isaacphi/mcp-language-server/issues/41)
 - [mcp-language-server PR #140: exit on stdin EOF, reliable child teardown](https://github.com/isaacphi/mcp-language-server/pull/140)
 - [mcp-language-server PR #141: rename on stale buffers corrupts files](https://github.com/isaacphi/mcp-language-server/pull/141)
+- [one-research docs/needs.md: how a program's needs are made true](https://github.com/grenudi/one-research/blob/main/docs/needs.md)
 - [Open Collaboration Tools](https://github.com/eclipse-oct/open-collaboration-tools)
+- [osctrl-arch: PKGBUILD, units, sysusers, tmpfiles, osctrl.target, conveyor.toml](https://github.com/grenudi/osctrl-arch)
 - [lab-tools osfact README (schema/)](https://github.com/linux-phone-oco/lab-tools/blob/main/osfact/README.md)
 - [git-rhizoid.github.io backlog: zed-integration-cutting and ranks 1-7](https://github.com/git-rhizoid/git-rhizoid.github.io)
 - [rust-analyzer book: configuration](https://rust-analyzer.github.io/book/configuration.html)
@@ -902,5 +941,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands` (`tad q row --id ID`).*
 

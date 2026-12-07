@@ -84,3 +84,10 @@ What
 
 What
 : Where each Linux kernel tool (clangd, checkpatch, sparse, smatch, Coccinelle, dtbs_check, cscope, Elixir, b4) belongs: the IDE, the skills or a lane's checks
+
+
+<a id="arch-package"></a>
+### rust-ide-one as an Arch package
+
+What
+: How rust-ide-one reaches an Arch machine: a pacman package that declares its needs, its setup and teardown, published signed

@@ -794,3 +794,28 @@ Backlog
 
 Day
 : 2026-12-03
+
+
+<a id="arch-package-declares-its-needs"></a>
+### arch-package-declares-its-needs
+
+Proves
+: Every server and lint of the language table names its Arch package, the package's .SRCINFO depends on each, and conveyor.toml builds packaging/arch/PKGBUILD
+
+Part
+: built-composition
+
+Stage
+: source
+
+Lives
+: grenudi/rust-ide-one tests/arch_package.rs
+
+State
+: failing
+
+Backlog
+: rust-ide-arch-package
+
+Day
+: 2026-12-07

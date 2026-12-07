@@ -514,3 +514,82 @@ Aspect
 
 Says
 : The author settled it: the kernel toolset is the pack 'kernel' inside rust-ide-one, and rust-ide-one stays the name of the whole ('it speaks for itself on multiple levels'). No separate product name, no rename. 'Pack' is the word for a declared, switchable bundle of one domain's tools; layer, profile, module, plugin, extension and console already mean something else here.
+
+
+### Row 43
+
+About
+: arch-package
+
+Aspect
+: summary
+
+Says
+: Today rust-ide-one is a per-user nix install, not an Arch package: pacman knows none of its needs, nothing takes it down, and zed and rust-analyzer are installed twice. It becomes a pacman package declared in this repository, depending on Arch's own zed, rust-analyzer and language servers, with packages of ours for the five pieces Arch lacks, and published through one signed repository, [grenudi], that serves every Arch package of the author's projects. Nix is kept only until the package passes its proofs. Nothing is built yet: the lanes are paused.
+
+
+### Row 44
+
+About
+: arch-package
+
+Aspect
+: diagram
+
+Says
+: ```mermaid
+flowchart LR
+  subgraph P["each project's git (rust-ide-one, osctrl-arch)"]
+    A["packaging/arch/PKGBUILD + .SRCINFO<br/>depends = Arch's packages"]
+    C["packaging/conveyor.toml"]
+  end
+  subgraph R["project release (conveyor publish.yml)"]
+    B["built + tested in a clean container<br/>unsigned .pkg.tar.zst on the release"]
+  end
+  subgraph S["grenudi/arch-repository = [grenudi]"]
+    K["takes each listed project's release<br/>checks sha256, signs with the one key<br/>repo-add keeping the others"]
+    W["GitHub Pages<br/>grenudi.github.io/arch-repository/x86_64"]
+  end
+  M["a machine: pacman.conf [grenudi]<br/>key lsigned once<br/>pacman -S rust-ide-one / -R takes it all"]
+  X["Arch's own repositories<br/>zed, rust-analyzer, servers, fonts"]
+  A --> B
+  C --> B
+  B --> K --> W --> M
+  X -->|depends satisfied by pacman| M
+```
+
+
+### Row 45
+
+About
+: arch-package
+
+Aspect
+: cargo-tools
+
+Says
+: The cargo tools the author asked about, as one-research #15 found them (docs/needs.md): system-deps only checks, at build, that pkg-config libraries are there - it never installs; cargo-dist installs dependencies on CI build machines only; cargo-deb and cargo-generate-rpm turn a crate into a .deb or an .rpm whose needs apt or dnf then satisfy - the right idea, for other distributions; cargo-aur writes a PKGBUILD for a binary release, its needs written by hand. None of them replaces pacman or nix: nobody has made cargo an operating system's package manager, and one-research decided against it - each fact has one owner, and the distribution's package is the owner of what a program needs. On Arch the PKGBUILD is that declaration, so we write it ourselves.
+
+
+### Row 46
+
+About
+: arch-package
+
+Aspect
+: why-nix
+
+Says
+: Why nix was used: flake.lock owned every version exactly, it installed as a user with no root, and it carried our patches; pacman's zed was set aside for having no place for our patches and needing root. Measured on 2026-12-07, Arch is at or ahead of every pin (zed 1.31.0 against 1.30.2), a PKGBUILD carries patches as well, and root is needed once, by pacman, which should own the programs anyway. What nix costs: a second store beside pacman, no teardown, and a workaround so its Zed finds the machine's GPU.
+
+
+### Row 47
+
+About
+: arch-package
+
+Aspect
+: repository
+
+Says
+: One shared repository, decided in the conveyor's base (decision 2026-12-07-one-arch-repository-grenudi, item cv-arch-shared-repository): the pacman section [grenudi], kept in grenudi/arch-repository - the author's own name kept, the section named after him as the ArchWiki's personal repositories are (alerque, seblu, heftig). Each project builds and tests its package and puts it, unsigned, on its release; the shared repository takes it, signs it with its one key and serves it, keeping every other package. A machine adds one section and trusts one key, however many packages come. It is needed from the day a second project's package exists - rust-ide-one's - and osctrl moves into it once it serves osctrl.

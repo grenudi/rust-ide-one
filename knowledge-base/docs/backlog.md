@@ -1451,3 +1451,78 @@ Needs
 
 Proof
 : a test that the pack's folder name is the id its table rows and flake option use
+
+
+<a id="rust-ide-arch-missing-pieces"></a>
+### Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
+
+Status
+: open
+
+Note
+: Decision 2026-12-07-rust-ide-one-is-an-arch-package. Each a PKGBUILD under packaging/arch/NAME/ here (the patches stay in patches/, fetched at the tag), built and published by the conveyor into [grenudi]. Next: the mcp-language-server PKGBUILD from upstream v0.1.1 plus the three patches the flake carries.
+
+About
+: arch-package
+
+Opened
+: 2026-12-07
+
+Needs
+: build
+
+Proof
+: each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
+
+
+<a id="rust-ide-arch-package"></a>
+### rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
+
+Status
+: open
+
+Note
+: Decision 2026-12-07-rust-ide-one-is-an-arch-package. Steps: an arch field per server and lint in settings/languages.json; a PKGBUILD whose depends are those names plus zed and the fonts, building rust-ide-zed, rust-ide-front, rust-ide-broker with cargo and composing the settings at build; the launcher and front read /usr/share/rust-ide-one; host-gpu.json dropped; the plugin starts /usr/bin/rust-ide-front; packaging/conveyor.toml with [arch] pkgbuild and the [grenudi] repository; a clean-container install test (packaging/test/) that installs from [grenudi] and runs cargo test's proofs against it. Proof tests/arch_package.rs fails today for the three right reasons.
+
+Waits
+: the conveyor's shared Arch repository (conveyor items cv-arch-many-packages, cv-arch-shared-repository); the lanes, paused 2026-12-06
+
+Blocked by
+: rust-ide-arch-missing-pieces
+
+About
+: arch-package
+
+Opened
+: 2026-12-07
+
+Needs
+: build
+
+Proof
+: arch-package-declares-its-needs
+
+
+<a id="rust-ide-retire-nix-install"></a>
+### Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
+
+Status
+: open
+
+Note
+: After rust-ide-arch-package passes its proofs on the lab from [grenudi]. A removal job names every link the install app made (~/.local/bin/rust-ide-zed, ~/.local/share/fonts/rust-ide-one, the two user units and the timers.target.wants link, the gc root) and stops on any that is not ours.
+
+Blocked by
+: rust-ide-arch-package
+
+About
+: arch-package
+
+Opened
+: 2026-12-07
+
+Needs
+: build
+
+Proof
+: on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
