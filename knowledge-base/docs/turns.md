@@ -814,3 +814,19 @@ About
 
 After
 : 2026-12-07-062454
+
+
+<a id="2026-12-03-114041"></a>
+### 2026-12-03-114041
+
+At
+: 2026-12-03T11:40:41+01:00
+
+By
+: author
+
+Text
+: why do we need to wait on anything ? isnt that what we have a rhizcut, topics and tags for ?
+
+About
+: ide-agents-use
