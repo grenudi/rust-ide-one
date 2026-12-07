@@ -1,7 +1,8 @@
 # A release of this repository handed to the package conveyor: arch-release.yml builds the release's own PKGBUILD in
 # a clean Arch container and attaches the package with arch-packages.sha256. Dispatched by Arch pieces (each piece's
-# tag) and Arch package (rust-ide-one's), one run per tag: arch-release.yml@v1 names its artifact without the tag, so
-# two calls in one run would collide (raised to the conveyor as a gap, 2026-12-07).
+# tag) and Arch package (rust-ide-one's), one run per tag, so a release left without its package is handed on again
+# alone. [grenudi] is added before the build: rust-ide-one depends on the five pieces it serves (conveyor v1.7.0,
+# `repositories`; the block is the conveyor README's, as grenudi/arch-repository's README tells a user).
 name: Arch release
 
 on:
@@ -27,3 +28,9 @@ jobs:
     uses: linux-package-distribution-oco/conveyor/.github/workflows/arch-release.yml@v1
     with:
       tag: ${{ inputs.tag }}
+      repositories: |
+        [[repository]]
+        name = "grenudi"
+        server = "https://grenudi.github.io/arch-repository/$arch"
+        fingerprint = "9D20247C632A47A6AEEA6753C388B6405FCCD5BE"
+        key = "https://grenudi.github.io/arch-repository/key.asc"
