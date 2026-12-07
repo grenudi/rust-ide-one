@@ -1,4 +1,0 @@
-{
-  "icd": "/usr/share/vulkan/icd.d/nvidia_icd.json",
-  "libs": "/usr/lib"
-}

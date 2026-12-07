@@ -1,6 +1,5 @@
 //! Starting Zed: its data folder with the composition's settings (written fresh at each start, with the font and
-//! the sizes chosen), for the nix install the host GPU's userspace made visible to
-//! nix's Vulkan loader (the package needs none: Arch's zed uses the system's), then Zed itself.
+//! the sizes chosen), then Zed itself (Arch's zed, which uses the system's Vulkan loader).
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -10,17 +9,13 @@ use std::process::Command;
 
 use crate::scale::{Rule, Sizes};
 
-/// What the flake declared for the launcher (one JSON file, given by RUST_IDE_ZED_CONFIG).
+/// What the package composed for the launcher (one JSON file, rust-ide-zed.json, given by RUST_IDE_ZED_CONFIG).
 #[derive(Deserialize)]
 pub struct Config {
     /// Zed's binary.
     pub zed: PathBuf,
     /// The composition's zed-settings.json: rust-analyzer's wrapper path and the settings of settings/zed.json.
     pub settings: PathBuf,
-    /// The nix install's GPU workaround, as the flake declares it. The Arch package declares none: Arch's zed uses the
-    /// system's Vulkan loader. Goes with the flake (backlog rust-ide-retire-nix-install).
-    #[serde(flatten)]
-    pub nix_gpu: Option<NixGpu>,
     /// sqlite3, to record a trusted folder in Zed's database.
     pub sqlite3: PathBuf,
     pub scale: Rule,
@@ -30,38 +25,15 @@ pub struct Config {
     pub fonts: std::collections::BTreeMap<String, String>,
 }
 
-/// The keys of the GPU workaround, as the flake writes them.
-const NIX_GPU_KEYS: [&str; 4] = ["host_icd", "host_libs", "software_icd", "support_libs"];
-
-/// The host GPU as the flake declares it: its Vulkan driver manifest, its userspace folder, the software fallback's
-/// manifest, and nix's libraries the host driver needs beside it (libglvnd, X11), as a library path.
-#[derive(Deserialize)]
-pub struct NixGpu {
-    pub host_icd: String,
-    pub host_libs: PathBuf,
-    pub software_icd: String,
-    pub support_libs: String,
-}
-
 impl Config {
     pub fn load(path: &Path) -> Result<Config> {
         let text = std::fs::read_to_string(path).with_context(|| format!("{}", path.display()))?;
         Config::parse(&text).with_context(|| format!("{}", path.display()))
     }
 
-    /// The declaration from its text. The GPU workaround is all four keys or none: a partial set (a typo in the flake)
-    /// is refused, never read as no workaround (serde's flatten of an Option would read it as None).
+    /// The declaration from its text.
     pub fn parse(text: &str) -> Result<Config> {
-        let config: Config = serde_json::from_str(text)?;
-        let raw: Value = serde_json::from_str(text)?;
-        let given = NIX_GPU_KEYS
-            .iter()
-            .filter(|k| raw.get(**k).is_some())
-            .count();
-        if config.nix_gpu.is_none() && given > 0 {
-            anyhow::bail!("the GPU workaround is declared in part: all of {NIX_GPU_KEYS:?} or none, each of its type");
-        }
-        Ok(config)
+        Ok(serde_json::from_str(text)?)
     }
 
     /// The family for a font name, or the name itself (any installed family may be asked for).
@@ -132,9 +104,8 @@ pub fn global_file(dir: &Path) -> PathBuf {
 /// Writes the composition's settings as Zed's global layer (a new file renamed over the old one, so a running Zed never
 /// sees it half-written), never touching the author's settings.json - except once, when the layer is new: the old way
 /// wrote every declared key into his file, and those copies would shadow the layer for good, so they are taken out
-/// (`author_settings::migrate`). For the nix install, also makes the folder's gpu/ hold links to the host driver's userspace libraries: only
-/// links it made go, nothing else. Returns the keys the move took out of his file.
-pub fn prepare(dir: &Path, config: &Config, declared: &Value) -> Result<Vec<(String, Value)>> {
+/// (`author_settings::migrate`). Returns the keys the move took out of his file.
+pub fn prepare(dir: &Path, declared: &Value) -> Result<Vec<(String, Value)>> {
     std::fs::create_dir_all(dir.join("config"))?;
     // The move comes first and the layer's file last: that file is what says the move is done, so a failure in between
     // (his file not JSON, a write that fails) is met again at the next start, never lost.
@@ -160,32 +131,10 @@ pub fn prepare(dir: &Path, config: &Config, declared: &Value) -> Result<Vec<(Str
     let staged = dir.join("config/global_settings.json.new");
     std::fs::write(&staged, crate::author_settings::global_file_text(declared)?)?;
     std::fs::rename(&staged, global_file(dir))?;
-    let Some(nix_gpu) = &config.nix_gpu else {
-        return Ok(moved);
-    };
-    let gpu = dir.join("gpu");
-    std::fs::create_dir_all(&gpu)?;
-    for old in std::fs::read_dir(&gpu)?.flatten() {
-        if old.path().symlink_metadata()?.is_symlink() {
-            std::fs::remove_file(old.path())?;
-        }
-    }
-    let libs = std::fs::read_dir(&nix_gpu.host_libs)
-        .with_context(|| format!("the host GPU's libraries: {}", nix_gpu.host_libs.display()))?;
-    for lib in libs.flatten() {
-        let name = lib.file_name().to_string_lossy().to_string();
-        let wanted = (name.starts_with("libnvidia-")
-            || name.starts_with("libGLX_nvidia.so")
-            || name.starts_with("libEGL_nvidia.so"))
-            && name.contains(".so");
-        if wanted {
-            std::os::unix::fs::symlink(lib.path(), gpu.join(&name))?;
-        }
-    }
     Ok(moved)
 }
 
-/// Replaces this process with Zed, on the host GPU (the software driver listed after it as the fallback).
+/// Replaces this process with Zed.
 /// `new_window`: a window of its own (Zed's `--new`), never the folder added to a window that is open - the window of a run
 /// is then its own, and the one the author works in is left as it is.
 pub fn exec_zed(
@@ -195,18 +144,6 @@ pub fn exec_zed(
     new_window: bool,
 ) -> std::io::Error {
     let mut command = Command::new(&config.zed);
-    if let Some(gpu) = &config.nix_gpu {
-        let mut library_path = format!("{}:{}", dir.join("gpu").display(), gpu.support_libs);
-        if let Some(old) = std::env::var_os("LD_LIBRARY_PATH").filter(|v| !v.is_empty()) {
-            library_path = format!("{library_path}:{}", old.to_string_lossy());
-        }
-        command
-            .env(
-                "VK_DRIVER_FILES",
-                format!("{}:{}", gpu.host_icd, gpu.software_icd),
-            )
-            .env("LD_LIBRARY_PATH", library_path);
-    }
     command
         .args(zed_arguments(dir, folder, new_window))
         // Zed's command reads its standard input when that is a pipe (it opens what it reads as a buffer): an agent's
@@ -383,48 +320,18 @@ mod tests {
 mod declaration {
     use super::*;
 
-    /// A declaration as rust-ide-compose writes it (the package's: no GPU keys), with `extra` laid over it.
-    fn declared(extra: Value) -> String {
+    #[test]
+    fn the_declaration_rust_ide_compose_writes_parses() {
         let settings = Path::new(env!("CARGO_MANIFEST_DIR")).join("settings");
         let read = |name: &str| -> Value {
             serde_json::from_str(&std::fs::read_to_string(settings.join(name)).expect(name))
                 .expect(name)
         };
-        let mut config = json!({
+        let declared = json!({
             "zed": "/usr/bin/zeditor", "settings": "/usr/lib/rust-ide-one/zed-settings.json", "sqlite3": "/usr/bin/sqlite3",
             "scale": read("scale.json"), "desktop": read("desktop.json"), "fonts": {"iosevka": "Iosevka"},
         });
-        for (key, value) in extra.as_object().expect("an object") {
-            config[key] = value.clone();
-        }
-        config.to_string()
-    }
-
-    #[test]
-    fn the_package_declares_no_gpu_workaround() {
-        assert!(Config::parse(&declared(json!({})))
-            .expect("parses")
-            .nix_gpu
-            .is_none());
-    }
-
-    #[test]
-    fn the_flake_declares_all_four_keys() {
-        // the keys flake.nix writes into rust-ide-zed.json
-        let gpu = json!({"host_icd": "/usr/share/vulkan/icd.d/nvidia_icd.json", "host_libs": "/usr/lib",
-                         "software_icd": "/nix/store/x-mesa/lvp.json", "support_libs": "/nix/store/x-libglvnd/lib"});
-        let config = Config::parse(&declared(gpu)).expect("parses");
-        assert_eq!(
-            config.nix_gpu.expect("the workaround").host_libs,
-            Path::new("/usr/lib")
-        );
-    }
-
-    #[test]
-    fn a_partial_or_mistyped_workaround_is_refused() {
-        assert!(Config::parse(&declared(json!({"host_icd": "/x.json"}))).is_err());
-        let mistyped =
-            json!({"host_icd": "a", "host_libs": 5, "software_icd": "b", "support_libs": "c"});
-        assert!(Config::parse(&declared(mistyped)).is_err());
+        let config = Config::parse(&declared.to_string()).expect("parses");
+        assert_eq!(config.family("iosevka"), "Iosevka");
     }
 }

@@ -1479,10 +1479,10 @@ Proof
 ### rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
 
 Status
-: in-progress
+: done
 
 Note
-: Landed (#42, decision 2026-12-07-the-package-composes-in-rust) and proved by its CI with [grenudi] added. The conveyor builds with [grenudi] since v1.7.0 (repositories, gap 4 closed); Arch release passes it. Next: v0.1.0-1 attached, a [[take]] in grenudi/arch-repository, the proof from [grenudi] itself, then the flake retired.
+: Served from [grenudi] (grenudi/arch-repository#4, taken by v*) and proved 2026-12-07: a clean archlinux:latest container installed rust-ide-one 0.1.0-1 with the README's lines and the proofs at v0.1.0-1 passed against it (136 passed, 0 failed, 6 ignored; packaging/test/prove.sh with no argument). The weekly job proves it again every Monday.
 
 Blocked by
 : rust-ide-arch-missing-pieces
@@ -1504,13 +1504,13 @@ Proof
 ### Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
 
 Status
-: open
+: in-progress
 
 Note
-: After rust-ide-arch-package passes its proofs on the lab from [grenudi]. A removal job names every link the install app made (~/.local/bin/rust-ide-zed, ~/.local/share/fonts/rust-ide-one, the two user units and the timers.target.wants link, the gc root) and stops on any that is not ours.
+: The flake is retired in the repository (decision 2026-12-07-the-flake-is-retired-the-arch-package-is-the-one). On the lab, the nix install stays until the author runs the README's commands (Moving off the nix install); then this item is done.
 
-Blocked by
-: rust-ide-arch-package
+Waits
+: the author: the README's commands on the lab (they remove the gc root)
 
 About
 : arch-package

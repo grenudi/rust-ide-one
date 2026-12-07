@@ -12,22 +12,11 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// The declaration the installed command hands the launcher: for the package, the file in the installed place (its
-/// programs are built to read it there); for the nix install, read from its wrapper (the one place it is named).
+/// The declaration the installed launcher reads: the file in the installed place (its programs are built to read it
+/// there).
 fn installed_config() -> Value {
-    if common::is_package() {
-        let path = common::installed().join("rust-ide-zed.json");
-        return serde_json::from_str(&std::fs::read_to_string(&path).expect("config"))
-            .expect("JSON");
-    }
-    let wrapper =
-        std::fs::read_to_string(common::installed().join("bin/rust-ide-zed")).expect("wrapper");
-    let line = wrapper
-        .lines()
-        .find(|l| l.contains("RUST_IDE_ZED_CONFIG-"))
-        .expect("the wrapper sets RUST_IDE_ZED_CONFIG");
-    let path = line.split('\'').nth(1).expect("quoted path");
-    serde_json::from_str(&std::fs::read_to_string(path).expect("config")).expect("JSON")
+    let path = common::installed().join("rust-ide-zed.json");
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("config")).expect("JSON")
 }
 
 struct Home {

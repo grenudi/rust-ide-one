@@ -1,5 +1,5 @@
 //! Proof `rename-after-edit`: a file edited on disk after the bridge opened it is renamed from its new text,
-//! never corrupted (mcp-language-server PR #141, carried by the flake). The control: the bridge without the
+//! never corrupted (mcp-language-server PR #141, carried by its package). The control: the bridge without the
 //! patch asks rust-analyzer about the text it opened, so it refuses ("No references found at position") and leaves the file as edited; when upstream merges the fix that test fails and the patch
 //! is dropped.
 

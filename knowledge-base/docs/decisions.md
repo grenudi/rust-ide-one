@@ -1597,3 +1597,28 @@ Scope
 
 Tracked by
 : rust-ide-arch-package
+
+
+<a id="2026-12-07-the-flake-is-retired-the-arch-package-is-the-one"></a>
+### 2026-12-07-the-flake-is-retired-the-arch-package-is-the-one
+
+Date
+: 2026-12-07
+
+Brief
+: The flake is retired: the Arch package is the one install, and leaving the nix install is the README's five commands, run by the author
+
+Decision
+: flake.nix, flake.lock, plugin/install-root and settings/host-gpu.json go; the plugin's launchers start only the package's front (/usr/lib/rust-ide-one) and say so when it is missing; the proofs run against the package alone (RUST_IDE_ONE_INSTALLED for another place); the language table drops its nixpkgs names (the wrapper of rust-analyzer is told by its binary, rust-ide-analyzer); the launcher's nix GPU workaround goes (Arch's zed uses the system's Vulkan loader). The README's 'Moving off the nix install' gives the commands: disable the pin-move timer, remove its units, the links and the gc root, nix-collect-garbage.
+
+Why
+: The brief (2026-12-07): retire the flake only after the package is proved from [grenudi]; root steps and the removal of the old gc root are the author's, given as commands. No non-Arch host is named, so nothing keeps the flake.
+
+Rejected
+: A removal job that names every link and stops on a stranger (the backlog item's first plan): the removal is the author's, once per machine, and five plain commands he reads are clearer than a program he must trust; keeping the flake beside the package for other distributions: no host asks for it, and two installs of one thing drift.
+
+About
+: arch-package
+
+Tracked by
+: rust-ide-retire-nix-install

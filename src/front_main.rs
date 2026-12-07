@@ -15,7 +15,7 @@ contract! {
         key: "config",
         ty: Type::Path,
         env: Some(Env::new("RUST_IDE_FRONT_CONFIG")),
-        summary: "The JSON file the flake writes for the front: the broker's and the bridge's binaries, each server's installed wrapper, each lint's program (the installed command sets it)",
+        summary: "The JSON file rust-ide-compose writes for the front: the broker's and the bridge's binaries, each server's installed wrapper, each lint's program (default: the package's, /usr/lib/rust-ide-one/rust-ide-front.json)",
         ..Input::EMPTY
     };
     SOCKET: String = Input {
@@ -145,7 +145,7 @@ fn run_server(asked: &Resolution, name: &str) -> Result<()> {
         .exec()))
 }
 
-/// What the flake resolved for the front, from the file RUST_IDE_FRONT_CONFIG names.
+/// What rust-ide-compose resolved for the front, from the file RUST_IDE_FRONT_CONFIG names.
 fn config_file(asked: &Resolution) -> Result<Installed> {
     let path = Contract::CONFIG
         .get_from_or_default(asked)

@@ -1,6 +1,6 @@
 //! Trial of rust-ide-bridge-trial: zeenix/rust-analyzer-mcp against the proofs the patched mcp-language-server
 //! passes (rename, rename-after-edit, bridge-ends), asked of the live process. Ignored: it runs only with
-//! the installed composition (the flake packages the trial bridge as .#rust-analyzer-mcp; RUST_ANALYZER_MCP names another build), and the numbers it prints are the
+//! the installed composition and the trial bridge RUST_ANALYZER_MCP names (`cargo install rust-analyzer-mcp`), and the numbers it prints are the
 //! trial's record (research rust-ide-bridge-trial-measured).
 
 mod common;
@@ -34,7 +34,7 @@ fn workspace(name: &str) -> PathBuf {
 fn trial_bridge(ws: &Path) -> Command {
     let binary = std::env::var_os("RUST_ANALYZER_MCP")
         .map(PathBuf::from)
-        .unwrap_or_else(|| common::built("rust-analyzer-mcp").join("bin/rust-analyzer-mcp"));
+        .expect("RUST_ANALYZER_MCP: the trial bridge's binary (cargo install rust-analyzer-mcp)");
     let shim = ws.join("shim");
     std::fs::create_dir_all(&shim).expect("shim");
     let _ = std::os::unix::fs::symlink(
