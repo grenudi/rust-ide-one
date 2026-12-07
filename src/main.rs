@@ -160,12 +160,12 @@ contract! {
         summary: "Print what the display is and how the size follows from it - and, with --size, the constant that would make it the automatic size - and do not start Zed",
         ..Input::EMPTY
     };
-    /// The launcher's declaration from the flake.
+    /// The launcher's declaration, as rust-ide-compose writes it.
     CONFIG: String = Input {
         key: "config",
         ty: Type::Path,
         env: Some(Env::new("RUST_IDE_ZED_CONFIG")),
-        summary: "The JSON file the flake writes for the launcher (Zed's path, the composition's settings, the host GPU, the scale rule, the fonts); the installed command sets it",
+        summary: "The JSON file rust-ide-compose writes for the launcher (Zed's path, the composition's settings, the scale rule, the fonts; default: the package's, /usr/lib/rust-ide-one/rust-ide-zed.json)",
         ..Input::EMPTY
     };
 }
@@ -285,7 +285,7 @@ fn start_zed(config: &launch::Config, sizes: &Sizes, asked: &Resolution) -> Resu
     };
     let declared = launch::compose_settings(&base, sizes, &families)?;
     let dir = launch::data_dir()?;
-    for (key, had) in launch::prepare(&dir, config, &declared)? {
+    for (key, had) in launch::prepare(&dir, &declared)? {
         eprintln!("rust-ide-zed: {key} = {had} was a copy of the composition's in your settings.json (the old way wrote it there): taken out, so the composition's layer (global_settings.json) shows through; set it in settings.json to override it");
     }
     let folder = Contract::FOLDER

@@ -1,7 +1,7 @@
 //! The composition's installed files, composed from this repository's settings/ for a package (decision
-//! 2026-12-07-rust-ide-one-is-an-arch-package): what the flake composed into its gc root, here composed once at the
+//! 2026-12-07-rust-ide-one-is-an-arch-package), composed once at the
 //! package's build into the place the package installs (`root`, /usr/lib/rust-ide-one), naming the system's programs in
-//! `bin` (/usr/bin) - Arch's zed, rust-analyzer and servers, and the pieces of ours. The same shape as the flake's root:
+//! `bin` (/usr/bin) - Arch's zed, rust-analyzer and servers, and the pieces of ours. Its shape:
 //! `bin/` (each server's wrapper, the analyzer and the bridge), `zed-settings.json`, and the launcher's and the front's
 //! declarations, so every client starts a server the same way and the proofs ask one place.
 use anyhow::{Context, Result};
@@ -21,15 +21,15 @@ pub struct Places {
 
 /// A declaration the package installed, when this program was built for one: the PKGBUILD builds with
 /// RUST_IDE_ONE_ROOT set to the installed place, so the installed programs need no environment of their own. None for a
-/// build without it (the flake's, whose wrappers set the environment, and the proofs').
+/// build without it (the proofs', which give each file by its environment variable).
 pub fn built_for(file: &str) -> Option<PathBuf> {
     option_env!("RUST_IDE_ONE_ROOT")
         .filter(|root| !root.is_empty())
         .map(|root| Path::new(root).join(file))
 }
 
-/// The table's server that is our wrapper of rust-analyzer, not a program of the system.
-const ANALYZER_WRAPPER: &str = "rust-analyzer-wrapper";
+/// The table's binary that is ours, the wrapper of rust-analyzer composed into `root/bin`, not a program of the system.
+const ANALYZER_WRAPPER: &str = "rust-ide-analyzer";
 
 /// The fonts the try-out knows (FEATURES.md) -> the family Zed is given; the packages are the PKGBUILD's depends.
 const FONTS: [(&str, &str); 4] = [
@@ -57,7 +57,7 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
     let scale: Value = serde_json::from_str(&read("scale.json")?).context("scale.json")?;
     let desktop: Value = serde_json::from_str(&read("desktop.json")?).context("desktop.json")?;
     let root = &places.root;
-    let analyzer = root.join("bin/rust-ide-analyzer");
+    let analyzer = root.join("bin").join(ANALYZER_WRAPPER);
     let bridge_program = places.bin.join("mcp-language-server");
 
     let mut files = vec![
@@ -69,7 +69,7 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
         // rust-analyzer reading the one settings file; XDG_CONFIG_HOME also reaches what it spawns (cargo, rustc)
         // (backlog rust-ide-effective-config).
         program(
-            "rust-ide-analyzer",
+            ANALYZER_WRAPPER,
             &format!(
                 "XDG_CONFIG_HOME={} exec {} \"$@\"",
                 path_word(&root.join("config"))?,
@@ -88,12 +88,12 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
 
     let mut wrappers = BTreeMap::new();
     for (name, server) in &table.servers {
-        let target = if server.package == ANALYZER_WRAPPER {
+        let target = if server.binary == ANALYZER_WRAPPER {
             analyzer.clone()
         } else {
             places.bin.join(&server.binary)
         };
-        // The flake put a server's `needs` (shellcheck for bash) on its PATH; here they are depends of the package, in
+        // A server's `needs` (shellcheck for bash) are depends of the package, in
         // /usr/bin, which every PATH holds.
         let mut line = format!("exec {}", path_word(&target)?);
         for arg in &server.args {
@@ -173,7 +173,7 @@ fn zed_from_table(table: &Table, wrappers: &BTreeMap<String, PathBuf>) -> Value 
     json!({ "lsp": lsp, "languages": languages, "auto_install_extensions": extensions })
 }
 
-/// `over` laid over `base`: objects merged key by key, anything else replaced (nix's recursiveUpdate).
+/// `over` laid over `base`: objects merged key by key, anything else replaced (as nix's recursiveUpdate does).
 fn merge(base: &mut Value, over: Value) {
     match (base, over) {
         (Value::Object(base), Value::Object(over)) => {

@@ -1,5 +1,5 @@
 //! Proof `bridge-ends`: when its input closes the bridge and its rust-analyzer exit within seconds and leave
-//! no process (mcp-language-server PR #140, carried by the flake). The control: the bridge without the patch
+//! no process (mcp-language-server PR #140, carried by its package). The control: the bridge without the patch
 //! lingers (seen 2026-12-02); when upstream merges the fix that test fails and the patch is dropped.
 
 mod common;

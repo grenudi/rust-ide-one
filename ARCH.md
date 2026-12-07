@@ -75,6 +75,18 @@ On Arch, rust-ide-one is delivered as a pacman package, rust-ide-one, built by t
 
 </details>
 
+**The flake is retired: the Arch package is the one install, and leaving the nix install is the README's five commands, run by the author** (`2026-12-07-the-flake-is-retired-the-arch-package-is-the-one`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+flake.nix, flake.lock, plugin/install-root and settings/host-gpu.json go; the plugin's launchers start only the package's front (/usr/lib/rust-ide-one) and say so when it is missing; the proofs run against the package alone (RUST_IDE_ONE_INSTALLED for another place); the language table drops its nixpkgs names (the wrapper of rust-analyzer is told by its binary, rust-ide-analyzer); the launcher's nix GPU workaround goes (Arch's zed uses the system's Vulkan loader). The README's 'Moving off the nix install' gives the commands: disable the pin-move timer, remove its units, the links and the gc root, nix-collect-garbage.
+
+*Why.* The brief (2026-12-07): retire the flake only after the package is proved from [grenudi]; root steps and the removal of the old gc root are the author's, given as commands. No non-Arch host is named, so nothing keeps the flake.
+
+*Rejected.* A removal job that names every link and stops on a stranger (the backlog item's first plan): the removal is the author's, once per machine, and five plain commands he reads are clearer than a program he must trust; keeping the flake beside the package for other distributions: no host asks for it, and two installs of one thing drift.
+
+</details>
+
 **The package composes its settings and wrappers at build with rust-ide-compose into /usr/lib/rust-ide-one; the programs find it by a root built in; /usr/bin/rust-ide-zed is the one command** (`2026-12-07-the-package-composes-in-rust`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -103,12 +115,11 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 
 - **rust-ide-arch-missing-pieces** (done) - Packages of ours for the five pieces Arch lacks: mcp-language-server with its three patches, nil, dts-lsp, kconfig-lsp, checkmake
   *Proof:* each builds in a clean Arch container and pacman -Si NAME answers from [grenudi]
-- **rust-ide-arch-package** (in-progress) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
+- **rust-ide-retire-nix-install** (in-progress) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
+  *Proof:* on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
+- **rust-ide-arch-package** (done) - rust-ide-one as an Arch package: packaging/arch/PKGBUILD, .SRCINFO, conveyor.toml, the table's arch names, settings composed into /usr/share
   *Proof:* arch-package-declares-its-needs
   *Waits on:* rust-ide-arch-missing-pieces
-- **rust-ide-retire-nix-install** (open) - Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
-  *Proof:* on the lab: none of the install app's links remain and rust-ide-zed resolves to /usr/bin
-  *Waits on:* rust-ide-arch-package
 
 *Proof `arch-package-declares-its-needs`* (failing, grenudi/rust-ide-one tests/arch_package.rs): Every server and lint of the language table names its Arch package, the package's .SRCINFO depends on each, and conveyor.toml builds packaging/arch/PKGBUILD
 

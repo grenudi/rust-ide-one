@@ -1,4 +1,4 @@
-//! What the proofs share: the installed composition (asked of its one declarer, install-root), a fixture
+//! What the proofs share: the installed composition (the Arch package's place, or RUST_IDE_ONE_INSTALLED), a fixture
 //! workspace with one clippy lint, and two small wire clients - LSP framing and MCP's line-per-message.
 #![allow(dead_code)]
 
@@ -13,7 +13,7 @@ pub fn checkout() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// The plugin: what Claude Code copies when an agent installs it (its launchers read install-root from here).
+/// The plugin: what Claude Code copies when an agent installs it.
 pub fn plugin() -> PathBuf {
     checkout().join("plugin")
 }
@@ -21,32 +21,12 @@ pub fn plugin() -> PathBuf {
 /// Where the Arch package installs the composition (packaging/arch/PKGBUILD, `_root`).
 pub const PACKAGE_ROOT: &str = "/usr/lib/rust-ide-one";
 
-/// The installed composition the proofs run against: RUST_IDE_ONE_INSTALLED when set, else the Arch package's place
-/// when it is installed, else the nix gc root (until the flake retires: backlog rust-ide-retire-nix-install).
+/// The installed composition the proofs run against: RUST_IDE_ONE_INSTALLED when set, else the Arch package's place.
 pub fn installed() -> PathBuf {
-    if let Some(place) = std::env::var_os("RUST_IDE_ONE_INSTALLED").filter(|p| !p.is_empty()) {
-        return PathBuf::from(place);
-    }
-    if Path::new(PACKAGE_ROOT).join("bin/rust-ide-front").exists() {
-        return PathBuf::from(PACKAGE_ROOT);
-    }
-    nix_root()
-}
-
-/// True when the proofs run against the Arch package, not the nix install.
-pub fn is_package() -> bool {
-    installed() != nix_root()
-}
-
-/// The gc root: the place install-root declares, under the user's data home.
-pub fn nix_root() -> PathBuf {
-    let data = std::env::var_os("XDG_DATA_HOME")
+    std::env::var_os("RUST_IDE_ONE_INSTALLED")
+        .filter(|p| !p.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".local/share")
-        });
-    let declared = std::fs::read_to_string(plugin().join("install-root")).expect("install-root");
-    data.join(declared.trim())
+        .unwrap_or_else(|| PathBuf::from(PACKAGE_ROOT))
 }
 
 /// A workspace whose one function breaks a clippy lint (ptr_arg) that plain `cargo check` does not report.
@@ -326,28 +306,6 @@ impl Drop for Mcp {
     }
 }
 
-/// The path of a flake package built (or already built), asked of nix.
-pub fn built(attr: &str) -> PathBuf {
-    let out = Command::new("nix")
-        .args([
-            "--extra-experimental-features",
-            "nix-command flakes",
-            "build",
-            "--no-link",
-            "--print-out-paths",
-        ])
-        .arg(format!(".#{attr}"))
-        .current_dir(checkout())
-        .output()
-        .expect("nix");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    PathBuf::from(String::from_utf8(out.stdout).expect("text").trim())
-}
-
 /// The bridge without our patches, started the way the installed one is: the pinned rust-analyzer wrapper.
 pub fn bare_bridge(workspace: &Path) -> Command {
     let mut command = Command::new(bare_bridge_program());
@@ -504,23 +462,15 @@ impl Drop for BrokerEnv {
     }
 }
 
-/// rust-analyzer without the composition's settings: the control. For the package, Arch's own (the depends the wrapper
-/// runs); for the nix install, the pinned one the flake builds bare.
+/// rust-analyzer without the composition's settings: the control, Arch's own (the depends the wrapper runs).
 pub fn bare_rust_analyzer() -> PathBuf {
-    if is_package() {
-        return PathBuf::from("/usr/bin/rust-analyzer");
-    }
-    built("rust-analyzer-bare").join("bin/rust-analyzer")
+    PathBuf::from("/usr/bin/rust-analyzer")
 }
 
 /// mcp-language-server as upstream releases it, without our patches: the control the patched bridge is compared with.
-/// For the package, upstream's tag of the version packaging/arch/mcp-language-server/PKGBUILD carries, built by `go
-/// install` into this checkout's target/ (go is the proofs' need, as nix is the flake's); for the nix install, the
-/// flake's bare build.
+/// Upstream's tag of the version packaging/arch/mcp-language-server/PKGBUILD carries, built by `go install` into this
+/// checkout's target/ (go is the proofs' need).
 pub fn bare_bridge_program() -> PathBuf {
-    if !is_package() {
-        return built("mcp-language-server-bare").join("bin/mcp-language-server");
-    }
     let pkgbuild =
         std::fs::read_to_string(checkout().join("packaging/arch/mcp-language-server/PKGBUILD"))
             .expect("the bridge's PKGBUILD");

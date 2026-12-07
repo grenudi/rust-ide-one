@@ -1,5 +1,5 @@
 //! Proof `no-client-options`: no client carries rust-analyzer options - Zed's settings and the plugin's
-//! language-server and bridge declarations only start the wrapper. Reads the files the flake builds and the
+//! language-server and bridge declarations only start the wrapper. Reads the files the package composes and the
 //! plugin's own files, so a client that sent options (which would beat the one settings file) is caught.
 
 mod common;
@@ -87,7 +87,7 @@ fn the_plugin_declares_launchers_and_no_options() {
     );
     assert!(
         manifest.get("version").is_none(),
-        "flake.lock owns every version, plugin.json names none"
+        "the package (packaging/arch/PKGBUILD) owns the version, plugin.json names none"
     );
 }
 

@@ -13,7 +13,7 @@ contract! {
         key: "config",
         ty: Type::Path,
         env: Some(Env::new("RUST_IDE_FRONT_CONFIG")),
-        summary: "The JSON file the flake writes: the bridge's binary, each server's installed wrapper, each lint's program (the installed command sets it)",
+        summary: "The JSON file rust-ide-compose writes: the bridge's binary, each server's installed wrapper, each lint's program (default: the package's, /usr/lib/rust-ide-one/rust-ide-front.json)",
         ..Input::EMPTY
     };
     SOCKET: String = Input {

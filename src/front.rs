@@ -16,7 +16,7 @@ use std::time::Duration;
 /// The tools list, as the bridge answers it.
 pub const TOOLS: &str = include_str!("../tests/fixtures/bridge-tools.json");
 
-/// What the flake resolves for the front: the bridge's binary, each server's installed wrapper, each lint's program.
+/// What rust-ide-compose resolves for the front: the bridge's binary, each server's installed wrapper, each lint's program.
 #[derive(Deserialize, Clone, Debug)]
 pub struct Installed {
     pub mcp_language_server: PathBuf,
