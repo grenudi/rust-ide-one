@@ -1504,13 +1504,10 @@ Proof
 ### Retire the nix install on Arch: remove the gc root and its links, the pin-move timer; the flake goes unless a non-Arch host is named
 
 Status
-: in-progress
+: done
 
 Note
-: The flake is retired in the repository (decision 2026-12-07-the-flake-is-retired-the-arch-package-is-the-one). On the lab, the nix install stays until the author runs the README's commands (Moving off the nix install); then this item is done.
-
-Waits
-: the author: the README's commands on the lab (they remove the gc root)
+: Done 2026-12-07 on the lab after the author's reboot: the plugin runs /usr/lib/rust-ide-one/bin/rust-ide-front (diagnostics answered); the README's move-off block ran, plus two more old gc roots (the pin-move stage link, the 2026-12-02 research cache's rust-analyzer); nix-collect-garbage freed 53.1 GiB; no rust-ide root, link or unit is left.
 
 About
 : arch-package
