@@ -44,10 +44,10 @@ Needs
 ### Zed through our rhizcut: grenudi/zed as an integration cutting, topics assembled onto each stable release, built by nix on the lab, followed by a timer
 
 Status
-: open
+: in-progress
 
 Note
-: Decision 2026-12-02-zed-through-our-rhizcut. The fork exists: grenudi/zed (2026-12-02). Not measured yet: Zed's build time, memory and disk on the lab - the first build measures them, with no lane build beside it.
+: Decision 2026-12-02-zed-through-our-rhizcut; author approved the threads order 2026-12-08 (step a). Done 2026-12-08: rhizoid.graph.toml has the [[integration]] edge for grenudi/zed and the fork edge (import, patches integration); rhizoid.lists.toml has list agents on v1.30.2; grenudi/zed cloned to ~/Projects/grenudi/zed. rhizoid status reads it: 116 commits behind upstream HEAD (tracking branch to fetch, not our change) and 119 upstream tags outside our name scheme (rhizoid's scheme has no pattern for foreign tags - a gap for the rhizoid lane). rhizoid assemble refuses a list without an entry, so the first assembled tag and the build wait on topic 1 (rust-ide-zed-lsp-topic). Not measured yet: Zed's build time, memory and disk on the lab.
 
 Waits
 : the rhizoid lane: git-rhizoid items zed-integration-cutting, integration-follows-releases, bump-follows-assembled-tags, carried-topic-names-its-rejection, send-back-as-pull-request (ranked 2-6, git-rhizoid.github.io #60)
@@ -455,10 +455,7 @@ Status
 : open
 
 Note
-: Not waiting on upstream: ours to do (author, 2026-12-03: 'isnt that what we have a rhizcut, topics and tags for?'). The patch is ojkelly/zed 2dc1c62, 578 lines, September; keep his name on the commit. Research rust-ide-zed-lsp-topic-plan. First step: rebase it onto v1.30.2 and read the conflicts. Ask the rhizoid lane to rank zed-integration-cutting (now 3) first.
-
-Blocked by
-: rust-ide-zed-rhizcut
+: Not waiting on upstream: ours to do (author, 2026-12-03). Patch ojkelly/zed 2dc1c62, 578 lines, September; keep his name on the commit. Research rust-ide-zed-lsp-topic-plan. First step: rebase it onto v1.30.2 and read the conflicts. Step (a), the cutting's graph and list, is in place (2026-12-08).
 
 About
 : agent-bridge

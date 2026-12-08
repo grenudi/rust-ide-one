@@ -1,0 +1,26 @@
+# The edges this repository follows, read by rhizoid.
+fork_org = "grenudi"
+
+[clones]
+"grenudi/zed" = "grenudi/zed"
+
+# Zed, an integration cutting (decision 2026-12-02-zed-through-our-rhizcut): our changes live as topic branches of
+# grenudi/zed, assembled onto each stable release tag of zed-industries/zed; the tracking branch is never committed to.
+[[integration]]
+repo = "grenudi/zed"
+release_prefix = "v"
+releases = "zed-industries/zed"
+topics = ["topic/ITEM"]
+assembled = "int/NAME/LIST/BASE/N"
+
+[integration.scheme]
+branches = ["main", "topic/ITEM"]
+tags = ["topic/ITEM/vN", "int/NAME/LIST/BASE/N"]
+
+# a cutting (rhizcut) of zed-industries/zed; its changes on integration
+[[fork]]
+fork = "grenudi/zed"
+upstream = "zed-industries/zed"
+tracks = "zed-industries/zed"
+patches = "integration"
+added = "import"

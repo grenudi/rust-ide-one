@@ -1,0 +1,9 @@
+# The lists `rhizoid assemble` merges for Zed (decision 2026-12-02-zed-through-our-rhizcut): each list is a base (a
+# stable release tag of zed-industries/zed) and the topic branches of grenudi/zed carried onto it.
+name = "zed"
+tag = "int/{name}/{list}/{base}/{n}"
+branches = ["topic/ITEM"]
+
+# The composition's Zed. rhizoid assemble refuses a list with no entry (measured 2026-12-08), so the first tag comes with topic 1.
+[lists.agents]
+base = "v1.30.2"
