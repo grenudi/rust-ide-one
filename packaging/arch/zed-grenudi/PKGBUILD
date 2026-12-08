@@ -8,7 +8,7 @@
 # backlog item. pkgver is the base release, pkgrel the N of the assembled tag.
 # Released from https://github.com/grenudi/rust-ide-one as the tag zed-grenudi-v$pkgver-$pkgrel, served by [grenudi].
 pkgname=zed-grenudi
-pkgver=1.30.2
+pkgver=1.31.0
 pkgrel=1
 pkgdesc='Zed with our topics carried on the stable release (the agents LSP proxy): the editor rust-ide-one runs'
 arch=(x86_64)
