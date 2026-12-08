@@ -307,3 +307,24 @@ Rejected
 
 About
 : arch-package
+
+---
+
+
+<a id="2026-12-08-agents-use-the-ide"></a>
+### Agents and the IDE, measured; two stale items closed
+
+Entry date
+: 2026-12-08
+
+Done
+: ideal-agent's builder (builder--ideal-agent--agents-use-the-ide) counted with ideal-agent ide-use: in the week to 2026-12-08, 3 of 134 sessions that worked on Rust called the bridge or the LSP tool, 86 changed .rs by shell. Here: the features row agents-use-ide set to partial from that count; rust-ide-enable-for-every-session done (the plugin is enabled in the user's settings; who enabled it is not recorded) with decision 2026-12-08-plugin-enabled-for-every-session superseding the per-repository one; rust-ide-pin-timer dropped (the timer went with the nix install, #48); the features summary's agents clause renewed.
+
+Considered
+: Leaving the features row a GAP: the tools are offered to every session now, so the gap is use, not reach.
+
+Rejected
+: Renewing the rest of the features summary (Nix and Makefile servers, dated 2026-12-03): the owner's, not this change's.
+
+About
+: ide-agents-use
