@@ -1561,3 +1561,47 @@ Needs
 
 Proof
 : a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
+
+
+<a id="definition-by-name-reaches-dependencies"></a>
+### definition by name reaches dependencies, not only the workspace
+
+Status
+: open
+
+Note
+: From builder--ideal-agent--why-agents-skip-the-ide (research ide-skipped-why, 2026-12-08): serde_json::from_str and from_str answer not found in grenudi/ideal-agent while goToDefinition at the use site reaches serde_json-1.0.154/src/de.rs:2709; 14 of 32 Rust text searches in the sessions read were a dependency's API. Likely cause, unchecked: rust-analyzer's workspace symbol search covers the workspace only (setting workspace.symbol.search.scope, workspace_and_dependencies). Next: reproduce, try the scope setting declared in settings, measure its cost.
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: a test whose by-name definition of a dependency function answers its registry source file
+
+
+<a id="rust-ide-skill-names-load-step"></a>
+### the rust-ide skill names its load step, outline and dependency definition
+
+Status
+: open
+
+Note
+: Same source: the skill's tools are deferred in Claude Code and every session that used the IDE fetched them by ToolSearch first; one that loaded the skill fetched none. The description triggers on rename and references only; it names neither documentSymbol (outline, 8 of 32 searches) nor goToDefinition for dependencies. ideal-agent 0.3.99 names both at the moment of a search; the skill text is ours to change.
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: the skill text names the ToolSearch load step, documentSymbol and goToDefinition, checked by a test on the file
