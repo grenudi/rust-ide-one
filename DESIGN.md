@@ -413,6 +413,18 @@ The package of a project of ours is declared in that project: packaging/arch/PKG
 
 </details>
 
+**The rust-ide-* command names stay as the 2026-12-03 design named them; they are not folded into one command with subcommands** (`2026-12-08-rust-ide-command-names-stay`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+rust-ide-one ships 16 commands named rust-ide-* (rust-ide-zed, rust-ide-front, rust-ide-compdb and the rest), named in the 2026-12-03 design with no naming decision recorded until now. They keep those names, rust-ide-zed included.
+
+*Why.* The author, 2026-12-08, asked why the command is rust-ide-zed and, told it is one of 16 named in the design: 'i just didnt know the established structure. let it stay as is' (turn of that day, relayed by the Top).
+
+*Rejected.* Folding them into one rust-ide-one command with subcommands: the author did not ask for it once he knew the structure; each command is its own program with its own declared invocation surface (argenv), started by name by hooks, units and other sessions.
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.

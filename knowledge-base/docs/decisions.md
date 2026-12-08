@@ -1653,3 +1653,28 @@ Scope
 
 Tracked by
 : rust-ide-enable-for-every-session
+
+
+<a id="2026-12-08-rust-ide-command-names-stay"></a>
+### 2026-12-08-rust-ide-command-names-stay
+
+Date
+: 2026-12-08
+
+Brief
+: The rust-ide-* command names stay as the 2026-12-03 design named them; they are not folded into one command with subcommands
+
+Decision
+: rust-ide-one ships 16 commands named rust-ide-* (rust-ide-zed, rust-ide-front, rust-ide-compdb and the rest), named in the 2026-12-03 design with no naming decision recorded until now. They keep those names, rust-ide-zed included.
+
+Why
+: The author, 2026-12-08, asked why the command is rust-ide-zed and, told it is one of 16 named in the design: 'i just didnt know the established structure. let it stay as is' (turn of that day, relayed by the Top).
+
+Rejected
+: Folding them into one rust-ide-one command with subcommands: the author did not ask for it once he knew the structure; each command is its own program with its own declared invocation surface (argenv), started by name by hooks, units and other sessions.
+
+About
+: editor
+
+Scope
+: the author, rust-ide-one builders, ideal-agent and every session that starts a rust-ide-* command
