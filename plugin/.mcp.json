@@ -1,7 +1,8 @@
 {
   "mcpServers": {
     "rust": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-front"
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-front",
+      "alwaysLoad": true
     }
   }
 }

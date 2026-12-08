@@ -1605,3 +1605,25 @@ Needs
 
 Proof
 : the skill text names the ToolSearch load step, documentSymbol and goToDefinition, checked by a test on the file
+
+
+<a id="ide-tools-always-loaded"></a>
+### The front's tools load upfront in Claude Code: alwaysLoad on each tool and on the plugin's server entry
+
+Status
+: done
+
+Note
+: 2026-12-08, from the Top (ideal-agent research use-claude-fully, grenudi/ideal-agent#186): every tool the front lists carries _meta anthropic/alwaysLoad true (code.claude.com/docs/en/mcp), and plugin/.mcp.json sets alwaysLoad true. Proven: a unit test over the tools list. Not seen live: a session started after the next install must show the tools without ToolSearch; claude-code issue 56551 says plugin servers ignored the config-level key, which is why the per-tool key is the one that counts - read it in a fresh session and record the result here.
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: a fresh Claude Code session lists mcp__plugin_rust-ide-one_rust__* tools with no ToolSearch
