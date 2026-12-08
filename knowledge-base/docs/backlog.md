@@ -455,7 +455,7 @@ Status
 : in-progress
 
 Note
-: 2026-12-08: topic/lsp-proxy on grenudi/zed (14d2d427c5, Owen Kelly's commit kept as author) carries the patch onto v1.30.2: the handlers moved from acp.rs to acp/v1.rs, lsp_proxy.rs follows agent-client-protocol 5.3's paths and error type. cargo check -p agent_servers passes and its 3 lsp_proxy unit tests pass (a local first try with cmake from nix: the lab has no cmake; the real build is the Arch package). Assembled: tag int/zed/agents/v1.30.2/1 (pushed to grenudi/zed). Not done: the proof (an ACP client lists the servers and gets rust-analyzer's definition through a running Zed), the Arch package of our Zed, v2 of the protocol (acp/v2.rs has no handler).
+: 2026-12-08: topic/lsp-proxy on grenudi/zed carries Owen Kelly's patch (he stays the author): onto v1.30.2 as 14d2d427c5 (tag topic/lsp-proxy/v1), then rebased cleanly onto v1.31.0 (cb446b746a) when stock zed moved. The handlers and capability live in acp/v1.rs now; lsp_proxy.rs follows agent-client-protocol 5.3's paths and error type. cargo check -p agent_servers and the 3 lsp_proxy unit tests pass on both bases (cmake from nix, a local first try). Assembled and pushed: int/zed/agents/v1.30.2/1 and int/zed/agents/v1.31.0/1. Not done: the proof (an ACP client lists the servers and gets rust-analyzer's definition through a running Zed), protocol v2 (acp/v2.rs has no handler).
 
 About
 : agent-bridge
@@ -1646,3 +1646,28 @@ Needs
 
 Proof
 : a probe of each editor offline and online, recorded as research, with a test of the answer where the editor can be driven
+
+
+<a id="rust-ide-zed-arch-package"></a>
+### Our Zed as an Arch package from the cutting's assembled tag, built by CI and served by [grenudi]
+
+Status
+: open
+
+Note
+: 2026-12-08: packaging/arch/zed-grenudi/PKGBUILD (Arch's zed PKGBUILD as base, source grenudi/zed tag int/zed/agents/v1.31.0/N, pkgrel N, provides and conflicts zed, release profile lightened: no debug, 16 codegen units) and .github/workflows/arch-zed.yml (build and run in clean Arch containers, 350 min, disk freed first). Based on v1.31.0, not v1.30.2: stock zed moved to 1.31.0-1 on 2026-12-08, and a package providing zed 1.30.2 would be a downgrade for the author. topic/lsp-proxy was rebased cleanly onto v1.31.0 (the old commit stays as tag topic/lsp-proxy/v1; 3 unit tests pass on both). Not known yet: the build's time and size on a hosted runner (the first PR run prints them), and whether the conveyor's runner can build it. After it is served: rust-ide-one's depends 'zed' becomes 'zed-grenudi' (today pacman takes Arch's own zed). First CI builds (PR 62, workflow Arch zed): 2026-12-08, link failure in ring until -ffat-lto-objects was restored (22 min in); then the zed binary's thin LTO was killed for memory (SIGKILL) on the 16 GB runner after about 74 min of building. Now: no LTO and 16 GB swap; time and size of a passing build are not known yet.
+
+Blocked by
+: rust-ide-zed-rhizcut
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: the Arch zed run on a PR passes: zeditor --version from the installed package
