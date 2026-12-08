@@ -1,5 +1,5 @@
 -- An item of work ahead, or done (an item of that id is replaced).
--- --id          string        a-short-name
+-- --id          string        the purpose's name: two to four words in dashes, at most 24 characters - the one name its session, branch and brief carry (made from the title when not given)
 -- --title       string        what it is
 -- --status      string = open  open, in-progress, done, or dropped (closed without doing: the note says why, and whose word - the author's turn if he decided)
 -- --note        string?       where it stands, and the next step
