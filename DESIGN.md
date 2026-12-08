@@ -866,6 +866,7 @@ flowchart TD
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_zed_trust_upstream["rust-ide-zed-trust-upstream"]
   clippy_bridge_flake["clippy-bridge-flake"]
+  bridge_misses_edits_outside_workspace["bridge-misses-edits-outside-workspace"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
@@ -900,6 +901,8 @@ flowchart TD
    *Proof:* an upstream item recorded; sent only on the author's word
 17. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
    *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
+18. **bridge-misses-edits-outside-workspace** - The bridge does not see an on-disk edit to a file outside its workspace folder
+   *Proof:* a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
 
 ## Sources
 
