@@ -1611,7 +1611,7 @@ Status
 : done
 
 Note
-: 2026-12-08, from the Top (ideal-agent research use-claude-fully, grenudi/ideal-agent#186): every tool the front lists carries _meta anthropic/alwaysLoad true (code.claude.com/docs/en/mcp), and plugin/.mcp.json sets alwaysLoad true. Proven: a unit test over the tools list. Not seen live: a session started after the next install must show the tools without ToolSearch; claude-code issue 56551 says plugin servers ignored the config-level key, which is why the per-tool key is the one that counts - read it in a fresh session and record the result here.
+: 2026-12-08, from the Top (ideal-agent research use-claude-fully, grenudi/ideal-agent#186): every tool the front lists carries _meta anthropic/alwaysLoad true (code.claude.com/docs/en/mcp) and plugin/.mcp.json sets alwaysLoad true; released as 0.1.1-1, installed with plugin 627850eaadc8. Measured 2026-12-08 after the author's restart: a fresh headless session (claude 2.1.335, claude -p in an empty folder) lists all six mcp__plugin_rust-ide-one_rust__ tools as callable with no ToolSearch. So plugin servers do honour the per-tool key (or the server key), against issue 56551's report of the config key alone. Not separated: which of the two did it - a control with only one would say. Not seen: an interactive desktop session started fresh; the session this was read from was a resumed one and still had the tools deferred.
 
 About
 : editor
@@ -1623,4 +1623,4 @@ Needs
 : build
 
 Proof
-: a fresh Claude Code session lists mcp__plugin_rust-ide-one_rust__* tools with no ToolSearch
+: a fresh Claude Code session lists mcp__plugin_rust-ide-one_rust__* tools with no ToolSearch (claude -p, 2026-12-08: passed)
