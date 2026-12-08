@@ -867,6 +867,8 @@ flowchart TD
   rust_ide_zed_trust_upstream["rust-ide-zed-trust-upstream"]
   clippy_bridge_flake["clippy-bridge-flake"]
   bridge_misses_edits_outside_workspace["bridge-misses-edits-outside-workspace"]
+  definition_by_name_reaches_dependencies["definition-by-name-reaches-dependencies"]
+  rust_ide_skill_names_load_step["rust-ide-skill-names-load-step"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
   rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
@@ -903,6 +905,10 @@ flowchart TD
    *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
 18. **bridge-misses-edits-outside-workspace** - The bridge does not see an on-disk edit to a file outside its workspace folder
    *Proof:* a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
+19. **definition-by-name-reaches-dependencies** - definition by name reaches dependencies, not only the workspace
+   *Proof:* a test whose by-name definition of a dependency function answers its registry source file
+20. **rust-ide-skill-names-load-step** - the rust-ide skill names its load step, outline and dependency definition
+   *Proof:* the skill text names the ToolSearch load step, documentSymbol and goToDefinition, checked by a test on the file
 
 ## Sources
 
