@@ -953,43 +953,6 @@ Source
 : rust-ide-visual-studio-reference
 
 
-<a id="agents-use-ide"></a>
-### Every agent that works on code uses the IDE
-
-Area
-: agents
-
-Vs
-: n/a: the agent is the author's copilot window
-
-Server
-: One rust-analyzer behind every client
-
-Zed
-: Zed does not host our sessions
-
-Agents
-: The plugin loads only in sessions started in ideal-agent, rust-ide-one or lab-tools; our launchers start in /home/mll, so most sessions have none
-
-Status
-: gap
-
-Gap
-: The bridge is started per session with one fixed workspace and 1.6 GB, so it cannot be enabled everywhere
-
-Owner
-: the bridge
-
-Backlog
-: rust-ide-bridge-lazy-per-call
-
-Day
-: 2026-12-03
-
-Source
-: rust-ide-agents-use-the-ide
-
-
 <a id="watch-the-agent"></a>
 ### The author watches an agent's work
 
@@ -1824,3 +1787,40 @@ Day
 
 Source
 : kernel-pack-prior-art
+
+
+<a id="agents-use-ide"></a>
+### Every agent that works on code uses the IDE
+
+Area
+: agents
+
+Vs
+: n/a: the agent is the author's copilot window
+
+Server
+: One rust-analyzer behind every client
+
+Zed
+: Zed does not host our sessions
+
+Agents
+: Offered to every session: the plugin is enabled in the user's settings and the front is lazy. Used by few: in the week to 2026-12-08, 3 of 134 sessions that worked on Rust called the bridge or the LSP tool, 86 changed .rs files by shell (ideal-agent ide-use, its research ide-use-measured)
+
+Status
+: partial
+
+Gap
+: Agents keep the habit of sed, perl and grep on Rust: until 2026-12-08 nothing a role reads at its start said to use the IDE. Now the builder, programmer and research-lead cards say it (ideal-agent decision 2026-12-08-rust-through-the-ide); the patrol counts the trend with ideal-agent ide-use, and this row turns have when sessions on Rust use it and none changes Rust by shell
+
+Owner
+: ideal-agent (the role cards), the bridge
+
+Backlog
+: rust-ide-enable-for-every-session
+
+Day
+: 2026-12-08
+
+Source
+: rust-ide-agents-use-the-ide

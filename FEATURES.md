@@ -2,7 +2,7 @@
 
 *For the author's review; nothing here is built. Every line is made from the rows of this repository's knowledge base by one named query (`tad q features-doc`); to change the document, change the rows. Visual Studio for C# is the reference.*
 
-**In short.** An editor shows text. An IDE also understands the project: it knows which name is which, marks mistakes while you type, fixes and renames safely, runs and debugs, and checks every config file against what it should say. Visual Studio for C# is the reference. Measured against it on 2026-12-03, rust-ide-one is strong where rust-analyzer does the work (finding, reading, renaming and diagnosing Rust, for the author in Zed and, with some gaps, for agents) and thin in four places the author noticed or would hit next: config files are not checked (TOML shows colours only), Nix and Makefile and most of the other file kinds we use have no server set up, the size and font are Zed's defaults, and most agents do not use the IDE at all because their sessions start where the plugin is not loaded. Every gap has an owner and a backlog item; nothing here is built yet.
+**In short.** An editor shows text. An IDE also understands the project: it knows which name is which, marks mistakes while you type, fixes and renames safely, runs and debugs, and checks every config file against what it should say. Visual Studio for C# is the reference. Measured against it on 2026-12-03, rust-ide-one is strong where rust-analyzer does the work (finding, reading, renaming and diagnosing Rust, for the author in Zed and, with some gaps, for agents) and thin in four places the author noticed or would hit next: config files are not checked (TOML shows colours only), Nix and Makefile and most of the other file kinds we use have no server set up, the size and font are Zed's defaults, and most agents do not use the IDE: every session is offered it, yet in the week to 2026-12-08 only 3 of 134 sessions that worked on Rust called it (counted by ideal-agent ide-use). Every gap has an owner and a backlog item; nothing here is built yet.
 
 *For example.* Think of a word processor and a proofreader. An editor is the word processor: you type, it shows. An IDE is the word processor with a proofreader sitting beside you who has read the whole book: when you rename a character, they change every mention and not the word in someone else's quote; when you misspell a field of a form, they underline it before you hand the form in. A config file with a schema is a form with a proofreader who knows which boxes exist. Today the proofreader is at the Rust desk only; the forms (TOML, Nix, Makefile) have none yet.
 
@@ -13,8 +13,8 @@
 | Status | How many | What it means |
 |---|---|---|
 | have | 16 | works, for the author and as far as it matters for agents |
-| partial | 15 | works for some of the people or kinds of file; the gap is named |
-| GAP | 9 | missing; an owner and an item exist |
+| partial | 16 | works for some of the people or kinds of file; the gap is named |
+| GAP | 8 | missing; an owner and an item exist |
 | later | 6 | wanted, after the gaps |
 | not known yet | 3 | not looked at yet - the work is to look |
 | not wanted | 2 | does not apply to Rust or to our files |
@@ -59,9 +59,9 @@
 | The screen | Themes and contrast | have | - | - |
 | The screen | A good free font | partial | composition | `rust-ide-font-default` |
 | The screen | Sensible size on the display | partial | the composition's settings, fitted to the author | `rust-ide-scale-rule` |
+| Agents | Every agent that works on code uses the IDE | partial | ideal-agent (the role cards), the bridge | `rust-ide-enable-for-every-session` |
 | Agents | The author watches an agent's work | partial | composition | `rust-ide-show-in-the-ide` |
 | Agents | Zed's own agent works through the language server | GAP | the composition (topics on grenudi/zed and a claude-agent-acp fork) | `rust-ide-zed-lsp-topic` |
-| Agents | Every agent that works on code uses the IDE | GAP | the bridge | `rust-ide-bridge-lazy-per-call` |
 | Languages | Markdown (34 files in this repository alone) | have | - | `rust-ide-json-yaml-markdown-shell-support` |
 | Languages | Nix (flake.nix, shell.nix, nixpkgs.nix) | have | - | `rust-ide-nix-make-toml-support` |
 | Languages | Rust (9 files here, 282 in lab-tools) | have | - | - |
@@ -539,6 +539,18 @@
 
 ### Agents
 
+<details><summary><b>Every agent that works on code uses the IDE</b> - partial</summary>
+
+- *Visual Studio:* n/a: the agent is the author's copilot window
+- *The language's server:* One rust-analyzer behind every client
+- *Zed today:* Zed does not host our sessions
+- *Agents:* Offered to every session: the plugin is enabled in the user's settings and the front is lazy. Used by few: in the week to 2026-12-08, 3 of 134 sessions that worked on Rust called the bridge or the LSP tool, 86 changed .rs files by shell (ideal-agent ide-use, its research ide-use-measured)
+- *Gap:* Agents keep the habit of sed, perl and grep on Rust: until 2026-12-08 nothing a role reads at its start said to use the IDE. Now the builder, programmer and research-lead cards say it (ideal-agent decision 2026-12-08-rust-through-the-ide); the patrol counts the trend with ideal-agent ide-use, and this row turns have when sessions on Rust use it and none changes Rust by shell
+- *Owner:* ideal-agent (the role cards), the bridge; item `rust-ide-enable-for-every-session`
+- *Looked at:* 2026-12-08
+
+</details>
+
 <details><summary><b>The author watches an agent's work</b> - partial</summary>
 
 - *Visual Studio:* Copilot chat edits appear in the editor with a diff to accept
@@ -559,18 +571,6 @@
 - *Agents:* Fleet agents do not run in Zed, so this reaches only agents the author starts there
 - *Gap:* Ours to build as two topics (Zed side from a 578-line patch, adapter side new), not a wait; reaches agents the author starts in Zed, not the fleet
 - *Owner:* the composition (topics on grenudi/zed and a claude-agent-acp fork); item `rust-ide-zed-lsp-topic`
-- *Looked at:* 2026-12-03
-
-</details>
-
-<details><summary><b>Every agent that works on code uses the IDE</b> - GAP</summary>
-
-- *Visual Studio:* n/a: the agent is the author's copilot window
-- *The language's server:* One rust-analyzer behind every client
-- *Zed today:* Zed does not host our sessions
-- *Agents:* The plugin loads only in sessions started in ideal-agent, rust-ide-one or lab-tools; our launchers start in /home/mll, so most sessions have none
-- *Gap:* The bridge is started per session with one fixed workspace and 1.6 GB, so it cannot be enabled everywhere
-- *Owner:* the bridge; item `rust-ide-bridge-lazy-per-call`
 - *Looked at:* 2026-12-03
 
 </details>
@@ -672,6 +672,18 @@ PROPOSED, for the author's review. Today the answer to 'will every agent use the
 
 </details>
 
+**The plugin is enabled for every session in the user's settings, as decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front planned; the repositories' own settings stay** (`2026-12-08-plugin-enabled-for-every-session`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+rust-ide-one@rust-ide-one is enabled in ~/.claude/settings.json, so every session is offered the bridge's tools and the LSP tool; the lazy front starts nothing until a call works in a Rust project. The repositories that enable it in their own settings keep doing so.
+
+*Why.* Seen 2026-12-08 in ~/.claude/settings.json (last changed 2026-12-07 15:44 CET; who enabled it is not recorded). It is step 2 of decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front, whose step 1, the lazy front, is done (item rust-ide-bridge-lazy-per-call); item rust-ide-enable-for-every-session said it supersedes the per-repository decision when taken.
+
+*Rejected.* Keeping the per-repository decision as the record: it no longer says what is, and a session in /home/mll or in a worktree away from its start folder now has the tools.
+
+</details>
+
 
 ### Agents inside Zed: the two topics
 
@@ -711,11 +723,7 @@ Zed can host a coding agent in its own panel, and the author can follow that age
    *Witness:* the author must see it
 8. **`rust-ide-toml-schemas-in-zed`** - TOML with schemas in Zed: the composition pins Tombi (nixpkgs tombi 1.11.3, MIT) and the TOML extension, so a typo in an osfact part file is marked and keys complete from its #:schema
    *Proof:* a test in Rust that runs the pinned tombi lint on a part file with a misspelled key and fails unless it reports that key; then the author sees the mark in Zed
-9. **`rust-ide-enable-for-every-session`** - The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
-   *Proof:* a session started in /home/mll lists the rust tools and renames a symbol in a worktree under ~/.local/share/agent-worktrees
-   *Waits on:* rust-ide-bridge-lazy-per-call
-   *Waits for:* the author's word: it is his ~/.claude/settings.json
-10. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
+9. **`rust-ide-json-yaml-markdown-shell-support`** - Full support for the other file kinds the composition uses: JSON (vscode-langservers-extracted), YAML with the GitHub workflow schema (yaml-language-server, actionlint), Markdown (marksman), shell (bash-language-server, shellcheck, shfmt), prose typos (typos-lsp)
    *Proof:* the same per-language test as rust-ide-nix-make-toml-support
    *Waits on:* rust-ide-nix-make-toml-support
 

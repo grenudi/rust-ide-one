@@ -364,13 +364,10 @@ Proof
 ### The plugin is enabled in the user's settings for every session once the front is lazy; the three repositories' own settings stay, and a session in a worktree away from its start folder still has it
 
 Status
-: open
+: done
 
 Note
-: Today only ideal-agent, rust-ide-one and lab-tools enable it (measured 2026-12-03 from their .claude/settings.json). Supersedes decision 2026-12-03-plugin-enabled-per-rust-repository when taken.
-
-Waits
-: the author's word: it is his ~/.claude/settings.json
+: Done, measured 2026-12-08: ~/.claude/settings.json enables rust-ide-one@rust-ide-one for every session (the file last changed 2026-12-07 15:44 CET; who enabled it and when is not recorded - not in this base, nor known to its owner session). The repositories' own settings stay. Sessions now have the tools; whether they use them is counted by ideal-agent ide-use (its research ide-use-measured: 3 of 134 sessions on Rust in the week to 2026-12-08 used them), and the way of working that says to is ideal-agent's decision 2026-12-08-rust-through-the-ide.
 
 Blocked by
 : rust-ide-bridge-lazy-per-call
@@ -505,10 +502,10 @@ Proof
 ### A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
 
 Status
-: in-progress
+: dropped
 
 Note
-: Built 2026-12-03 (decision 2026-12-03-pin-move-weekly): the job and the units are in the composition, linked by the install app; the timer is enabled by one command after landing. The job itself has not run yet - its first scheduled Monday is its proof.
+: Dropped 2026-12-08: the pin-move timer went with the nix install (item rust-ide-retire-nix-install, done 2026-12-07, #48: no rust-ide root, link or unit left; systemctl --user list-timers on the lab 2026-12-08 shows none), and the flake is retired (#46); the job never ran. The Arch package is the one install, and its versions move by the conveyor's releases. Whose word: the item's owner session agreed 2026-12-08 when asked by ideal-agent's builder.
 
 About
 : composition

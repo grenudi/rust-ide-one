@@ -217,18 +217,6 @@ A weekly user systemd timer on the lab moves the pins by itself, and the move la
 
 </details>
 
-**The plugin is enabled per Rust repository by its own .claude/settings.json, not for every session; the plugin lives in plugin/** (`2026-12-03-plugin-enabled-per-rust-repository`)
-
-<details><summary>the decision, why, and what was rejected</summary>
-
-The plugin is enabled per Rust repository, not for every session: each Rust repository's own project settings (.claude/settings.json: extraKnownMarketplaces rust-ide-one from github grenudi/rust-ide-one, enabledPlugins rust-ide-one@rust-ide-one) are committed in that repository through its owner's way, so a session working in Rust has the bridge and a session elsewhere starts none (one bridge per worktree being worked in). rust-ide-one does it for itself first. The plugin moves to plugin/ (marketplace source ./plugin): at the repository's root its .mcp.json would also be read as a project MCP file, where ${CLAUDE_PLUGIN_ROOT} is unset. Rust repositories asked, by message to their owners, not pushed to: ideal-agent, ideal-knowledge-base, lab-tools, git-rhizoid (rhizoid), tad-engine.
-
-*Why.* The author (turn 2026-12-03): 'do what best fits our ways' on whether the plugin is for Rust repositories only or every session. Ways: per repository, declared in the repository, committed through its owner; one bridge per working worktree (limit bridge-lifetime) is a limit nobody should start in a non-Rust session.
-
-*Rejected.* Enabling it in the user's settings for every session: a 1.6 GB bridge in each session that never touches Rust. A project-level .mcp.json at the root: it would load beside the plugin's server with the plugin's variables unset. Pushing the settings into repositories we do not own: each owner commits its own.
-
-</details>
-
 **Bridge: mcp-language-server with its open fixes carried (exit on EOF, fresh buffers), Claude Code's LSP tool for reading; rust-analyzer-mcp tried on the same proofs; ACP the end** (`2026-12-03-the-bridge-patched-then-tried`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -875,7 +863,6 @@ flowchart TD
   rust_ide_compdb_in_kernel_builds["rust-ide-compdb-in-kernel-builds"]
   rust_ide_dts_lsp_kylebonnici["rust-ide-dts-lsp-kylebonnici"]
   rust_ide_live_zed_under_cargo_test["rust-ide-live-zed-under-cargo-test"]
-  rust_ide_pin_timer["rust-ide-pin-timer"]
   rust_ide_zed_lsp_topic["rust-ide-zed-lsp-topic"]
   rust_ide_zed_trust_upstream["rust-ide-zed-trust-upstream"]
   clippy_bridge_flake["clippy-bridge-flake"]
@@ -906,14 +893,12 @@ flowchart TD
 13. **rust-ide-dts-lsp-kylebonnici** - Package kylebonnici/dts-lsp (workspace symbols, bindings, diagnostics) for the devicetree kind
 14. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
    *Proof:* window-owners
-15. **rust-ide-pin-timer** - A weekly user systemd timer on the lab opens a pin-move branch by itself (nix flake update on a branch); it lands only when the proofs pass
-   *Proof:* pin-timer (units valid, weekly, installed); the job's own first scheduled run
-16. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+15. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
    *Waits on:* rust-ide-zed-rhizcut
-17. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
+16. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
-18. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
+17. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
    *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
 
 ## Sources

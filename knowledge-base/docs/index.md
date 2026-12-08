@@ -5,7 +5,7 @@
 - [Answers](answers.md): 140
 - [Backlog](backlog.md): 69
 - [Changes](changes.md): 19
-- [Decisions](decisions.md): 50
+- [Decisions](decisions.md): 51
 - [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Limits](limits.md): 10
@@ -15,7 +15,7 @@
 - [Proofs](proofs.md): 33
 - [Questions](questions.md): 35
 - [Research](research.md): 39
-- [Session Log](session_log.md): 16
+- [Session Log](session_log.md): 17
 - [Sources](sources.md): 61
 - [Subjects](subjects.md): 13
 - [Summaries](summaries.md): 10

@@ -1622,3 +1622,34 @@ About
 
 Tracked by
 : rust-ide-retire-nix-install
+
+
+<a id="2026-12-08-plugin-enabled-for-every-session"></a>
+### 2026-12-08-plugin-enabled-for-every-session
+
+Date
+: 2026-12-08
+
+Brief
+: The plugin is enabled for every session in the user's settings, as decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front planned; the repositories' own settings stay
+
+Decision
+: rust-ide-one@rust-ide-one is enabled in ~/.claude/settings.json, so every session is offered the bridge's tools and the LSP tool; the lazy front starts nothing until a call works in a Rust project. The repositories that enable it in their own settings keep doing so.
+
+Why
+: Seen 2026-12-08 in ~/.claude/settings.json (last changed 2026-12-07 15:44 CET; who enabled it is not recorded). It is step 2 of decision 2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front, whose step 1, the lazy front, is done (item rust-ide-bridge-lazy-per-call); item rust-ide-enable-for-every-session said it supersedes the per-repository decision when taken.
+
+Rejected
+: Keeping the per-repository decision as the record: it no longer says what is, and a session in /home/mll or in a worktree away from its start folder now has the tools.
+
+About
+: ide-agents-use
+
+Supersedes
+: 2026-12-03-plugin-enabled-per-rust-repository
+
+Scope
+: every Claude Code session of the user; the repositories' own .claude/settings.json
+
+Tracked by
+: rust-ide-enable-for-every-session
