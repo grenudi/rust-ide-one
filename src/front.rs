@@ -16,6 +16,14 @@ use std::time::Duration;
 /// The tools list, as the bridge answers it.
 pub const TOOLS: &str = include_str!("../tests/fixtures/bridge-tools.json");
 
+/// Marks every tool to load upfront in Claude Code, so an agent does not meet a ToolSearch step before the IDE
+/// (`_meta` key `anthropic/alwaysLoad`, code.claude.com/docs/en/mcp "Mark a tool to load upfront or stay deferred").
+fn load_upfront(tools: &mut Value) {
+    for tool in tools["tools"].as_array_mut().expect("the tools list is an array") {
+        tool["_meta"] = json!({"anthropic/alwaysLoad": true});
+    }
+}
+
 /// What rust-ide-compose resolves for the front: the bridge's binary, each server's installed wrapper, each lint's program.
 #[derive(Deserialize, Clone, Debug)]
 pub struct Installed {
@@ -160,8 +168,9 @@ pub struct Front {
 
 impl Front {
     pub fn new(installed: Installed, socket: PathBuf, cwd: PathBuf) -> Front {
-        let tools = serde_json::from_str(TOOLS)
+        let mut tools: Value = serde_json::from_str(TOOLS)
             .expect("tests/fixtures/bridge-tools.json is JSON (a test holds it)");
+        load_upfront(&mut tools);
         Front {
             table: Table::declared(),
             installed,
@@ -532,6 +541,13 @@ mod tests {
                 "rename_symbol"
             ]
         );
+        for tool in list["result"]["tools"].as_array().expect("tools") {
+            assert_eq!(
+                tool["_meta"]["anthropic/alwaysLoad"], true,
+                "{} loads upfront, with no ToolSearch step",
+                tool["name"]
+            );
+        }
         let none = front.handle(&json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "references", "arguments": {"symbolName": "x"}}})).expect("answer");
         assert_eq!(
             none["result"]["isError"], true,

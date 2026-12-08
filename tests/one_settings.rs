@@ -7,7 +7,9 @@ use serde_json::{json, Value};
 use std::process::Command;
 use std::time::Duration;
 
-const WAIT: Duration = Duration::from_secs(240);
+/// Clippy through rust-analyzer's check-on-save is slow on CI, where the file's four proofs each run cargo at once: three of six
+/// runs on 2026-12-07/08 ended at 240 s with only rustc's warning (backlog clippy-bridge-flake). Ends when that item does.
+const WAIT: Duration = Duration::from_secs(600);
 
 fn lsp_through(command: Command, name: &str, wait: Duration, until: &str) -> Vec<String> {
     let ws = common::lint_workspace(name);
