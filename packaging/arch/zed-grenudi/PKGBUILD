@@ -4,7 +4,7 @@
 # carried on it (first: the agents' LSP proxy, Owen Kelly's patch). It takes the place of Arch's zed (provides and
 # conflicts), so rust-ide-one's depends on `zed` is met by it. Arch's PKGBUILD for zed is the base of this one
 # (gitlab.archlinux.org/archlinux/packaging/packages/zed), with the release profile lightened to fit a hosted
-# runner: no debug info, 16 codegen units (Arch's: debug 2, 1 unit); the first build's time and size are in the
+# runner: no debug info, no LTO, 16 codegen units (Arch's: debug 2, thin LTO, 1 unit; thin LTO of the zed binary was killed for memory on a 16 GB runner, 2026-12-08, after 74 min); the build's time and size are in the
 # backlog item. pkgver is the base release, pkgrel the N of the assembled tag.
 # Released from https://github.com/grenudi/rust-ide-one as the tag zed-grenudi-v$pkgver-$pkgrel, served by [grenudi].
 pkgname=zed-grenudi
@@ -31,7 +31,7 @@ _srcenv() {
 	export CARGO_HOME="$srcdir/cargo"
 	export CARGO_PROFILE_RELEASE_DEBUG=0
 	export CARGO_PROFILE_RELEASE_STRIP=true
-	export CARGO_PROFILE_RELEASE_LTO=thin
+	export CARGO_PROFILE_RELEASE_LTO=off
 	export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 	export CARGO_PROFILE_RELEASE_OPT_LEVEL=3
 	CFLAGS+=' -ffat-lto-objects'
