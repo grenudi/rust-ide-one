@@ -1624,3 +1624,25 @@ Needs
 
 Proof
 : a fresh Claude Code session lists mcp__plugin_rust-ide-one_rust__* tools with no ToolSearch (claude -p, 2026-12-08: passed)
+
+
+<a id="data-schema-editor-probe"></a>
+### Probe: do Tombi and Zed's JSON server take a schema named by a ./ relative path, and do they fall back to the committed local copy when offline, with a raw GitHub URL at a tag as the primary?
+
+Status
+: open
+
+Note
+: From ideal-agent's research data-schemas (grenudi/ideal-agent#197), the author's go 2026-12-08T20:48:20Z, filed by the Top. Beside rust-ide-schema-tad, rust-ide-schema-idealkb and rust-ide-schema-pins-missing. Two questions to answer by running the editors, not from docs: (1) a schema named by a ./ relative path next to the file - does Tombi take it, and does Zed's JSON language server (vscode-json-languageserver) take it; (2) with a raw.githubusercontent.com URL at a tag as the primary and the committed copy as the other, do they fall back to the copy when offline (network cut), or show no schema. Record the result and what each editor does as research, and a test where one can be written. The Top's order: taken after PR 62 (our Zed's Arch package, item rust-ide-zed-arch-package).
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: a probe of each editor offline and online, recorded as research, with a test of the answer where the editor can be driven
