@@ -846,3 +846,40 @@ Text
 
 About
 : clippy-bridge-flake
+
+
+<a id="2026-12-08-175714"></a>
+### 2026-12-08-175714
+
+At
+: 2026-12-08T17:57:14.915Z
+
+By
+: author
+
+Text
+: Whether to simplify it, drop the footer, or bring changelogs in line across our repositories is the argenv owner's call. Should I give it to them, after the output-contract builder finishes?" yes.
+
+also zed has this (bottom left corner) why we dont use it when i asked how agents could use ide through the same interface with mcp,acp or whatever, so that they actually use what menus buttons, interactions are awailable to a user?
+
+About
+: ide-threads
+
+
+<a id="2026-12-08-175855"></a>
+### 2026-12-08-175855
+
+At
+: 2026-12-08T17:58:55.397Z
+
+By
+: author
+
+Text
+: Approve, start it
+
+About
+: ide-threads
+
+After
+: 2026-12-08-175714

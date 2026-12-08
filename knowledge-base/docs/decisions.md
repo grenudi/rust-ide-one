@@ -1108,7 +1108,7 @@ Brief
 : Builders and code agents run as ACP threads in one warm Zed per project in focus, held by coordinators, owned by the broker, started by a CLI verb of ours; coordinators stay desktop
 
 Decision
-: PROPOSED, for the author's review; nothing is built from it.
+: TAKEN: approved by the author on 2026-12-03 and again on 2026-12-08 ("Approve, start it"); its order is being built.
 
 1. WHO BECOMES A THREAD. Builders, programmers and keepers whose resource is a project's code run as ACP threads (claude-agent-acp) in the agent panel of one warm Zed, in the window of their project. The Top, coordinators, lane-coordinators, the orchestrator, research leads, the patrol, stewards and keepers of hardware stay desktop sessions: they start and message sessions, read widely, or touch devices, not code.
 
