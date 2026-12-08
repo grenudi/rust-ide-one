@@ -882,9 +882,7 @@ flowchart TD
   data_schema_editor_probe["data-schema-editor-probe"]
   definition_by_name_reaches_dependencies["definition-by-name-reaches-dependencies"]
   rust_ide_skill_names_load_step["rust-ide-skill-names-load-step"]
-  rust_ide_zed_arch_package["rust-ide-zed-arch-package"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
-  rust_ide_zed_rhizcut --> rust_ide_zed_arch_package
 ```
 
 1. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
@@ -924,9 +922,6 @@ flowchart TD
    *Proof:* a test whose by-name definition of a dependency function answers its registry source file
 21. **rust-ide-skill-names-load-step** - the rust-ide skill names its load step, outline and dependency definition
    *Proof:* the skill text names the ToolSearch load step, documentSymbol and goToDefinition, checked by a test on the file
-21. **rust-ide-zed-arch-package** - Our Zed as an Arch package from the cutting's assembled tag, built by CI and served by [grenudi]
-   *Proof:* the Arch zed run on a PR passes: zeditor --version from the installed package
-   *Waits on:* rust-ide-zed-rhizcut
 
 ## Sources
 
