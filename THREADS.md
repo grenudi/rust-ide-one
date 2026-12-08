@@ -42,7 +42,7 @@ What a thread will not have that a desktop session has: sending messages to and 
 
 <details><summary>the decision, why, and what was rejected</summary>
 
-PROPOSED, for the author's review; nothing is built from it.
+TAKEN: approved by the author on 2026-12-03 and again on 2026-12-08 ("Approve, start it"); its order is being built.
 
 
 
