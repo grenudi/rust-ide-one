@@ -1526,7 +1526,7 @@ Status
 : open
 
 Note
-: Seen 2026-12-07 on grenudi/rust-ide-one#48 (a data-only change), run 47854278824, 'Prove it, in another clean Arch container': after 246 s the bridge gave rustc's unused_variables warning but no clippy lint (tests/one_settings.rs:80). The same tree passed on main at 14:12 and on the re-run. One failure: not yet a flake. If it fails again, look at how the test waits for clippy's check-on-save (flycheck runs after rustc's native diagnostics) before raising any timeout.
+: Seen 2026-12-07 on #48, and 2026-12-08 on #56 and twice on #57 (runs 48128541418 and its re-run): after 246 s the bridge gave rustc's unused_variables warning but no clippy lint (tests/one_settings.rs:80). 3 of 6 CI runs of 2026-12-07/08 failed so, the same trees passed on re-run: not a flake of one run but clippy not finished in 240 s while the file's four proofs run cargo at once. WAIT raised to 600 s with #58's change; if it still fails, serialize the four proofs.
 
 About
 : agent-bridge
