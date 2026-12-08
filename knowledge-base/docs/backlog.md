@@ -1539,3 +1539,25 @@ Needs
 
 Proof
 : the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
+
+
+<a id="bridge-misses-edits-outside-workspace"></a>
+### The bridge does not see an on-disk edit to a file outside its workspace folder
+
+Status
+: open
+
+Note
+: From the rust-lowering-chains-lensed lane coordinator (2026-12-08). A rust-analyzer cutting worktree patched in through rhizoid use-worktree sits outside the bridge's workspace folder. A probe changed Parse::reparse's arity there: cargo check reported E0061 at the caller, the bridge gave no diagnostic and hover still showed the old signature after 10+ minutes. Go-to-definition into the worktree works. Guess, unchecked: mcp-language-server watches only its --workspace. Measured in grenudi/rust-lowering-chains-lensed research ra-fork-cut-tag-measured; their item ra-fork-submodule waits on this. Next: reproduce, read mcp-language-server's watcher source, then either widen the watched roots from the project's path dependencies or send didChangeWatchedFiles ourselves.
+
+About
+: editor
+
+Opened
+: 2026-12-08
+
+Needs
+: build
+
+Proof
+: a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
