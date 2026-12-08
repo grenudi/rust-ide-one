@@ -870,7 +870,6 @@ flowchart TD
   definition_by_name_reaches_dependencies["definition-by-name-reaches-dependencies"]
   rust_ide_skill_names_load_step["rust-ide-skill-names-load-step"]
   rust_ide_zed_lsp_topic --> rust_ide_adapter_lsp_topic
-  rust_ide_zed_rhizcut --> rust_ide_zed_lsp_topic
 ```
 
 1. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
@@ -898,7 +897,6 @@ flowchart TD
    *Proof:* window-owners
 15. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
-   *Waits on:* rust-ide-zed-rhizcut
 16. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
 17. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
