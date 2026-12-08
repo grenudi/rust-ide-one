@@ -883,3 +883,19 @@ About
 
 After
 : 2026-12-08-175714
+
+
+<a id="2026-12-08-210943"></a>
+### 2026-12-08-210943
+
+At
+: 2026-12-08T21:09:43+01:00
+
+By
+: author
+
+Text
+: i just didnt know the established structure. let it stay as is
+
+About
+: editor
