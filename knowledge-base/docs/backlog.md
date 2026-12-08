@@ -452,10 +452,10 @@ Needs
 ### Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
 
 Status
-: open
+: in-progress
 
 Note
-: Not waiting on upstream: ours to do (author, 2026-12-03). Patch ojkelly/zed 2dc1c62, 578 lines, September; keep his name on the commit. Research rust-ide-zed-lsp-topic-plan. First step: rebase it onto v1.30.2 and read the conflicts. Step (a), the cutting's graph and list, is in place (2026-12-08).
+: 2026-12-08: topic/lsp-proxy on grenudi/zed (14d2d427c5, Owen Kelly's commit kept as author) carries the patch onto v1.30.2: the handlers moved from acp.rs to acp/v1.rs, lsp_proxy.rs follows agent-client-protocol 5.3's paths and error type. cargo check -p agent_servers passes and its 3 lsp_proxy unit tests pass (a local first try with cmake from nix: the lab has no cmake; the real build is the Arch package). Assembled: tag int/zed/agents/v1.30.2/1 (pushed to grenudi/zed). Not done: the proof (an ACP client lists the servers and gets rust-analyzer's definition through a running Zed), the Arch package of our Zed, v2 of the protocol (acp/v2.rs has no handler).
 
 About
 : agent-bridge

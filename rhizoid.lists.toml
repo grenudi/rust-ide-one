@@ -7,3 +7,8 @@ branches = ["topic/ITEM"]
 # The composition's Zed. rhizoid assemble refuses a list with no entry (measured 2026-12-08), so the first tag comes with topic 1.
 [lists.agents]
 base = "v1.30.2"
+
+[[lists.agents.entries]]
+branch = "topic/lsp-proxy"
+for = "the agents' LSP proxy (_zed.dev/lsp/servers and /request), Owen Kelly's patch carried onto v1.30.2"
+state = "trying"                    # compiles and its 3 unit tests pass (2026-12-08); no agent has called it yet
