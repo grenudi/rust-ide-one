@@ -8,8 +8,6 @@
 name: Arch pieces
 
 on:
-  pull_request:
-    paths: ['packaging/arch/*/**', 'packaging/test/lsp-answers.sh', '.github/workflows/arch-pieces.yml']
   push:
     branches: [main]
     paths: ['packaging/arch/*/**', 'packaging/test/lsp-answers.sh', '.github/workflows/arch-pieces.yml']

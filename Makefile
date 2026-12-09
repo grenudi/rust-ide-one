@@ -1,3 +1,19 @@
+# The checks every change passes, declared once for land (`land --route local` runs `make land-check` on the merged
+# tree in a fresh worktree before main moves; decision 2026-12-09-land-merges-locally-github-a-mirror) and run by CI's
+# tad workflow the same: the data valid and canonical, the pages fresh (`make verify`). tad is the pinned one -
+# bin/install-tad.sh, its checksum checked - kept under the cache, one folder per pin, never in ~/.local/bin. The
+# Arch package builds are release steps (.github/workflows/arch-*.yml), not checks.
+TOOLS := $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/rust-ide-one/tools/$(shell cat knowledge-base/bin/install-tad.sh | sha256sum | cut -c1-16)
+export PATH := $(TOOLS):$(PATH)
+
+.PHONY: land-check
+land-check: $(TOOLS)/tad
+	tad engine >/dev/null
+	$(MAKE) verify
+
+$(TOOLS)/tad:
+	TAD_DEST=$(TOOLS) ./knowledge-base/bin/install-tad.sh
+
 # Thin entry point. The data engine is tad (creation-guidelines/tad-engine), a released Rust tool;
 # tables.toml declares the tables and the rules across them.
 SHELL := /bin/bash
@@ -5,7 +21,7 @@ TAD ?= tad
 # The format of the rendered pages: md (the default), rst, or both as md,rst.
 export DOCS_FORMAT ?= md
 
-.PHONY: setup check canon render sql verify
+.PHONY: setup check canon render sql verify land-check
 setup:            ## install tad from its pinned release (its checksum checked)
 	./knowledge-base/bin/install-tad.sh
 	$(TAD) engine

@@ -6,7 +6,7 @@
 - [Backlog](backlog.md): 76
 - [Changes](changes.md): 19
 - [Composed Pages](composed_pages.md): 0
-- [Decisions](decisions.md): 52
+- [Decisions](decisions.md): 53
 - [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Kinds](kinds.md): 7

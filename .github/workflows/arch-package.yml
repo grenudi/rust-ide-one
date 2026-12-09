@@ -9,8 +9,6 @@
 name: Arch package
 
 on:
-  pull_request:
-    paths-ignore: ['knowledge-base/**', 'packaging/arch/*/**', '.github/workflows/arch-pieces.yml', '.github/workflows/tad.yml']
   push:
     branches: [main]
     paths-ignore: ['knowledge-base/**', 'packaging/arch/*/**', '.github/workflows/arch-pieces.yml', '.github/workflows/tad.yml']

@@ -425,6 +425,18 @@ rust-ide-one ships 16 commands named rust-ide-* (rust-ide-zed, rust-ide-front, r
 
 </details>
 
+**rust-ide-one's checks are one land-check (the data verify); the Arch package builds are release steps on main, not pull-request checks** (`2026-12-09-arch-builds-are-release-steps`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The Makefile's land-check runs tad engine and make verify, with tad pinned under the cache; the tad workflow runs only make land-check. arch-package.yml, arch-pieces.yml and arch-zed.yml no longer run on pull requests: they build and prove each package on a push to main (arch-zed only when its PKGBUILD changes), on request, and arch-package weekly; their release jobs follow.
+
+*Why.* one-research's backlog item checks-declared-once, the author's go of 2026-12-09, asked by b-ia-cdo; GitHub is a mirror, land's local route is the gate (decision 2026-12-09-land-merges-locally-github-a-mirror). A package build is minutes (pieces, 2 to 17) to an hour (Zed) and needs Docker and the network: it belongs with the release, not in the merge gate.
+
+*Rejected.* Running the package builds inside land-check: Docker and an hour of Zed on the lab host before every landing. Keeping the workflows on pull requests beside land-check: a second list of checks, what checks-declared refuses. Making the package proof the only pre-merge proof of src/ changes: the cargo tests run against the installed package (packaging/test/prove.sh) and stay in the release proof on main; a src/ change is therefore proved after it merges - to be revisited if a bad one reaches main.
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.

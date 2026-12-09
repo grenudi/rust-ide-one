@@ -6,8 +6,9 @@
 name: Arch zed
 
 on:
-  pull_request:
-    paths: ['packaging/arch/zed-grenudi/**', '.github/workflows/arch-zed.yml']
+  push:
+    branches: [main]
+    paths: ['packaging/arch/zed-grenudi/**']
   workflow_dispatch:
 
 permissions:

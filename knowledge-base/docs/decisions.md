@@ -1678,3 +1678,28 @@ About
 
 Scope
 : the author, rust-ide-one builders, ideal-agent and every session that starts a rust-ide-* command
+
+
+<a id="2026-12-09-arch-builds-are-release-steps"></a>
+### 2026-12-09-arch-builds-are-release-steps
+
+Date
+: 2026-12-09
+
+Brief
+: rust-ide-one's checks are one land-check (the data verify); the Arch package builds are release steps on main, not pull-request checks
+
+Decision
+: The Makefile's land-check runs tad engine and make verify, with tad pinned under the cache; the tad workflow runs only make land-check. arch-package.yml, arch-pieces.yml and arch-zed.yml no longer run on pull requests: they build and prove each package on a push to main (arch-zed only when its PKGBUILD changes), on request, and arch-package weekly; their release jobs follow.
+
+Why
+: one-research's backlog item checks-declared-once, the author's go of 2026-12-09, asked by b-ia-cdo; GitHub is a mirror, land's local route is the gate (decision 2026-12-09-land-merges-locally-github-a-mirror). A package build is minutes (pieces, 2 to 17) to an hour (Zed) and needs Docker and the network: it belongs with the release, not in the merge gate.
+
+Rejected
+: Running the package builds inside land-check: Docker and an hour of Zed on the lab host before every landing. Keeping the workflows on pull requests beside land-check: a second list of checks, what checks-declared refuses. Making the package proof the only pre-merge proof of src/ changes: the cargo tests run against the installed package (packaging/test/prove.sh) and stay in the release proof on main; a src/ change is therefore proved after it merges - to be revisited if a bad one reaches main.
+
+About
+: composition
+
+Scope
+: rust-ide-one

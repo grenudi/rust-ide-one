@@ -1,5 +1,8 @@
-# This database holds, as tad (creation-guidelines/tad-engine) checks it: every row and every rule, the
-# files in canonical form, and the pages what the data renders to - `make verify`, the one list.
+# The checks are declared once, in the Makefile's land-check (backlog item checks-declared-once): this database as tad
+# checks it - every row and every rule, the files in canonical form, the pages what the data renders to - with tad from
+# its pinned release, its checksum checked. land's local route runs it on the merged tree here; this shallow workflow
+# runs the same on GitHub (`ideal-agent checks-declared` holds it so). The Arch package builds are not checks: they
+# are release steps (arch-package.yml, arch-pieces.yml, arch-zed.yml), run on main and on request.
 name: tad
 on:
   push:
@@ -12,9 +15,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: tad, from its pinned release
-        run: TAD_DEST="$HOME/.local/bin" ./knowledge-base/bin/install-tad.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: tad's SQL engine (DuckDB, pinned), for the named query that renders DESIGN.md
-        run: tad engine
-      - name: Data valid, canonical, pages fresh
-        run: make verify
+      - run: make land-check
