@@ -4,7 +4,7 @@
 use anyhow::{anyhow, Result};
 use argenv_resolve::*;
 use rust_ide_one::broker::default_socket;
-use rust_ide_one::front::{target_dir, Front, Installed};
+use rust_ide_one::front::{target_dir, use_and_prune, Front, Installed, TARGET_LIFETIME};
 use rust_ide_one::languages::Table;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
@@ -36,14 +36,21 @@ contract! {
         key: "agent_build",
         ty: Type::Path,
         env: Some(Env::new("AGENT_BUILD")),
-        summary: "The build home of an agent's run, where a server started for the LSP tool keeps its cargo build folder (else TMPDIR, else /tmp)",
+        summary: "The build home of an agent's run, where a server started for the LSP tool keeps its cargo build folder (else rust-ide-one/lsp under the cache home, never /tmp: a build folder is large; one unused for 14 days is removed by the next server started)",
         ..Input::EMPTY
     };
-    TMPDIR: String = Input {
-        key: "tmpdir",
+    CACHE_HOME: String = Input {
+        key: "cache_home",
         ty: Type::Path,
-        env: Some(Env::new("TMPDIR")),
-        summary: "The temporary folder, the build home when AGENT_BUILD is not set",
+        env: Some(Env::new("XDG_CACHE_HOME")),
+        summary: "The user's cache home (default: .cache in the home), the build home when AGENT_BUILD is not set",
+        ..Input::EMPTY
+    };
+    HOME_DIR: String = Input {
+        key: "home",
+        ty: Type::Path,
+        env: Some(Env::new("HOME")),
+        summary: "The user's home, where the cache home is when it is not given",
         ..Input::EMPTY
     };
     RUN_SERVER: String = Input {
@@ -135,14 +142,32 @@ fn run_server(asked: &Resolution, name: &str) -> Result<()> {
         .servers
         .get(name)
         .ok_or_else(|| anyhow!("the table has no server '{name}' installed"))?;
-    let build = [&Contract::AGENT_BUILD, &Contract::TMPDIR]
-        .iter()
-        .find_map(|input| input.get_from_or_default(asked).filter(|p| !p.is_empty()))
-        .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from);
+    let build = build_home(asked);
+    std::fs::create_dir_all(&build)?;
     let target = target_dir(&build, "lsp", &std::env::current_dir()?);
+    // An unused folder is removed here, so the cache has an end; failing to is no reason to refuse the server.
+    if let Err(error) = use_and_prune(&build, &target, TARGET_LIFETIME) {
+        eprintln!("rust-ide-front: build folders not pruned: {error}");
+    }
     Err(anyhow!(std::process::Command::new(wrapper)
         .env("CARGO_TARGET_DIR", target)
         .exec()))
+}
+
+/// Where a server started for the LSP tool keeps its cargo build folder: an agent's run build home when it has one, else
+/// rust-ide-one/lsp in the user's cache home - on disk, never in /tmp (a tmpfs the build folders filled).
+fn build_home(asked: &Resolution) -> PathBuf {
+    let given = |input: &Input<String>| input.get_from_or_default(asked).filter(|p| !p.is_empty());
+    given(&Contract::AGENT_BUILD)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            given(&Contract::CACHE_HOME)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    PathBuf::from(given(&Contract::HOME_DIR).unwrap_or_default()).join(".cache")
+                })
+                .join("rust-ide-one/lsp")
+        })
 }
 
 /// What rust-ide-compose resolved for the front, from the file RUST_IDE_FRONT_CONFIG names.

@@ -227,7 +227,7 @@ pub struct Mcp {
     input: Option<ChildStdin>,
     incoming: std::sync::mpsc::Receiver<Value>,
     next: u64,
-    /// The bridge's own debug log (what it sent and got from the language server), kept in the workspace so a
+    /// The bridge's own debug log (what it sent and got from the language server), kept beside the workspace (never in it: the bridge watches the workspace and logs its own log's writes) so a
     /// failing proof can show it (backlog clippy-bridge-flake).
     pub log: PathBuf,
 }
@@ -235,7 +235,13 @@ pub struct Mcp {
 impl Mcp {
     pub fn start(mut command: Command, workspace: &Path) -> (Mcp, Duration) {
         let began = Instant::now();
-        let log = workspace.join("bridge.log");
+        let log = workspace.with_file_name(format!(
+            "{}-bridge.log",
+            workspace
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("ws")
+        ));
         let mut child = command
             .current_dir(workspace)
             .process_group(0)

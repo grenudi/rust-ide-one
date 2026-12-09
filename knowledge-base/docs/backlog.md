@@ -1523,7 +1523,7 @@ Status
 : open
 
 Note
-: Seen 2026-12-07 on #48, and 2026-12-08 on #56 and twice on #57 (runs 48128541418 and its re-run): after 246 s the bridge gave rustc's unused_variables warning but no clippy lint (tests/one_settings.rs:80). 3 of 6 CI runs of 2026-12-07/08 failed so, the same trees passed on re-run: not a flake of one run but clippy not finished in 240 s while the file's four proofs run cargo at once. WAIT raised to 600 s with #58's change; if it still fails, serialize the four proofs.
+: 2026-12-09: failed twice in CI at 600 s (only rustc's warning through the bridge, no clippy lint), passed on the third run; not reproduced in 9 local runs (4.4 s each, alone and with the file's other proofs). The bridge's debug log (LOG_LEVEL=DEBUG) is now kept in the workspace and printed on a failure. Lead, unconfirmed: the bridge answers workspace/configuration with one empty object whatever is asked, so flycheck may start under another check command and nothing re-runs it without a save. Read the log at the next failure.
 
 About
 : agent-bridge
@@ -1671,3 +1671,25 @@ Needs
 
 Proof
 : the Arch zed run on a PR passes: zeditor --version from the installed package
+
+
+<a id="lsp-target-in-tmp"></a>
+### LSP build folders filled /tmp: keep them in a disk cache with an end
+
+Status
+: done
+
+Note
+: 2026-12-09: front --run-server fell back to TMPDIR then /tmp (Claude's LSP tool sets neither AGENT_BUILD nor TMPDIR): 8.5 GB in one folder, /tmp 100% full, stopped another builder. Unused folders dropped by hand (1.6 -> 12 GB free). Now AGENT_BUILD, else rust-ide-one/lsp in the cache home; each start marks its folder .last-used and removes siblings named rust-analyzer-* unused 14 days (decision 2026-11-19-large-outputs-on-disk). A live server older than 14 days without a restart could lose its folder and rebuilds.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-09
+
+Needs
+: build
+
+Proof
+: src/front.rs an_unused_build_folder_is_removed_and_a_used_one_kept

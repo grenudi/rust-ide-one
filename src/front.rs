@@ -301,6 +301,41 @@ pub fn target_dir(home: &Path, purpose: &str, root: &Path) -> PathBuf {
     ))
 }
 
+/// How long a server's cargo build folder may stay unused before the next server started for the LSP tool removes it.
+pub const TARGET_LIFETIME: Duration = Duration::from_secs(14 * 24 * 3600);
+
+/// Marks `target` used now (a `.last-used` file inside it, made if the folder is not yet) and removes every other
+/// build folder in `home` whose mark - or, with none, whose own time - is older than `lifetime`: the end of a cache
+/// no run owns (decision 2026-11-19-large-outputs-on-disk; backlog lsp-target-in-tmp). Only folders named
+/// `rust-analyzer-*` are touched.
+pub fn use_and_prune(
+    home: &Path,
+    target: &Path,
+    lifetime: Duration,
+) -> std::io::Result<Vec<PathBuf>> {
+    std::fs::create_dir_all(target)?;
+    std::fs::File::create(target.join(".last-used"))?;
+    let mut removed = Vec::new();
+    for entry in std::fs::read_dir(home)? {
+        let path = entry?.path();
+        let named = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("rust-analyzer-"));
+        if !named || path == target {
+            continue;
+        }
+        let used = std::fs::metadata(path.join(".last-used"))
+            .or_else(|_| std::fs::metadata(&path))
+            .and_then(|m| m.modified())?;
+        if used.elapsed().is_ok_and(|age| age > lifetime) {
+            std::fs::remove_dir_all(&path)?;
+            removed.push(path);
+        }
+    }
+    Ok(removed)
+}
+
 /// The broker program: installed beside the front (one package, two commands), so no path to it is written anywhere.
 fn sibling_broker() -> anyhow::Result<PathBuf> {
     let me = std::env::current_exe()?;
@@ -313,6 +348,39 @@ fn sibling_broker() -> anyhow::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unused_build_folder_is_removed_and_a_used_one_kept() {
+        let home = std::env::temp_dir().join(format!("front-prune-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let make = |name: &str, days_old: u64| {
+            let dir = home.join(name);
+            std::fs::create_dir_all(dir.join("debug")).expect("folder");
+            let mark = std::fs::File::create(dir.join(".last-used")).expect("mark");
+            mark.set_modified(
+                std::time::SystemTime::now() - Duration::from_secs(days_old * 24 * 3600),
+            )
+            .expect("old");
+            dir
+        };
+        let old = make("rust-analyzer-lsp-old", 30);
+        let recent = make("rust-analyzer-lsp-recent", 2);
+        let other = make("not-ours", 30);
+        let target = home.join("rust-analyzer-lsp-now");
+        let removed = use_and_prune(&home, &target, TARGET_LIFETIME).expect("pruned");
+        assert_eq!(removed, vec![old.clone()]);
+        assert!(!old.exists(), "the unused folder is gone");
+        assert!(recent.exists(), "a folder used lately stays");
+        assert!(
+            other.exists(),
+            "a folder not named rust-analyzer-* is never touched"
+        );
+        assert!(
+            target.join(".last-used").exists(),
+            "the folder in use is marked"
+        );
+        let _ = std::fs::remove_dir_all(&home);
+    }
 
     fn tree(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("front-{name}-{}", std::process::id()));
