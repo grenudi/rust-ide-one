@@ -19,7 +19,10 @@ pub const TOOLS: &str = include_str!("../tests/fixtures/bridge-tools.json");
 /// Marks every tool to load upfront in Claude Code, so an agent does not meet a ToolSearch step before the IDE
 /// (`_meta` key `anthropic/alwaysLoad`, code.claude.com/docs/en/mcp "Mark a tool to load upfront or stay deferred").
 fn load_upfront(tools: &mut Value) {
-    for tool in tools["tools"].as_array_mut().expect("the tools list is an array") {
+    for tool in tools["tools"]
+        .as_array_mut()
+        .expect("the tools list is an array")
+    {
         tool["_meta"] = json!({"anthropic/alwaysLoad": true});
     }
 }

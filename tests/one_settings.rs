@@ -81,7 +81,17 @@ fn clippy_shows_through_the_bridge() {
         }
         assert!(
             began.elapsed() < WAIT,
-            "no clippy lint through the bridge: {said}"
+            "no clippy lint through the bridge: {said}\nthe bridge's log, its last 80 lines:\n{}",
+            std::fs::read_to_string(&bridge.log)
+                .unwrap_or_default()
+                .lines()
+                .rev()
+                .take(80)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+                .join("\n")
         );
         std::thread::sleep(Duration::from_secs(3));
     }
