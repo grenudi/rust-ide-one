@@ -71,8 +71,8 @@ the package's front by itself.
 - `ARCH.md` - rust-ide-one as an Arch package and the one shared repository [grenudi]: the decisions and the work, rendered by `tad q arch-doc` (`make render`); change the rows, never the page
 - `KERNEL.md` - the kernel toolset for agents and the IDE: where each kernel tool goes, for the author's review, rendered by `tad q kernel-doc` (`make render`); change the rows, never the page
 - `knowledge-base/` - the tad base: its tables, data, records, queries, pages, research and tools ([its README](knowledge-base/README.md)); `tad.toml` names it, `idealkb.toml` pins the idealkb release it follows
-- `.github/` - CI: `make verify` and the licence check
-- `LICENSE`, `REUSE.toml` - 0BSD for everything written here; what comes from Zed stays GPL/AGPL in grenudi/zed
+- `.github/` - CI: `make verify`
+- `LICENSE` - [0BSD](LICENSE) for everything written here; what comes from Zed stays GPL/AGPL in grenudi/zed
 
 Never at the top: worktrees, build output, logs or notes - they live in the worktree home, `$AGENT_BUILD` and
 the research folders.

@@ -1,9 +1,0 @@
-# The licences of this repository, per path (https://reuse.software/spec-3.3/#reusetoml). Everything written
-# here is 0BSD (the author, 2026-12-02; decision 2026-12-02-licence-0bsd), its text in LICENSE. Anything taken
-# from Zed keeps Zed's GPL/AGPL and lives in grenudi/zed's topics, not here.
-version = 1
-
-[[annotations]]
-path = ["**"]
-SPDX-FileCopyrightText = "2026 grenudi"
-SPDX-License-Identifier = "0BSD"
