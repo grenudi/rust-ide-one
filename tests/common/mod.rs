@@ -227,17 +227,24 @@ pub struct Mcp {
     input: Option<ChildStdin>,
     incoming: std::sync::mpsc::Receiver<Value>,
     next: u64,
+    /// The bridge's own debug log (what it sent and got from the language server), kept in the workspace so a
+    /// failing proof can show it (backlog clippy-bridge-flake).
+    pub log: PathBuf,
 }
 
 impl Mcp {
     pub fn start(mut command: Command, workspace: &Path) -> (Mcp, Duration) {
         let began = Instant::now();
+        let log = workspace.join("bridge.log");
         let mut child = command
             .current_dir(workspace)
             .process_group(0)
+            .env("LOG_LEVEL", "DEBUG")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::from(
+                std::fs::File::create(&log).expect("the bridge log"),
+            ))
             .spawn()
             .expect("the bridge starts");
         let input = child.stdin.take().expect("input");
@@ -257,6 +264,7 @@ impl Mcp {
             input: Some(input),
             incoming,
             next: 1,
+            log,
         };
         mcp.ask(
             "initialize",
