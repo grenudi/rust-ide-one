@@ -17,7 +17,7 @@
 - [Proofs](proofs.md): 33
 - [Questions](questions.md): 35
 - [Research](research.md): 39
-- [Session Log](session_log.md): 18
+- [Session Log](session_log.md): 17
 - [Sources](sources.md): 61
 - [Subjects](subjects.md): 13
 - [Summaries](summaries.md): 10
