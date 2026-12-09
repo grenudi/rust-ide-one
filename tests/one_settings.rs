@@ -81,12 +81,16 @@ fn clippy_shows_through_the_bridge() {
         }
         assert!(
             began.elapsed() < WAIT,
-            "no clippy lint through the bridge: {said}\nthe bridge's log, its last 80 lines:\n{}",
+            "no clippy lint through the bridge: {said}\nthe bridge's log without its file watcher's lines, the last 150:\n{}",
             std::fs::read_to_string(&bridge.log)
                 .unwrap_or_default()
                 .lines()
+                .filter(|l| !l.contains("[watcher]"))
+                .map(|l| l.chars().take(400).collect::<String>())
+                .collect::<Vec<_>>()
+                .into_iter()
                 .rev()
-                .take(80)
+                .take(150)
                 .collect::<Vec<_>>()
                 .into_iter()
                 .rev()
