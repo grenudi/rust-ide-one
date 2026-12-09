@@ -1,0 +1,58 @@
+# Our Zed (packaging/arch/zed-grenudi: grenudi/zed's assembled tag, decision 2026-12-02-zed-through-our-rhizcut) built
+# in a clean Arch container and installed by pacman in another, where zeditor runs. Apart from Arch pieces because a
+# Zed build is far past its 45 minutes: the hosted runner's disk is freed first, and the build's time and size are
+# printed (backlog rust-ide-zed-rhizcut records them). The release is Arch pieces' (it releases every packaging/arch/
+# folder with a new version, then the conveyor builds it); this proves the package before that.
+name: Arch zed
+
+on:
+  pull_request:
+    paths: ['packaging/arch/zed-grenudi/**', '.github/workflows/arch-zed.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arch-zed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: build and prove zed-grenudi
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free the runner's disk (a Zed release build needs tens of GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null || true
+          sudo fallocate -l 16G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile >/dev/null && sudo swapon /mnt/swapfile || true
+          free -g | head -3
+          df -h / | tail -1
+      - name: Build, in a clean Arch container
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          docker run --rm -v "$PWD/packaging/arch/zed-grenudi:/arch:ro" -v "$PWD/out:/out" archlinux:latest bash -euo pipefail -c '
+            pacman -Syu --noconfirm --needed base-devel sudo gettext >/dev/null
+            useradd -m builder
+            echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+            cp -r /arch /home/builder/b && chown -R builder: /home/builder/b
+            sudo -Hu builder bash -euo pipefail -c "cd ~/b && makepkg -s --noconfirm"
+            cp /home/builder/b/*.pkg.tar.zst /out/'
+          echo "build took $(( $(date +%s) - start )) s"
+          ls -l out
+          df -h / | tail -1
+      - name: Installed by pacman in another clean container, and run
+        run: |
+          docker run --rm -v "$PWD/out:/p:ro" archlinux:latest bash -euo pipefail -c '
+            pacman -Syu --noconfirm >/dev/null
+            pacman -U --noconfirm /p/*.pkg.tar.zst >/dev/null
+            pacman -Qi zed-grenudi | grep -E "^(Name|Version|Provides|Conflicts With)"
+            ZED_ALLOW_ROOT=true zeditor --version'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-zed-grenudi
+          path: out/*.pkg.tar.zst

@@ -1,0 +1,86 @@
+# Maintainer: grenudi
+# Zed as our cutting of it (decision 2026-12-02-zed-through-our-rhizcut; backlog rust-ide-zed-rhizcut): grenudi/zed's
+# assembled tag int/zed/LIST/vBASE/N - Zed's stable release BASE with the topics of rhizoid.lists.toml's list LIST
+# carried on it (first: the agents' LSP proxy, Owen Kelly's patch). It takes the place of Arch's zed (provides and
+# conflicts), so rust-ide-one's depends on `zed` is met by it. Arch's PKGBUILD for zed is the base of this one
+# (gitlab.archlinux.org/archlinux/packaging/packages/zed), with the release profile lightened to fit a hosted
+# runner: no debug info, no LTO, 16 codegen units (Arch's: debug 2, thin LTO, 1 unit; thin LTO of the zed binary was killed for memory on a 16 GB runner, 2026-12-08, after 74 min); the build's time and size are in the
+# backlog item. pkgver is the base release, pkgrel the N of the assembled tag.
+# Released from https://github.com/grenudi/rust-ide-one as the tag zed-grenudi-v$pkgver-$pkgrel, served by [grenudi].
+pkgname=zed-grenudi
+pkgver=1.31.0
+pkgrel=1
+pkgdesc='Zed with our topics carried on the stable release (the agents LSP proxy): the editor rust-ide-one runs'
+arch=(x86_64)
+url=https://github.com/grenudi/zed
+license=(GPL-3.0-or-later AGPL-3.0-or-later Apache-2.0)
+depends=(alsa-lib curl fontconfig git glib2 glibc libgcc libstdc++ libxcb libx11 libxkbcommon libxkbcommon-x11
+         'nodejs>=18' npm sqlite vulkan-driver vulkan-icd-loader vulkan-tools wayland zstd)
+makedepends=(cargo cargo-about clang cmake protobuf vulkan-headers vulkan-validation-layers)
+optdepends=('org.freedesktop.secrets: to keep you logged into your Zed account')
+provides=("zed=$pkgver")
+conflicts=(zed zed-editor)
+source=("$pkgname::git+https://github.com/grenudi/zed.git#tag=int/zed/agents/v$pkgver/$pkgrel")
+sha256sums=('SKIP')
+
+_binname=zeditor
+_appid=dev.zed.Zed
+
+_srcenv() {
+	cd "$pkgname"
+	export CARGO_HOME="$srcdir/cargo"
+	export CARGO_PROFILE_RELEASE_DEBUG=0
+	export CARGO_PROFILE_RELEASE_STRIP=true
+	export CARGO_PROFILE_RELEASE_LTO=off
+	export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+	export CARGO_PROFILE_RELEASE_OPT_LEVEL=3
+	CFLAGS+=' -ffat-lto-objects'
+	CXXFLAGS+=' -ffat-lto-objects'
+	RUSTFLAGS+=" --remap-path-prefix $PWD=/"
+	export LIBSQLITE3_SYS_USE_PKG_CONFIG=1
+	export ZSTD_SYS_USE_PKG_CONFIG=1
+}
+
+prepare() {
+	_srcenv
+	cargo fetch --locked --target host-tuple
+	export DO_STARTUP_NOTIFY="true"
+	export APP_ICON="zed"
+	export APP_NAME="Zed"
+	export APP_CLI="$_binname"
+	export APP_ID="$_appid"
+	export APP_ARGS="%U"
+	export BRANDING_LIGHT="#99c1f1"
+	export BRANDING_DARK="#1a5fb4"
+	envsubst < "crates/zed/resources/zed.desktop.in" > $_appid.desktop
+	envsubst < "crates/zed/resources/flatpak/zed.metainfo.xml.in" > $_appid.metainfo.xml
+	sed -i '/@release_info@/d' $_appid.metainfo.xml
+	./script/generate-licenses
+}
+
+build() {
+	_srcenv
+	export ZED_UPDATE_EXPLANATION='Updates are handled by pacman'
+	export RELEASE_VERSION="$pkgver"
+	export PROTOC=/usr/bin/protoc
+	export PROTOC_INCLUDE=/usr/include
+	cargo build --release --frozen --package zed --package cli
+	cp target/release/cli target/release/$_binname
+	target/release/$_binname --completions bash > completions.bash
+	target/release/$_binname --completions fish > completions.fish
+	target/release/$_binname --completions zsh > completions.zsh
+}
+
+package() {
+	depends+=(libasound.so libgio-2.0.so libglib-2.0.so libgobject-2.0.so libgcc_s.so libstdc++.so
+	          libxkbcommon.so libxkbcommon-x11.so libsqlite3.so libzstd.so)
+	cd "$pkgname"
+	install -Dm0755 target/release/cli "$pkgdir/usr/bin/$_binname"
+	install -Dm0755 target/release/zed "$pkgdir/usr/lib/zed/zed-editor"
+	install -Dm0644 -t "$pkgdir/usr/share/applications/" "$_appid.desktop"
+	install -Dm0644 -t "$pkgdir/usr/share/metainfo/" "$_appid.metainfo.xml"
+	install -Dm0644 crates/zed/resources/app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/zed.png"
+	install -Dm0644 completions.bash "$pkgdir/usr/share/bash-completion/completions/$_binname"
+	install -Dm0644 completions.fish "$pkgdir/usr/share/fish/vendor_completions.d/$_binname.fish"
+	install -Dm0644 completions.zsh "$pkgdir/usr/share/zsh/site-functions/_$_binname"
+}
