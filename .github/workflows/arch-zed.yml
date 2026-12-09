@@ -51,7 +51,7 @@ jobs:
             pacman -Syu --noconfirm >/dev/null
             pacman -U --noconfirm /p/*.pkg.tar.zst >/dev/null
             pacman -Qi zed-grenudi | grep -E "^(Name|Version|Provides|Conflicts With)"
-            zeditor --version'
+            ZED_ALLOW_ROOT=true zeditor --version'
       - uses: actions/upload-artifact@v4
         with:
           name: arch-zed-grenudi
