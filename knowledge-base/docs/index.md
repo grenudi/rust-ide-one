@@ -3,7 +3,7 @@
 # Index
 
 - [Answers](answers.md): 140
-- [Backlog](backlog.md): 75
+- [Backlog](backlog.md): 76
 - [Changes](changes.md): 19
 - [Composed Pages](composed_pages.md): 0
 - [Decisions](decisions.md): 52
