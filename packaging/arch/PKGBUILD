@@ -9,7 +9,7 @@
 # folder, ~/.local/share/rust-ide-one) stays the user's.
 # Released from https://github.com/grenudi/rust-ide-one as the tag v$pkgver-$pkgrel, served by [grenudi].
 pkgname=rust-ide-one
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='One composed Rust IDE for people and agents: Zed, rust-analyzer, the language servers and the agents bridge'
 arch=('x86_64')
