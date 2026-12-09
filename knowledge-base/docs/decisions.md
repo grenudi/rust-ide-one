@@ -18,7 +18,7 @@ Why
 : The author, 2026-12-02 (relayed by the Top Coordinator): 'where currently we dont have a place where to place rust-ide-one records, well, now we do, since we made that repo and it can get proper ikb system of its own (the right way, with latest improvements, organizings and so on, with consultation from our steward or something)'. The steward's structure review (2026-12-02): README map and folder READMEs, CI on make verify, the subjects sharpened, the IDE records to move (ideal-agent's 2026-11-17-one-home-for-agent-know-how: a project's domain stays in its own data).
 
 Rejected
-: Keeping the IDE records in ideal-agent's base: they are this project's domain, there only because this repository did not exist yet. A subject for the author's words: they are a kind of record, not a thing records are about. A layout check in CI now: ideal-agent's layout-check has no pinned install another repository can run (raised to ideal-agent's builder). Copying a licence check here: idealkb is asked to lay one for every base.
+: Keeping the IDE records in ideal-agent's base: they are this project's domain, there only because this repository did not exist yet. A subject for the author's words: they are a kind of record, not a thing records are about. A layout check in CI now: ideal-agent's layout-check has no pinned install another repository can run (raised to ideal-agent's builder).
 
 About
 : composition
@@ -142,31 +142,6 @@ About
 : composition
 
 
-<a id="2026-12-02-licence-0bsd"></a>
-### 2026-12-02-licence-0bsd
-
-Date
-: 2026-12-02
-
-Brief
-: rust-ide-one is 0BSD: LICENSE holds its text, REUSE.toml covers every path; what comes from Zed keeps GPL/AGPL in grenudi/zed's topics
-
-Decision
-: Everything written here is 0BSD (LICENSE, REUSE.toml with SPDX-License-Identifier 0BSD, copyright 2026 grenudi). Code taken from Zed is not placed here: it keeps Zed's GPL/AGPL and lives in grenudi/zed's topics.
-
-Why
-: The author, 2026-12-02 (turn 2026-12-02-133109), after the three were explained: yes to 0BSD, 'more prefferable for our work than what we chose before'.
-
-Rejected
-: MIT OR Apache-2.0 (the commons' choice so far): the author prefers 0BSD. GPL-3.0, to match Zed: the composition's own files need not carry Zed's terms; Zed's code stays in its fork under its own.
-
-About
-: composition
-
-Tracked by
-: rust-ide-one-licence
-
-
 <a id="2026-12-02-the-base-in-knowledge-base"></a>
 ### 2026-12-02-the-base-in-knowledge-base
 
@@ -177,7 +152,7 @@ Brief
 : The base lives in knowledge-base/, named by the root tad.toml; the repository's root is left for the IDE's own files
 
 Decision
-: git mv of tables.toml, data/, records/, queries/, docs/, research/ and bin/ into knowledge-base/; tad.toml at the root with base = "knowledge-base"; idealkb.toml (the pin), AGENTS.md (pointing in), CLAUDE.md (@AGENTS.md, @knowledge-base/AGENTS.md), README, Makefile, LICENSE, REUSE.toml and .github/ stay at the root; knowledge-base/AGENTS.md holds idealkb's part and knowledge-base/README.md its map. tad 0.8.0 pinned (knowledge-base/bin/install-tad.sh); ikb 0.8.0 is needed to find the base from the root (idealkb's install-ikb.sh still pins 0.6.1: asked of its owner). Followed idealkb 0.31.0 in the same change.
+: git mv of tables.toml, data/, records/, queries/, docs/, research/ and bin/ into knowledge-base/; tad.toml at the root with base = "knowledge-base"; idealkb.toml (the pin), AGENTS.md (pointing in), CLAUDE.md (@AGENTS.md, @knowledge-base/AGENTS.md), README, Makefile, LICENSE and .github/ stay at the root; knowledge-base/AGENTS.md holds idealkb's part and knowledge-base/README.md its map. tad 0.8.0 pinned (knowledge-base/bin/install-tad.sh); ikb 0.8.0 is needed to find the base from the root (idealkb's install-ikb.sh still pins 0.6.1: asked of its owner). Followed idealkb 0.31.0 in the same change.
 
 Why
 : The author, 2026-12-02 (turn 2026-12-02-141941): 'yes, that makes sense ... maybe it will be more informative to keep the ful name - knowledge-base for the folder'. idealkb decisions 2026-12-02-a-base-may-live-in-a-folder and 2026-12-02-the-base-key-is-tads (v0.31.0, tad 0.8.0). Checked: tad check and make verify from the root and from inside knowledge-base/; tad 0.8.0 checks ideal-agent, docs and walleye's base unchanged.

@@ -14,7 +14,16 @@ Says
 : The design was redone on 2026-12-03 with one-research's ways and is rows of this base, rendered as DESIGN.md (decision 2026-12-03-the-design-as-rows, superseding the draft 2026-12-03-the-composition-design): 14 parts each answering the same questions, their limits with owners, eight proofs, eleven open questions. Every version is flake.lock's, every place has one declarer, the composition is built at install and run from it, and one rust-analyzer.toml is read as rust-analyzer's user settings with no client options (2026-12-03-every-answer-from-its-owner); limits are owned (2026-12-03-the-composition-limits-have-owners); Zed's lab server follows the author's client until the rhizcut (2026-12-03-zed-server-follows-the-client). Research rust-ide-design-after-ways. Waiting on the author's review; then rust-ide-repository (rank 1).
 
 Condenses
-: 2026-12-02-composition-is-rust-ide-one, 2026-12-02-ide-records-moved-here, 2026-12-02-its-own-tad-base, 2026-12-02-licence-0bsd, 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server, 2026-12-02-rust-ide-research, 2026-12-02-the-base-in-knowledge-base, 2026-12-03-design-before-build, 2026-12-03-every-answer-from-its-owner, 2026-12-03-the-composition-design, 2026-12-03-the-composition-limits-have-owners, 2026-12-03-the-design-as-rows, rust-ide-composition-looked-around, rust-ide-design-after-ways, rust-ide-landscape
+: 2026-12-02-composition-is-rust-ide-one, 2026-12-02-ide-records-moved-here, 2026-12-02-its-own-tad-base, 2026-12-02-one-rust-ide-zed-base-agents-through-its-language-server, 2026-12-02-rust-ide-research, 2026-12-02-the-base-in-knowledge-base, 2026-12-03-design-before-build, 2026-12-03-every-answer-from-its-owner, 2026-12-03-the-composition-design, 2026-12-03-the-composition-limits-have-owners, 2026-12-03-the-design-as-rows, rust-ide-composition-looked-around, rust-ide-design-after-ways, rust-ide-landscape
+2026-12-03-the-bridge-patched-then-tried, rust-ide-rename-measured
+2026-12-03-proper-ide-research, 2026-12-03-the-features-are-rows-visual-studio-the-reference, rust-ide-visual-studio-reference
+2026-12-03-toml-through-tombi-from-the-owners-schemas, rust-ide-toml-schemas-measured
+2026-12-03-scale-is-three-owners-one-rule, rust-ide-scale-measured
+2026-12-03-font-lilex-now-iosevka-narrow, rust-ide-fonts-compared
+2026-12-03-each-kind-gets-its-pinned-server, rust-ide-languages-measured
+2026-12-03-every-code-agent-gets-the-ide-by-a-lazy-front, rust-ide-agents-use-the-ide
+2026-12-03-agents-as-threads-in-one-zed, 2026-12-03-agents-as-zed-threads-design, 2026-12-03-the-composition-declares-the-claude-agent, 2026-12-03-threads-are-peers-and-run-unasked, 2026-12-03-threads-design-accepted-with-defaults, 2026-12-03-threads-login-and-peers, 2026-12-03-threads-step-1-done, 2026-12-03-threads-trial-step-1, ide-threads-adapter-trial, ide-threads-claude-agent-dropped, ide-threads-looked-around, ide-threads-signed-in-checks, ide-threads-thread-login-and-peers
+2026-12-03-kernel-is-a-pack-of-the-one-composition, 2026-12-03-kernel-python-tools-are-not-ours, 2026-12-03-kernel-tools-by-when-they-help, 2026-12-03-kernel-toolset-research, 2026-12-03-kernel-trailers-assisted-by, kernel-checks-measured, kernel-pack-prior-art, kernel-tools-how-they-are-used, sashiko-free-and-where-it-sends
 
 
 ### Row 2
