@@ -328,3 +328,21 @@ Rejected
 
 About
 : ide-agents-use
+
+---
+
+
+<a id="2026-12-09-licence-said-once"></a>
+### Licence said once (practice licence-said-once): REUSE and the licence check removed
+
+Entry date
+: 2026-12-09
+
+Done
+: LICENSE was already 0BSD and Cargo.toml says 0BSD. Removed REUSE.toml, knowledge-base/bin/check-licences.sh and its step in tad.yml; README says the licence once. PKGBUILDs of others' software keep their fields (kconfig-lsp, nil, dts-lsp, checkmake, mcp-language-server, zed-grenudi). The author's ask and go of 2026-12-09, relayed by b-ia-zbe.
+
+Considered
+: check-licences.sh is an idealkb generic file: the pin job may lay it back until ideal-knowledge-base releases its removal; unwired it is harmless; delete it again then. Its mentions in knowledge-base/README.md and bin/README.md are laid by the same release.
+
+About
+: composition
