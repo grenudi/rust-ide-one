@@ -485,6 +485,18 @@ The broker names a bridge's CARGO_TARGET_DIR by the repository's common git fold
 
 </details>
 
+**One rust-analyzer per repository serves its worktrees, driven by an LSP client of our own in the broker, not by mcp-language-server** (`2026-12-24-the-broker-speaks-lsp-itself`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The broker keys a rust-analyzer by the repository's common git folder. A call's worktree is joined with workspace/didChangeWorkspaceFolders when first asked for, and left when it is deleted or unasked for ten minutes; the server ends when none is left. Requests of several agents go at once, told apart by id; each answer keeps only places inside the caller's worktree (a path dependency outside it is kept and named). rust-analyzer watches the files itself (files.watcher = server, agents' settings). The six tools keep their names, arguments and words, so the proofs of 0.1.4 (tests/by_name.rs, front, rename_after_edit, bridge_ends, one_settings) hold it to today's behaviour; new ones: two worktrees with different text each answered from its own, a slow diagnostics that holds up nobody, a rename that touches one worktree only. mcp-language-server stays for the other kinds until they are moved, then its package goes.
+
+*Why.* Memory: 21 GB of swap on the author's machine was mostly one rust-analyzer per worktree; three in one server cost what one does. Time: joining takes 4 to 11 s. The bridge would have to be rewritten to be shared (one message at a time, one folder), it is unmaintained since 2025-06, and we carry five patches on it, about 900 lines.
+
+*Rejected.* A sixth patch that gives mcp-language-server several folders and concurrency: the larger half of a program nobody maintains, in Go. rust-analyzer-mcp (zeenix): one workspace per process too, and returns edits the agent must apply. lspmux: shares one server among editors, by the same root; it does not join worktrees. One server per machine for all repositories: one crash or reload for everybody, and nothing saved, since repositories share few crates at one version.
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.
@@ -923,10 +935,10 @@ One item at a time, each landed and read back before the next; each is done when
 
 ```mermaid
 flowchart TD
+  one_server_per_repository["one-server-per-repository"]
   references_in_fresh_worktrees["references-in-fresh-worktrees"]
   servers_below_the_desk["servers-below-the-desk"]
   lsp_tool_shares_bridges["lsp-tool-shares-bridges"]
-  one_server_per_repository["one-server-per-repository"]
   outside_files_name_schemas["outside-files-name-schemas"]
   rust_ide_effective_config["rust-ide-effective-config"]
   rust_ide_acp_lsp_upstream["rust-ide-acp-lsp-upstream"]
@@ -953,14 +965,14 @@ flowchart TD
   rust_ide_zed_rhizcut --> rust_ide_zed_arch_package
 ```
 
-1. **references-in-fresh-worktrees** - The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
+1. **one-server-per-repository** - One rust-analyzer serves all worktrees of a repository, each agent answered from its own worktree's files
+   *Proof:* not written: two worktrees of one repository with different text, one rust-analyzer, each caller answered from its own; a slow diagnostics in one holds up no reference in the other
+2. **references-in-fresh-worktrees** - The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
    *Proof:* references-in-fresh-worktrees
-2. **servers-below-the-desk** - Agents' language servers run below every program of the machine's person, with two cargo jobs each
+3. **servers-below-the-desk** - Agents' language servers run below every program of the machine's person, with two cargo jobs each
    *Proof:* servers-below-the-desk
-3. **lsp-tool-shares-bridges** - Claude Code's LSP tool uses the broker's rust-analyzer instead of starting one per session
+4. **lsp-tool-shares-bridges** - Claude Code's LSP tool uses the broker's rust-analyzer instead of starting one per session
    *Proof:* not written: two sessions' LSP tools on one project hold one rust-analyzer
-4. **one-server-per-repository** - Whether one rust-analyzer can serve all worktrees of a repository, each answered from its own files
-   *Proof:* not written: two worktrees of one repository answered by one server, each with its own file's text
 5. **outside-files-name-schemas** - plugin/hooks/hooks.json and the rust-analyzer settings name the schema of the program that reads them
    *Proof:* not written: every key of settings/rust-analyzer*.toml is in rust-analyzer --print-config-schema, and a misspelt one fails
 6. **rust-ide-effective-config** - rust-analyzer cannot be asked its effective settings, only read from its log: the missing question, prepared as an upstream item for rust-lang/rust-analyzer
@@ -1067,5 +1079,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `references-none-causes`, `worktrees-in-one-server` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `one-server-measured`, `references-none-causes` (`tad q row --id ID`).*
 
