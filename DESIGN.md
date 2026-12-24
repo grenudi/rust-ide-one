@@ -473,6 +473,20 @@ The broker and rust-ide-front --run-server start a server through nice -n 40 ion
 
 </details>
 
+**The broker's LSP client is built on lsp-server (framing) and gen-lsp-types (types), rust-analyzer's own crates; ours is only the sharing: joining worktrees and keeping callers apart** (`2026-12-24-lsp-from-rust-analyzers-own-crates`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+Ours to write: which worktrees a server holds, when one joins and leaves, readiness after a join, whose answer is whose, and the six tools. Not ours: messages, framing, types.
+
+Proofs added at the Top's word: when the server crashes or hangs, every agent waiting on it is told "not ready" and none "none", and the next call starts a new one; a worktree whose manifest or sources are broken changes no answer in another. mcp-language-server's way stays reachable by one setting (RUST_IDE_BROKER_SHARED=false) until the new one has served a day of work.
+
+*Why.* The Top asked whether others had been looked at; the earlier decision set lspmux aside unread. Read now, its reason holds, and the crates take the protocol off our hands.
+
+*Rejected.* lspmux: one root per server, by its key; and EUPL-1.2 code cannot go into a 0BSD work. mcpls: roots fixed at the start (its issue 986); giving it joining and per-caller answers is a change through 180,000 lines and its security model, yet it is the one to offer our findings to, and to look at again when 986 is closed. agent-lsp: joins folders, but for one session, in Go, and says nothing of whose worktree an answer is from. async-lsp: an older types crate and an async runtime for one child process. lsp-types: dormant.
+
+</details>
+
 **All worktrees of a repository share one cargo build folder for agents' servers; a folder unused for 14 days is removed** (`2026-12-24-one-build-folder-per-repository`)
 
 <details><summary>the decision, why, and what was rejected</summary>
@@ -1079,5 +1093,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `one-server-measured`, `references-none-causes` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `lsp-clients-surveyed`, `one-server-measured`, `references-none-causes` (`tad q row --id ID`).*
 

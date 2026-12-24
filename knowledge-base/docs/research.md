@@ -1217,3 +1217,30 @@ Material
 
 Supersedes
 : worktrees-in-one-server
+
+
+<a id="lsp-clients-surveyed"></a>
+### lsp-clients-surveyed
+
+Date
+: 2026-12-24
+
+Brief
+: No ready program shares one server among worktrees with callers kept apart; the protocol's framing and types come from rust-analyzer's own crates, lsp-server and gen-lsp-types
+
+Question
+: What do others have for sharing one rust-analyzer among many worktrees, and for speaking LSP as a client in Rust?
+
+Found
+: Read from their sources and crates.io on 2026-12-24.
+Programs:
+- lspmux 0.3.0 (codeberg.org/p2502/lspmux, formerly ra-multiplex; last commit 2026-03-11; EUPL-1.2): shares one server among editors with the same root. Its key is server, arguments, environment and ONE workspace root (src/instance.rs, InstanceKey); more than one workspace folder is "not supported" (src/client.rs, select_workspace_root); it drops the server's own requests. Worktrees would still get a server each.
+- mcpls 0.11.0 (github.com/bug-ops/mcpls; commits the same day; MIT or Apache-2.0; 180,000 lines of Rust): MCP to LSP, 31 tools, waits for indexing. Roots are fixed at the start: its open issue 986 says workspace/didChangeWorkspaceFolders is never sent. Answers are not kept to a caller's worktree.
+- agent-lsp 0.30.1 (github.com/blackwell-systems/agent-lsp; 2026-12-23; Go, MIT): can add and remove a folder while it runs, by a tool the agent calls; the folder is the session's, answers are not kept to a caller's worktree, and no rust-analyzer status or check on demand is read. Its shared daemons are one per root and language too (internal/lsp/manager.go, FindRunningDaemon(rootDir, languageID)).
+Crates:
+- lsp-server 0.10.0 (rust-analyzer's own; 2026-10-08; MIT or Apache-2.0): Message, Request, Response, Notification and their framing, Message::read and Message::write over any reader and writer, no async. Fits a client as well as a server.
+- gen-lsp-types 0.11.0 (2026-07-28; MIT): the types generated from the official metamodel; rust-analyzer uses it since it left lsp-types.
+- lsp-types 0.97.0: no release since 2024-06-04. async-lsp 0.2.4 (2026-04-24): has a client main loop, but on lsp-types 0.95 and an async runtime, which our broker, made of threads, has not. tower-lsp-server: servers only. lsp-client and async-lsp-client: under 300 downloads in three months, last released 2025.
+
+About
+: agent-bridge

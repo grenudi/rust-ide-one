@@ -6,7 +6,7 @@
 - [Backlog](backlog.md): 80
 - [Changes](changes.md): 19
 - [Composed Pages](composed_pages.md): 0
-- [Decisions](decisions.md): 57
+- [Decisions](decisions.md): 58
 - [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Kinds](kinds.md): 7
@@ -16,7 +16,7 @@
 - [Plain](plain.md): 47
 - [Proofs](proofs.md): 35
 - [Questions](questions.md): 35
-- [Research](research.md): 43
+- [Research](research.md): 44
 - [Session Log](session_log.md): 18
 - [Sources](sources.md): 61
 - [Subjects](subjects.md): 13
