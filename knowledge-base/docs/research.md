@@ -1244,3 +1244,22 @@ Crates:
 
 About
 : agent-bridge
+
+
+<a id="shared-build-folder-lies"></a>
+### shared-build-folder-lies
+
+Date
+: 2026-12-24
+
+Brief
+: In a build folder that worktrees share, cargo gives one worktree's check result and build script output for another's crate of the same name
+
+Question
+: Is one cargo build folder for all worktrees of a repository safe?
+
+Found
+: No. Found by the review of 0.2.0 and reproduced on 0.1.4, 2026-12-24. Through the tools: a fresh worktree whose code does not compile (E0382) was answered 'No diagnostics found' after the other worktree's check had passed (tests/by_name.rs, a_sound_and_a_broken_worktree_are_each_told_their_own_truth_in_every_order). With cargo alone (1.100): two folders with a crate of one name, a build.rs each, one CARGO_TARGET_DIR: the second got the first's generated file, under the same hash. Cargo names a workspace's own crate by its place inside the workspace, not by the workspace's path, and judges it by the files' times. Of our repositories lab-tools (osfact/build.rs) has such a script. Crates from a registry are the same for all.
+
+About
+: agent-bridge

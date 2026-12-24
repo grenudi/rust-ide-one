@@ -2,6 +2,7 @@
 //! lazy front agents' sessions load.
 pub mod author_settings;
 pub mod broker;
+pub mod builds;
 pub mod by_name;
 pub mod compdb;
 pub mod compose;

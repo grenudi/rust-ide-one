@@ -1871,3 +1871,65 @@ Scope
 
 Tracked by
 : one-server-per-repository
+
+
+<a id="2026-12-24-a-build-folder-begins-from-a-siblings"></a>
+### 2026-12-24-a-build-folder-begins-from-a-siblings
+
+Date
+: 2026-12-24
+
+Brief
+: Each workspace has a build folder of its own, begun with its repository's last used one's third-party builds and nothing else
+
+Decision
+: src/builds.rs: a new folder copies (cp --reflink=auto) from the last used sibling no cargo is writing to, held by cargo's own locks, the builds of third-party crates: those cargo metadata gives a source, that need no crate built from a path, share their name with none, and whose recorded sources (rustc's .d files) are the very ones this worktree has the crate from, so that a sibling's fork by path is not taken for the crate of its name. A macro with a build script is left out: it may keep a path into the sibling's folder. Only the layout known here is read (PROFILE/build/CRATE, or TRIPLE/PROFILE/build/CRATE); anything else is left out. The folder is both cargo's target and build directory (CARGO_TARGET_DIR, CARGO_BUILD_BUILD_DIR), whatever the repository or machine sets. It is made under a name of its own and renamed whole. A gone workspace's folder is removed at the next start, but the last used one stays to begin from; a repository's folders go after 14 days unused. Known limit: a third-party build script that reads an environment variable without telling cargo (rerun-if-env-changed) keeps the sibling's value when the two worktrees' [env] differ; cargo does the same within one folder when that setting changes.
+
+Why
+: Shared folders gave false verdicts (research shared-build-folder-lies); empty ones cost up to 109 s before the first answer.
+
+Rejected
+: One shared folder with the checks alone kept apart (a cargo wrapper by the variable CARGO): a build script's output still crosses. Copying all and taking the repository's own crates out: the first draft; its review reproduced three ways in which something of ours was not foreseen and crossed (a set build.target, build.build-dir, an optional path crate the other worktree does not use). No copy at all: sound, as 0.1.3 is, and up to 109 s before the first answer, when agents go back to grep. Hard links: cargo writes some files in place.
+
+About
+: agent-bridge
+
+Research
+: shared-build-folder-lies
+
+Supersedes
+: 2026-12-24-one-build-folder-per-repository
+
+Scope
+: the broker's bridges
+
+Tracked by
+: references-in-fresh-worktrees
+
+
+<a id="2026-12-24-review-and-packaged-proof-before-a-release"></a>
+### 2026-12-24-review-and-packaged-proof-before-a-release
+
+Date
+: 2026-12-24
+
+Brief
+: No release goes out before a review of its change, and none is handed to the author before the core proofs passed on the released package's own files
+
+Decision
+: Before a version bump lands: a review by the programmer role of the whole change, every finding fixed or answered. After the release, before the author is given a line: tests/by_name.rs run against the package's own files. Its core is a_sound_and_a_broken_worktree_are_each_told_their_own_truth_in_every_order. A release found wrong is marked a pre-release, which grenudi/arch-repository does not take, and the repository is run again; it then serves the newest sound one.
+
+Why
+: The Top, 2026-12-24: twice the author was given a line and twice it was taken back; the third shall hold. 0.1.3 and 0.1.4 were released with every proof passing; trying the first on a real lab, and the review after the second, found what the proofs had not asked.
+
+Rejected
+: Deleting a wrong release: whoever has it could no longer see what it was and why it was withdrawn.
+
+About
+: agent-bridge
+
+Scope
+: rust-ide-one's owner
+
+Tracked by
+: references-in-fresh-worktrees

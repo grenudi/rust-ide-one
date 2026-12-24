@@ -894,3 +894,28 @@ Backlog
 
 Day
 : 2026-12-24
+
+
+<a id="build-folder-begins-from-siblings"></a>
+### build-folder-begins-from-siblings
+
+Proves
+: With real cargo, a broken worktree whose build folder begins from a sound one's is told its own error, with a target set, a machine-wide build-dir, a path crate only the sibling uses, a fork by path in the sibling and eight starts at once; a macro that keeps its build script's path is built anew; no third-party crate is compiled again
+
+Part
+: target-dir
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/builds.rs
+
+State
+: passing
+
+Backlog
+: references-in-fresh-worktrees
+
+Day
+: 2026-12-24

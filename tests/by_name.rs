@@ -181,16 +181,6 @@ fn a_call_follows_its_caller_out_of_a_deleted_worktree() {
         text.contains(&lab.join("tools/dtb/src/main.rs").display().to_string()),
         "{text}"
     );
-    let built: Vec<_> = std::fs::read_dir(base.join("bridge-build"))
-        .expect("the build home")
-        .flatten()
-        .filter(|d| d.path().join("debug").exists())
-        .map(|d| d.file_name())
-        .collect();
-    assert!(
-        built.len() <= 1,
-        "the lab and its worktree build in one folder: {built:?}"
-    );
 }
 
 #[test]
@@ -245,5 +235,95 @@ fn the_plugins_hook_tells_the_front_the_callers_folder() {
     assert_eq!(
         answer["hookSpecificOutput"]["updatedInput"],
         json!({"symbolName": "x", "callerFolder": "/w"})
+    );
+}
+
+/// The core of what an agent must be able to trust: of two worktrees of one repository, a sound and a broken one, each is
+/// told its own truth - whichever was written first (cargo judges by the files' times), whichever is asked first, and
+/// again after the two have changed roles. Each age and order has a repository and a broker of its own.
+#[test]
+fn a_sound_and_a_broken_worktree_are_each_told_their_own_truth_in_every_order() {
+    const SOUND: &str = "pub fn boot_image() -> usize {\n    vec![1].len()\n}\n";
+    const BROKEN: &str =
+        "pub fn boot_image() -> usize {\n    let v = vec![1];\n    drop(v);\n    v.len()\n}\n";
+    let steps = |tree: &Path| tree.join("procedures/steps/src/lib.rs");
+    std::thread::scope(|scope| {
+        for (n, (sound_written_first, sound_asked_first)) in
+            [(true, true), (true, false), (false, true), (false, false)]
+                .into_iter()
+                .enumerate()
+        {
+            scope.spawn(move || {
+                let (base, fresh) = fresh_worktree(&format!("truth-{n}"));
+                let lab = base.join("lab");
+                let set = |sound: &Path, broken: &Path| {
+                    let mut texts = [(steps(sound), SOUND), (steps(broken), BROKEN)];
+                    if !sound_written_first {
+                        texts.reverse();
+                    }
+                    for (file, text) in texts {
+                        write(&file, text);
+                        std::thread::sleep(std::time::Duration::from_millis(1100));
+                    }
+                };
+                set(&lab, &fresh);
+                let broker = BrokerEnv::new(&base);
+                let (mut front, _) = common::Mcp::start(broker.front(), &lab);
+                let mut told = |sound: &Path, broken: &Path, when: &str| {
+                    let mut order = [(sound, true), (broken, false)];
+                    if !sound_asked_first {
+                        order.reverse();
+                    }
+                    for (tree, is_sound) in order {
+                        let asked = json!({"filePath": steps(tree)});
+                        let (error, text) = call(&mut front, "diagnostics", asked);
+                        let at = format!("{when}, written first: sound {sound_written_first}, asked first: sound {sound_asked_first}");
+                        assert!(!error && !text.contains("NOT COMPLETE"), "{at}: {text}");
+                        assert_eq!(text.contains("E0382"), !is_sound, "{at}: {text}");
+                        assert_eq!(text.starts_with("No diagnostics found"), is_sound, "{at}: {text}");
+                    }
+                };
+                told(&lab, &fresh, "at first");
+                told(&lab, &fresh, "asked again");
+                set(&fresh, &lab);
+                told(&fresh, &lab, "roles changed");
+            });
+        }
+    });
+}
+
+#[test]
+fn what_a_worktrees_own_build_script_makes_is_in_no_other_worktree() {
+    let (base, fresh) = fresh_worktree("own-build");
+    let lab = base.join("lab");
+    for (tree, made) in [(&lab, "from_the_lab"), (&fresh, "from_the_fresh")] {
+        let steps = tree.join("procedures/steps");
+        write(
+            &steps.join("build.rs"),
+            &format!("fn main() {{\n    let out = std::env::var(\"OUT_DIR\").unwrap();\n    std::fs::write(format!(\"{{out}}/made.rs\"), \"pub fn {made}() -> u32 {{ crate::made_use() }}\").unwrap();\n    println!(\"cargo:rerun-if-changed=build.rs\");\n}}\n"),
+        );
+        write(
+            &steps.join("src/lib.rs"),
+            "include!(concat!(env!(\"OUT_DIR\"), \"/made.rs\"));\n\npub fn made_use() -> u32 {\n    1\n}\n",
+        );
+    }
+    let broker = BrokerEnv::new(&base);
+    let (mut front, _) = common::Mcp::start(broker.front(), &lab);
+    let mut ask = |tree: &Path| {
+        let place = tree.join("procedures/steps");
+        let (error, text) = call(
+            &mut front,
+            "references",
+            json!({"symbolName": "made_use", "path": place}),
+        );
+        assert!(!error, "{text}");
+        text
+    };
+    let text = ask(&lab);
+    assert!(text.contains("from_the_lab"), "{text}");
+    let text = ask(&fresh);
+    assert!(
+        text.contains("from_the_fresh") && !text.contains("from_the_lab"),
+        "{text}"
     );
 }
