@@ -869,3 +869,28 @@ Backlog
 
 Day
 : 2026-12-24
+
+
+<a id="one-server-per-repository"></a>
+### one-server-per-repository
+
+Proves
+: Worktrees of one repository in one rust-analyzer: each answered from its own files, an edit just made included; a broken manifest or source changes nothing for another and keeps none out; a killed server is not ready for who waits, and the next question starts another; a worktree that is gone leaves
+
+Part
+: bridge
+
+Stage
+: running
+
+Lives
+: grenudi/rust-ide-one tests/shared_server.rs
+
+State
+: passing
+
+Backlog
+: one-server-per-repository
+
+Day
+: 2026-12-24

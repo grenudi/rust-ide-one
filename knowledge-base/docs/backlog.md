@@ -1758,10 +1758,10 @@ Rank
 ### One rust-analyzer serves all worktrees of a repository, each agent answered from its own worktree's files
 
 Status
-: open
+: in-progress
 
 Note
-: Measured and decided 2026-12-24 (research one-server-measured, decision 2026-12-24-the-broker-speaks-lsp-itself). Next, in this order: an LSP client in Rust (src/lsp.rs: many requests at once, readiness, the check on demand - from the bridge's patch), references and definition through it for several worktrees with the proofs that fail first; then hover, diagnostics, rename_symbol, edit_file; then the switch, for 0.2.0.
+: Measured and decided 2026-12-24 (research one-server-measured, lsp-clients-surveyed; decisions the-broker-speaks-lsp-itself, lsp-from-rust-analyzers-own-crates). Built and proved against the real rust-analyzer, not yet used by the broker: src/lsp.rs (many askers on one server; crash and hang are not ready for all) and src/shared.rs (worktrees join and leave; one whose manifest cargo cannot read stays out, since rust-analyzer goes on with what it has while any workspace does not load: reload.rs, switch_workspaces). Next: references and definition with today's words on it, then hover, diagnostics, rename_symbol, edit_file; the broker's switch RUST_IDE_BROKER_SHARED, off until every proof of 0.1.4 passes with it; then 0.2.0. Known: while one worktree joins (4 to 11 s) the others wait too.
 
 About
 : agent-bridge
@@ -1773,7 +1773,7 @@ Needs
 : build
 
 Proof
-: not written: two worktrees of one repository with different text, one rust-analyzer, each caller answered from its own; a slow diagnostics in one holds up no reference in the other
+: one-server-per-repository
 
 Rank
 : 1
