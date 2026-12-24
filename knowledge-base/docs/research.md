@@ -1192,3 +1192,28 @@ Found
 
 About
 : agent-bridge
+
+
+<a id="one-server-measured"></a>
+### one-server-measured
+
+Date
+: 2026-12-24
+
+Brief
+: One rust-analyzer held three lab-tools worktrees in 1.8 GiB, one alone 2.0; a worktree joins in 4 to 11 s, and references stay in their own worktree
+
+Question
+: Can one rust-analyzer serve all worktrees of a repository, joined and left while it runs, each answered from its own files?
+
+Found
+: lab-tools, three fresh worktrees of one commit, our settings (build scripts and proc macros on, no check), RAM and swap of the server and its proc-macro servers, a quiet machine (load 0.3), one run, 2026-12-24. Start with one: ready after 14 s, 1855 MiB, 2024 after the answers. A second by workspace/didChangeWorkspaceFolders: 4 s, 1665 MiB, 1671 after. A third: 11 s, 1609 MiB, 1758 after. The second removed: 5 s, 1748 MiB, 1819 after. The struct Repository was found once per worktree, each with 3 references, all in the same worktree; after the removal the second's was gone. The night before two worktrees of different commits held 2118 MiB against 1658 for one (load 50, macros off). Servers of their own: 1.6 to 2.0 GiB each. Not tried: worktrees far apart, a changed manifest in one while another asks, memory after many joins and leaves. mcp-language-server cannot be shared: its stdio server (mcp-go 0.25.0, server/stdio.go) answers one message at a time, its watcher holds one workspacePath, and it opens every file of it.
+
+About
+: agent-bridge
+
+Material
+: research/agent-bridge/2026-12-24/
+
+Supersedes
+: worktrees-in-one-server

@@ -1802,3 +1802,37 @@ Scope
 
 Tracked by
 : rust-ide-bridge-build-folders-end
+
+
+<a id="2026-12-24-the-broker-speaks-lsp-itself"></a>
+### 2026-12-24-the-broker-speaks-lsp-itself
+
+Date
+: 2026-12-24
+
+Brief
+: One rust-analyzer per repository serves its worktrees, driven by an LSP client of our own in the broker, not by mcp-language-server
+
+Decision
+: The broker keys a rust-analyzer by the repository's common git folder. A call's worktree is joined with workspace/didChangeWorkspaceFolders when first asked for, and left when it is deleted or unasked for ten minutes; the server ends when none is left. Requests of several agents go at once, told apart by id; each answer keeps only places inside the caller's worktree (a path dependency outside it is kept and named). rust-analyzer watches the files itself (files.watcher = server, agents' settings). The six tools keep their names, arguments and words, so the proofs of 0.1.4 (tests/by_name.rs, front, rename_after_edit, bridge_ends, one_settings) hold it to today's behaviour; new ones: two worktrees with different text each answered from its own, a slow diagnostics that holds up nobody, a rename that touches one worktree only. mcp-language-server stays for the other kinds until they are moved, then its package goes.
+
+Why
+: Memory: 21 GB of swap on the author's machine was mostly one rust-analyzer per worktree; three in one server cost what one does. Time: joining takes 4 to 11 s. The bridge would have to be rewritten to be shared (one message at a time, one folder), it is unmaintained since 2025-06, and we carry five patches on it, about 900 lines.
+
+Rejected
+: A sixth patch that gives mcp-language-server several folders and concurrency: the larger half of a program nobody maintains, in Go. rust-analyzer-mcp (zeenix): one workspace per process too, and returns edits the agent must apply. lspmux: shares one server among editors, by the same root; it does not join worktrees. One server per machine for all repositories: one crash or reload for everybody, and nothing saved, since repositories share few crates at one version.
+
+About
+: agent-bridge
+
+Research
+: one-server-measured
+
+Amends
+: 2026-12-24-one-build-folder-per-repository
+
+Scope
+: the broker; rust-analyzer first, the other servers after
+
+Tracked by
+: one-server-per-repository

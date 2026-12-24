@@ -1686,7 +1686,7 @@ Status
 : in-progress
 
 Note
-: 0.1.3-1 released 2026-12-24 (#82, #83), held back from installing: the first answer took up to 102 s and our settings read as a fault of the workspace. 0.1.4-1 with mcp-language-server 0.1.1-4 cures both (research first-answer-measured). Next: the author installs it, the plugin updated, tried live, and the agents' answers counted again after some days.
+: 0.1.4-1 released and served 2026-12-24 (#86; the bridge 0.1.1-4, #85). Next: the author installs it, the plugin updated, each repository warmed once, tried live, and the agents' answers counted again after some days.
 
 About
 : agent-bridge
@@ -1755,13 +1755,13 @@ Rank
 
 
 <a id="one-server-per-repository"></a>
-### Whether one rust-analyzer can serve all worktrees of a repository, each answered from its own files
+### One rust-analyzer serves all worktrees of a repository, each agent answered from its own worktree's files
 
 Status
 : open
 
 Note
-: Asked by the Top 2026-12-24: 21 GB of swap was mostly rust-analyzers, one per worktree. Measured (research worktrees-in-one-server): a second worktree costs 0.5 GiB in one server, 1.6 GiB in its own. Next: with build scripts and proc macros on, references kept to one worktree, a folder added and removed while it runs, and a manifest changed in one; then the broker keys a bridge by repository and the bridge filters by the caller's worktree.
+: Measured and decided 2026-12-24 (research one-server-measured, decision 2026-12-24-the-broker-speaks-lsp-itself). Next, in this order: an LSP client in Rust (src/lsp.rs: many requests at once, readiness, the check on demand - from the bridge's patch), references and definition through it for several worktrees with the proofs that fail first; then hover, diagnostics, rename_symbol, edit_file; then the switch, for 0.2.0.
 
 About
 : agent-bridge
@@ -1770,13 +1770,13 @@ Opened
 : 2026-12-24
 
 Needs
-: research
+: build
 
 Proof
-: not written: two worktrees of one repository answered by one server, each with its own file's text
+: not written: two worktrees of one repository with different text, one rust-analyzer, each caller answered from its own; a slow diagnostics in one holds up no reference in the other
 
 Rank
-: 3
+: 1
 
 
 <a id="outside-files-name-schemas"></a>
