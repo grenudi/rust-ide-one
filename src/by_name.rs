@@ -239,9 +239,9 @@ fn holds_word(line: &str, name: &str) -> bool {
 
 // What our bridge (packaging/arch/mcp-language-server, know-the-workspace.patch) begins an answer with that found
 // nothing, or something other than was asked.
-const NO_SYMBOL: &str = "No symbol named ";
-const NO_REFERENCES: &str = "No references found for symbol: ";
-const WIDER: &str = "The server knows no ";
+pub(crate) const NO_SYMBOL: &str = "No symbol named ";
+pub(crate) const NO_REFERENCES: &str = "No references found for symbol: ";
+pub(crate) const WIDER: &str = "The server knows no ";
 
 /// What one workspace's server said.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -191,10 +191,15 @@ fn start(command: &Start, root: &Path) -> Result<Running, Trouble> {
                 "workspace": {
                     "workspaceFolders": true,
                     "configuration": true,
+                    "workspaceEdit": {"documentChanges": true, "resourceOperations": ["rename"]},
                     // with it rust-analyzer leaves the watching to its client, which tells it before each question
                     "didChangeWatchedFiles": {"dynamicRegistration": true, "relativePatternSupport": true},
                 },
-                "textDocument": {"publishDiagnostics": {"versionSupport": true}},
+                "textDocument": {
+                    "publishDiagnostics": {"versionSupport": true},
+                    // its own findings are asked for, at the text it has then; published are the compiler's
+                    "diagnostic": {"dynamicRegistration": false},
+                },
                 "window": {"workDoneProgress": true},
                 "experimental": {"serverStatusNotification": true},
             },
@@ -205,12 +210,24 @@ fn start(command: &Start, root: &Path) -> Result<Running, Trouble> {
     Ok(running)
 }
 
-pub fn uri(path: &Path) -> String {
-    url_of(path)
+/// The path a file URI names, its escapes undone.
+pub fn path_of(uri: &str) -> PathBuf {
+    use std::os::unix::ffi::OsStringExt;
+    let mut bytes = Vec::new();
+    let mut rest = uri.strip_prefix("file://").unwrap_or(uri).as_bytes();
+    while let Some((&byte, after)) = rest.split_first() {
+        let escaped = (byte == b'%')
+            .then(|| after.get(..2))
+            .flatten()
+            .and_then(|hex| u8::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok());
+        bytes.push(escaped.unwrap_or(byte));
+        rest = &after[if escaped.is_some() { 2 } else { 0 }..];
+    }
+    PathBuf::from(std::ffi::OsString::from_vec(bytes))
 }
 
 /// A path as a file URI: every byte outside the unreserved set of RFC 3986 and `/` is escaped, as rust-analyzer escapes it.
-fn url_of(path: &Path) -> String {
+pub fn uri(path: &Path) -> String {
     use std::os::unix::ffi::OsStrExt;
     let mut uri = String::from("file://");
     for &byte in path.as_os_str().as_bytes() {
@@ -227,7 +244,7 @@ fn change_folders(server: &Server, added: &[&Path], removed: &[&Path]) -> Result
     let folders = |paths: &[&Path]| -> Vec<Value> {
         paths
             .iter()
-            .map(|p| json!({"uri": url_of(p), "name": p.display().to_string()}))
+            .map(|p| json!({"uri": uri(p), "name": p.display().to_string()}))
             .collect()
     };
     server.notify(
@@ -248,7 +265,7 @@ fn tell_changes(
         if seen.get(path) == Some(written) {
             continue;
         }
-        let uri = url_of(path);
+        let uri = uri(path);
         let kind = if seen.contains_key(path) { 2 } else { 1 };
         events.push(json!({"uri": uri, "type": kind}));
         if path.extension().is_some_and(|e| e == "rs") {
@@ -262,7 +279,7 @@ fn tell_changes(
         }
     }
     for path in seen.keys().filter(|p| !now.contains_key(*p)) {
-        events.push(json!({"uri": url_of(path), "type": 3}));
+        events.push(json!({"uri": uri(path), "type": 3}));
     }
     if events.is_empty() {
         return Ok(());
@@ -345,11 +362,8 @@ mod tests {
 
     #[test]
     fn a_path_is_escaped_as_the_server_escapes_it() {
-        assert_eq!(
-            url_of(Path::new("/w/a b/é.rs")),
-            "file:///w/a%20b/%C3%A9.rs"
-        );
-        assert_eq!(url_of(Path::new("/w/x-1_2.rs")), "file:///w/x-1_2.rs");
+        assert_eq!(uri(Path::new("/w/a b/é.rs")), "file:///w/a%20b/%C3%A9.rs");
+        assert_eq!(uri(Path::new("/w/x-1_2.rs")), "file:///w/x-1_2.rs");
     }
 
     #[test]
