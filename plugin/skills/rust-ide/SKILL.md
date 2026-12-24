@@ -11,8 +11,13 @@ on the machine under one memory budget. The file a call names decides the server
 settings/languages.json, is also what Zed's settings are composed from): Rust files rust-analyzer, `.toml` tombi,
 `.nix` nil, JSON and YAML their servers, Markdown marksman, shell bash-language-server with shellcheck, a Makefile
 checkmake (diagnostics only). A bridge is shared by every session working in the same project and ends after it has
-been idle; one in use is never ended for another. A session that touches none costs a few MB. A call that names no
-file (references, definition by symbol name) goes to the Rust project last worked in.
+been idle for ten minutes; one in use is never ended for another. A session that touches none costs a few MB. No server
+runs `cargo check` by itself: `diagnostics` asks for the check of the file's crate and waits, saying NOT COMPLETE if it did not end.
+
+`references` and `definition` take a symbol's name (`boot_image`, `Phone::ready`) and no file. They search every Cargo
+workspace of the repository you are in at that call, wherever its Cargo.toml is, and wait until each has been read. The
+answer says which workspaces were asked, which were not, and where the name stands in files no server reads (scripts with
+their manifest inside). **Working in a worktree you did not `cd` to? Give `path`**, any file or folder of it.
 
 - **Rename a symbol with the bridge's `rename_symbol`**, not sed. It renames exactly the uses of that symbol. Read the
   diff after, then `cargo check`.
@@ -30,12 +35,12 @@ of your run: it is recorded under your session. **Close it when you are done wit
 `rust-ide-zed --windows` lists what runs left open. A window the author should keep is handed to him by name in your
 report, not left behind.
 
-## Workaround, until the bridge answers readiness itself (item rust-ide-bridge-gaps)
+## When there is no answer
 
-While rust-analyzer loads the workspace, the bridge answers "No references found" or "content modified" and
-nothing marks it as not ready yet. Ask again after a few seconds, up to about five minutes for a large
-workspace. If it still gives no answer, or the bridge is down, fall back to `cargo check` for errors and to a
-text search on a name written qualified - and say in your report that you did, and why.
+"not ready yet" or "NO ANSWER" is not "none": ask again. Only "nothing in this workspace refers to it" says that there
+is nothing; a name that is not indexed (a field, a local) is shown where it stands as text. If it still gives no
+answer, or the bridge is down, fall back to `cargo check` for errors and to a text search on a name written qualified,
+and say in your report that you did, and why.
 
 ## Limits
 

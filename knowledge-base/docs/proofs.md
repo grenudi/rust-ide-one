@@ -819,3 +819,53 @@ Backlog
 
 Day
 : 2026-12-07
+
+
+<a id="references-in-fresh-worktrees"></a>
+### references-in-fresh-worktrees
+
+Proves
+: The first call by name in a fresh worktree of a repository with no Cargo.toml at its root is answered from every workspace that holds the name; a call follows its caller out of a deleted worktree; one made while the workspace loads waits
+
+Part
+: bridge
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one tests/by_name.rs
+
+State
+: passing
+
+Backlog
+: references-in-fresh-worktrees
+
+Day
+: 2026-12-24
+
+
+<a id="servers-below-the-desk"></a>
+### servers-below-the-desk
+
+Proves
+: A program started below the desk, and all it starts, has nice 19, idle I/O and two cargo jobs, and its pid is the child's; so has every process of a bridge
+
+Part
+: bridge
+
+Stage
+: installed
+
+Lives
+: grenudi/rust-ide-one src/proc.rs, tests/front.rs the_brokers_end_ends_every_bridge
+
+State
+: passing
+
+Backlog
+: servers-below-the-desk
+
+Day
+: 2026-12-24

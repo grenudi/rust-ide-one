@@ -2,3 +2,10 @@
 # rust-analyzer reads it as its user settings through the flake's wrapper; no client sends options.
 [check]
 command = "clippy"
+
+# A symbol is searched among all symbols, not types alone (the default, only_types): a function whose name is loosely
+# like some type's (`route` beside `RouterTable`) was otherwise answered with that type only, and the bridge, which
+# looks for the exact name, said there is none. The limit (default 128) cut exact names off the same way.
+[workspace.symbol.search]
+kind = "all_symbols"
+limit = 10000

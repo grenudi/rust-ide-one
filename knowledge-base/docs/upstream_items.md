@@ -65,3 +65,37 @@ Note
 
 Last update
 : 2026-12-07
+
+
+<a id="know-the-workspace"></a>
+### Wait until the server has read the workspace (experimental/serverStatus), and match Type::method
+
+Upstream
+: mcp-language-server
+
+Form
+: patch
+
+State
+: draft
+
+From work
+: references-in-fresh-worktrees
+
+About
+: agent-bridge
+
+Local ref
+: packaging/arch/mcp-language-server/know-the-workspace.patch
+
+Carried in
+: grenudi/rust-ide-one packaging/arch/mcp-language-server (pkgrel 3)
+
+Waits
+: the author's go: a pull request upstream is a message on his behalf
+
+Note
+: Carries its own unit tests. Upstream is unmaintained since 2025-06. Next: on the author's go, open it beside PRs 140 and 141.
+
+Last update
+: 2026-12-24

@@ -1,0 +1,8 @@
+# What differs for agents' servers (the bridge and Claude Code's LSP tool), laid over rust-analyzer.toml by
+# rust-ide-compose; Zed reads rust-analyzer.toml alone. An agent opens a worktree per change, and with checkOnSave each
+# server ran the check command on the whole workspace at its load and at every save, a cargo job per core, on the desk
+# of the person beside it. The bridge's `diagnostics` asks for the check of the file's own crate and waits for it.
+checkOnSave = false
+
+[check]
+workspace = false

@@ -1,0 +1,6 @@
+#!/bin/sh
+# The plugin's hook launcher (hooks/hooks.json): hands a tool call to the installed front, which adds the caller's folder
+# to it (see its --caller-folder). With no front, or one older than this plugin, the call goes on as it was.
+front=/usr/lib/rust-ide-one/bin/rust-ide-front
+[ -x "$front" ] || exit 0
+"$front" --caller-folder 2>/dev/null || exit 0

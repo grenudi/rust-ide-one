@@ -34,7 +34,7 @@ contract! {
     IDLE_SECONDS: i64 = Input {
         key: "idle_seconds",
         ty: Type::Int,
-        default: Some(1200),
+        default: Some(600),
         env: Some(Env::new("RUST_IDE_BROKER_IDLE_SECONDS")),
         summary: "Seconds a bridge may stand unused before it is ended",
         ..Input::EMPTY
