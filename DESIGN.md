@@ -913,6 +913,7 @@ The design counts as done only where a test shows it. Each proof asks the stage 
 | `kinds-served-lazily` | Markdown, shell, JSON, YAML and Make are served (Make linted) through the front, each kind starting its own server for its project only when touched | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `language-table-one-owner` | Zed's settings and the plugin's .lsp.json come from the one language table: every server's installed wrapper in Zed, the .lsp.json equal to its rendering | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
 | `nix-diagnostics` | A Nix file gets nil's diagnostics through the front | the live process | grenudi/rust-ide-one tests/languages.rs, Rust | passing (2026-12-03) | `rust-ide-bridge-lazy-per-call` |
+| `one-server-per-repository` | Worktrees of one repository in one rust-analyzer: each answered from its own files, an edit just made included; a broken manifest or source changes nothing for another and keeps none out; a killed server is not ready for who waits, and the next question starts another; a worktree that is gone leaves | the live process | grenudi/rust-ide-one tests/shared_server.rs | passing (2026-12-24) | `one-server-per-repository` |
 | `references-in-fresh-worktrees` | The first call by name in a fresh worktree of a repository with no Cargo.toml at its root is answered from every workspace that holds the name; a call follows its caller out of a deleted worktree; one made while the workspace loads waits | in place on the machine | grenudi/rust-ide-one tests/by_name.rs | passing (2026-12-24) | `references-in-fresh-worktrees` |
 | `rename-after-edit` | A file edited on disk after the bridge opened it is renamed from its new text, never corrupted (mcp-language-server PR #141) | the live process | grenudi/rust-ide-one tests/, Rust | passing (2026-12-03) | `rust-ide-agent-bridge` |
 | `servers-below-the-desk` | A program started below the desk, and all it starts, has nice 19, idle I/O and two cargo jobs, and its pid is the child's; so has every process of a bridge | in place on the machine | grenudi/rust-ide-one src/proc.rs, tests/front.rs the_brokers_end_ends_every_bridge | passing (2026-12-24) | `servers-below-the-desk` |
@@ -980,7 +981,7 @@ flowchart TD
 ```
 
 1. **one-server-per-repository** - One rust-analyzer serves all worktrees of a repository, each agent answered from its own worktree's files
-   *Proof:* not written: two worktrees of one repository with different text, one rust-analyzer, each caller answered from its own; a slow diagnostics in one holds up no reference in the other
+   *Proof:* one-server-per-repository
 2. **references-in-fresh-worktrees** - The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
    *Proof:* references-in-fresh-worktrees
 3. **servers-below-the-desk** - Agents' language servers run below every program of the machine's person, with two cargo jobs each

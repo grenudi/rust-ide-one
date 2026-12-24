@@ -14,7 +14,7 @@
 - [Links](links.md): 17
 - [Parts](parts.md): 14
 - [Plain](plain.md): 47
-- [Proofs](proofs.md): 35
+- [Proofs](proofs.md): 36
 - [Questions](questions.md): 35
 - [Research](research.md): 44
 - [Session Log](session_log.md): 18

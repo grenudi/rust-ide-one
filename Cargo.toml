@@ -18,6 +18,8 @@ serde_json = "1"
 toml = "0.8"
 anyhow = "1"
 jsonc-parser = { version = "0.34", features = ["cst", "serde", "serde_json"] }
+lsp-server = "0.10"
+gen-lsp-types = "0.11"
 
 
 [[bin]]
