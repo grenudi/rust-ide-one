@@ -319,13 +319,28 @@ impl Broker {
             .arg("--lsp")
             .arg(wrapper)
             .current_dir(&key.root)
-            .env(
-                "CARGO_TARGET_DIR",
-                crate::front::target_dir(&self.settings.build_home, "bridge", &key.root),
-            );
+            .env("CARGO_TARGET_DIR", self.build_folder(&key.root));
         Client::start(command, Duration::from_secs(120), |pid| {
             slot.pid.store(pid, Ordering::SeqCst)
         })
+    }
+
+    /// Where a project's cargo builds: one folder for all worktrees of its repository, since an agent's worktree is
+    /// minutes old and rust-analyzer is not ready before the build scripts and macros of every dependency are compiled;
+    /// what differs, the crates by path, cargo keeps apart. A folder unused for TARGET_LIFETIME is removed, beside the
+    /// start and not before it.
+    fn build_folder(&self, root: &Path) -> PathBuf {
+        let home = self.settings.build_home.clone();
+        let shared = crate::by_name::common_to_worktrees(root);
+        let target = crate::front::target_dir(&home, "bridge", &shared);
+        let used = target.clone();
+        std::thread::spawn(move || {
+            let pruned = crate::front::use_and_prune(&home, &used, crate::front::TARGET_LIFETIME);
+            if let Err(error) = pruned {
+                eprintln!("rust-ide-broker: build folders not pruned: {error}");
+            }
+        });
+        target
     }
 
     /// Ends a bridge by its process group, once: the answer waiting on it gets the end of its output.

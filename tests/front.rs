@@ -165,6 +165,10 @@ fn a_bridge_outlives_its_session_and_goes_when_idle_recording_what_it_held() {
         "an idle bridge is ended: {:?}",
         broker.status()
     );
+    // the broker takes a bridge out of its pool first, then reads what it held and writes the line
+    wait_until(20, || {
+        std::fs::read_to_string(&broker.log).is_ok_and(|log| log.contains("stopped idle"))
+    });
     let log = std::fs::read_to_string(&broker.log).expect("a memory log");
     let lines: Vec<serde_json::Value> = log
         .lines()

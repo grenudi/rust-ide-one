@@ -456,7 +456,7 @@ fn tool_error(text: &str) -> Value {
     json!({"isError": true, "content": [{"type": "text", "text": text}]})
 }
 
-/// A project's own cargo build folder inside `home`, named by what it is for and the project's whole path, so that no
+/// The cargo build folder of `root` inside `home`, named by what it is for and the whole path, so that no
 /// two projects (and no bridge and Zed's server) share one.
 pub fn target_dir(home: &Path, purpose: &str, root: &Path) -> PathBuf {
     home.join(format!(
@@ -465,7 +465,7 @@ pub fn target_dir(home: &Path, purpose: &str, root: &Path) -> PathBuf {
     ))
 }
 
-/// How long a server's cargo build folder may stay unused before the next server started for the LSP tool removes it.
+/// How long a server's cargo build folder may stay unused before the next server started removes it.
 pub const TARGET_LIFETIME: Duration = Duration::from_secs(14 * 24 * 3600);
 
 /// Marks `target` used now (a `.last-used` file inside it, made if the folder is not yet) and removes every other

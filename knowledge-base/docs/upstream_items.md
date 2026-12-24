@@ -99,3 +99,34 @@ Note
 
 Last update
 : 2026-12-24
+
+
+<a id="ra-user-file-fields"></a>
+### The user's rust-analyzer.toml: workspace-level keys are applied and yet reported as unexpected fields
+
+Upstream
+: rust-analyzer
+
+Form
+: patch
+
+State
+: draft
+
+From work
+: first-answer-measured
+
+About
+: agent-bridge
+
+Local ref
+: packaging/arch/mcp-language-server/know-the-workspace.patch
+
+Waits
+: the author's go: a pull request upstream is a message on his behalf
+
+Note
+: GlobalWorkspaceLocalConfigInput::FIELDS (crates/rust-analyzer/src/config.rs:3609 at 2026-12-21) lists GlobalConfigInput and LocalConfigInput; WorkspaceConfigInput::FIELDS is missing. A one-line patch and a test. WORKAROUND(ra-user-file-fields): the bridge's withoutKnownSettings. Next: look whether upstream has it reported; on the author's go, send it.
+
+Last update
+: 2026-12-24

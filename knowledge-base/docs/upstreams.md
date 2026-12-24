@@ -32,3 +32,16 @@ How
 
 Notes
 : Unmaintained since 2025-06 (research rust-ide-design-after-ways); PRs 140 and 141 are open there, carried by us
+
+
+<a id="rust-analyzer"></a>
+### rust-analyzer
+
+Kind
+: code-project
+
+Address
+: https://github.com/rust-lang/rust-analyzer
+
+How
+: a pull request; CONTRIBUTING.md

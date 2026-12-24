@@ -1771,3 +1771,34 @@ Scope
 
 Tracked by
 : servers-below-the-desk
+
+
+<a id="2026-12-24-one-build-folder-per-repository"></a>
+### 2026-12-24-one-build-folder-per-repository
+
+Date
+: 2026-12-24
+
+Brief
+: All worktrees of a repository share one cargo build folder for agents' servers; a folder unused for 14 days is removed
+
+Decision
+: The broker names a bridge's CARGO_TARGET_DIR by the repository's common git folder, not by the worktree; at each start it marks that folder used and, beside the start, removes those unused for 14 days (front::use_and_prune, as the LSP tool's).
+
+Why
+: An agent's worktree is minutes old; rust-analyzer is not ready before build scripts and macros are compiled, and compiled anew per worktree that took up to 102 s: an agent goes back to grep. 127 folders held 35 GB on the lab and nothing ended them.
+
+Rejected
+: Building the macros before anyone asks: work on the author's desk for worktrees that may never ask. sccache or a shared RUSTC_WRAPPER: one more program, and it changes how rustc is called. Sharing with the agents' own cargo target folders: their long builds would hold the lock the server waits for. Known cost: two servers of one repository that compile at once wait for each other's lock.
+
+About
+: agent-bridge
+
+Research
+: first-answer-measured
+
+Scope
+: the broker's bridges
+
+Tracked by
+: rust-ide-bridge-build-folders-end

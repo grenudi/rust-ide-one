@@ -473,6 +473,18 @@ The broker and rust-ide-front --run-server start a server through nice -n 40 ion
 
 </details>
 
+**All worktrees of a repository share one cargo build folder for agents' servers; a folder unused for 14 days is removed** (`2026-12-24-one-build-folder-per-repository`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The broker names a bridge's CARGO_TARGET_DIR by the repository's common git folder, not by the worktree; at each start it marks that folder used and, beside the start, removes those unused for 14 days (front::use_and_prune, as the LSP tool's).
+
+*Why.* An agent's worktree is minutes old; rust-analyzer is not ready before build scripts and macros are compiled, and compiled anew per worktree that took up to 102 s: an agent goes back to grep. 127 folders held 35 GB on the lab and nothing ended them.
+
+*Rejected.* Building the macros before anyone asks: work on the author's desk for worktrees that may never ask. sccache or a shared RUSTC_WRAPPER: one more program, and it changes how rustc is called. Sharing with the agents' own cargo target folders: their long builds would hold the lock the server waits for. Known cost: two servers of one repository that compile at once wait for each other's lock.
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.
@@ -925,7 +937,6 @@ flowchart TD
   rust_ide_presence_later["rust-ide-presence-later"]
   rust_ide_zed_rhizcut["rust-ide-zed-rhizcut"]
   rust_ide_adapter_lsp_topic["rust-ide-adapter-lsp-topic"]
-  rust_ide_bridge_build_folders_end["rust-ide-bridge-build-folders-end"]
   rust_ide_clangd_full_tree_memory["rust-ide-clangd-full-tree-memory"]
   rust_ide_compdb_in_kernel_builds["rust-ide-compdb-in-kernel-builds"]
   rust_ide_dts_lsp_kylebonnici["rust-ide-dts-lsp-kylebonnici"]
@@ -969,27 +980,26 @@ flowchart TD
 14. **rust-ide-adapter-lsp-topic** - Topic 2: a fork of claude-agent-acp carries a tool pair (lsp servers, lsp request) that forwards to the client's _zed.dev/lsp methods when the client offers them
    *Proof:* an agent thread in the author's Zed renames a Rust symbol through Zed's own rust-analyzer, and the edit is visible in his window
    *Waits on:* rust-ide-zed-lsp-topic
-15. **rust-ide-bridge-build-folders-end** - The bridges' build folders have an owner (the broker) and no end yet
-16. **rust-ide-clangd-full-tree-memory** - Measure clangd on a whole walleye kernel tree (4500 compiles) and set its declared memory from it
-17. **rust-ide-compdb-in-kernel-builds** - The kernel build tooling runs rust-ide-compdb after a build, into the source worktree's root
-18. **rust-ide-dts-lsp-kylebonnici** - Package kylebonnici/dts-lsp (workspace symbols, bindings, diagnostics) for the devicetree kind
-19. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
+15. **rust-ide-clangd-full-tree-memory** - Measure clangd on a whole walleye kernel tree (4500 compiles) and set its declared memory from it
+16. **rust-ide-compdb-in-kernel-builds** - The kernel build tooling runs rust-ide-compdb after a build, into the source worktree's root
+17. **rust-ide-dts-lsp-kylebonnici** - Package kylebonnici/dts-lsp (workspace symbols, bindings, diagnostics) for the devicetree kind
+18. **rust-ide-live-zed-under-cargo-test** - A test that opens real Zed windows must start Zed under cargo test
    *Proof:* window-owners
-20. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
+19. **rust-ide-zed-lsp-topic** - Topic 1 on grenudi/zed: the Zed side of ACP's LSP proxy (_zed.dev/lsp/servers and /request), rebased from ojkelly's patch onto the stable tag the cutting builds
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
-21. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
+20. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
-22. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
+21. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
    *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
-23. **bridge-misses-edits-outside-workspace** - The bridge does not see an on-disk edit to a file outside its workspace folder
+22. **bridge-misses-edits-outside-workspace** - The bridge does not see an on-disk edit to a file outside its workspace folder
    *Proof:* a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
-24. **data-schema-editor-probe** - Probe: do Tombi and Zed's JSON server take a schema named by a ./ relative path, and do they fall back to the committed local copy when offline, with a raw GitHub URL at a tag as the primary?
+23. **data-schema-editor-probe** - Probe: do Tombi and Zed's JSON server take a schema named by a ./ relative path, and do they fall back to the committed local copy when offline, with a raw GitHub URL at a tag as the primary?
    *Proof:* a probe of each editor offline and online, recorded as research, with a test of the answer where the editor can be driven
-25. **definition-by-name-reaches-dependencies** - definition by name reaches dependencies, not only the workspace
+24. **definition-by-name-reaches-dependencies** - definition by name reaches dependencies, not only the workspace
    *Proof:* a test whose by-name definition of a dependency function answers its registry source file
-26. **rust-ide-skill-names-load-step** - the rust-ide skill names its load step, outline and dependency definition
+25. **rust-ide-skill-names-load-step** - the rust-ide skill names its load step, outline and dependency definition
    *Proof:* the skill text names the ToolSearch load step, documentSymbol and goToDefinition, checked by a test on the file
-27. **rust-ide-zed-arch-package** - Our Zed as an Arch package from the cutting's assembled tag, built by CI and served by [grenudi]
+26. **rust-ide-zed-arch-package** - Our Zed as an Arch package from the cutting's assembled tag, built by CI and served by [grenudi]
    *Proof:* the Arch zed run on a PR passes: zeditor --version from the installed package
    *Waits on:* rust-ide-zed-rhizcut
 
@@ -1057,5 +1067,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `references-none-causes`, `worktrees-in-one-server` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `references-none-causes`, `worktrees-in-one-server` (`tad q row --id ID`).*
 
