@@ -318,29 +318,32 @@ impl Broker {
             .arg(&key.root)
             .arg("--lsp")
             .arg(wrapper)
-            .current_dir(&key.root)
-            .env("CARGO_TARGET_DIR", self.build_folder(&key.root));
+            .current_dir(&key.root);
+        // only rust-analyzer runs a cargo: the other servers have no use for a build folder
+        if self.table.cargo_server() == Some(key.server.as_str()) {
+            command.envs(crate::builds::env_of(&self.build_folder(&key.root)?));
+        }
         Client::start(command, Duration::from_secs(120), |pid| {
             slot.pid.store(pid, Ordering::SeqCst)
         })
     }
 
-    /// Where a project's cargo builds: one folder for all worktrees of its repository, since an agent's worktree is
-    /// minutes old and rust-analyzer is not ready before the build scripts and macros of every dependency are compiled;
-    /// what differs, the crates by path, cargo keeps apart. A folder unused for TARGET_LIFETIME is removed, beside the
-    /// start and not before it.
-    fn build_folder(&self, root: &Path) -> PathBuf {
-        let home = self.settings.build_home.clone();
-        let shared = crate::by_name::common_to_worktrees(root);
-        let target = crate::front::target_dir(&home, "bridge", &shared);
-        let used = target.clone();
+    /// Where a workspace's cargo builds: a folder of its own that begins with what its repository's others have built of
+    /// third-party crates (builds.rs). What is no longer used is removed beside the start and not before it: the folders of
+    /// workspaces that are gone, and a whole repository's after TARGET_LIFETIME.
+    fn build_folder(&self, root: &Path) -> std::io::Result<PathBuf> {
+        let (home, root) = (self.settings.build_home.clone(), root.to_path_buf());
+        let own = crate::builds::folder_for(&home, &root)?;
+        let repository = own.parent().unwrap_or(&own).to_path_buf();
         std::thread::spawn(move || {
-            let pruned = crate::front::use_and_prune(&home, &used, crate::front::TARGET_LIFETIME);
+            crate::builds::prune(&home, &root);
+            let pruned =
+                crate::front::use_and_prune(&home, &repository, crate::front::TARGET_LIFETIME);
             if let Err(error) = pruned {
                 eprintln!("rust-ide-broker: build folders not pruned: {error}");
             }
         });
-        target
+        Ok(own)
     }
 
     /// Ends a bridge by its process group, once: the answer waiting on it gets the end of its output.

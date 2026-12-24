@@ -3,10 +3,10 @@
 # Index
 
 - [Answers](answers.md): 140
-- [Backlog](backlog.md): 80
+- [Backlog](backlog.md): 81
 - [Changes](changes.md): 19
 - [Composed Pages](composed_pages.md): 0
-- [Decisions](decisions.md): 58
+- [Decisions](decisions.md): 60
 - [Features](features.md): 51
 - [Hardware](hardware.md): 0
 - [Kinds](kinds.md): 7
@@ -14,9 +14,9 @@
 - [Links](links.md): 17
 - [Parts](parts.md): 14
 - [Plain](plain.md): 47
-- [Proofs](proofs.md): 36
+- [Proofs](proofs.md): 37
 - [Questions](questions.md): 35
-- [Research](research.md): 44
+- [Research](research.md): 45
 - [Session Log](session_log.md): 18
 - [Sources](sources.md): 61
 - [Subjects](subjects.md): 13

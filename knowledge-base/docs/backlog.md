@@ -1686,7 +1686,7 @@ Status
 : in-progress
 
 Note
-: 0.1.4-1 released and served 2026-12-24 (#86; the bridge 0.1.1-4, #85). Next: the author installs it, the plugin updated, each repository warmed once, tried live, and the agents' answers counted again after some days.
+: 0.1.3 and 0.1.4 were released 2026-12-24 and held back before anybody installed them: 0.1.4's shared build folder could say that broken code is clean (research shared-build-folder-lies). 0.1.5-1 gives each workspace a folder begun from its sibling's. Next: the author installs it, the plugin updated, each repository warmed once, tried live, and the agents' answers counted again after some days.
 
 About
 : agent-bridge
@@ -1802,3 +1802,28 @@ Proof
 
 Rank
 : 5
+
+
+<a id="seed-survives-a-bump"></a>
+### A sibling that once built an older version of a crate still gives its build of the version both use
+
+Status
+: open
+
+Note
+: From the review of 0.1.5, reproduced there: is_built_from (src/builds.rs) leaves out all of build/CRATE when one build in it has an unknown source, an older version's too, and what depends on the crate is compiled again. Costs time, never truth. Possible: leave out only the one build when its unknown source is in cargo's registry or git checkouts, and keep the whole-name rule for a source that is relative or inside a worktree; build script runs have no .d file, so prove that part. The reviewer's script: bump.sh.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: build
+
+Proof
+: not written: tests/builds.rs, a sibling with third 1.0.0 and 1.0.1 built gives its 1.0.1
+
+Rank
+: 4

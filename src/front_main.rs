@@ -166,7 +166,7 @@ fn run_server(asked: &Resolution, name: &str) -> Result<()> {
         eprintln!("rust-ide-front: build folders not pruned: {error}");
     }
     Err(anyhow!(rust_ide_one::proc::below_the_desk(wrapper)
-        .env("CARGO_TARGET_DIR", target)
+        .envs(rust_ide_one::builds::env_of(&target))
         .exec()))
 }
 
