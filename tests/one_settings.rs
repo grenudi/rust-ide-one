@@ -54,7 +54,20 @@ fn clippy_shows_through_the_plugins_lsp_launcher() {
             .iter()
             .filter_map(|a| a.as_str()),
     );
-    let codes = lsp_through(launcher, "lsp", WAIT, "ptr_arg");
+    // an agents' server runs no check by itself (settings/rust-analyzer-agents.toml): asked for one, it runs clippy;
+    // asked again while it still loads, since it ignores what comes before
+    let ws = common::lint_workspace("lsp");
+    let file = ws.join("src/lib.rs");
+    let mut lsp = common::Lsp::start(launcher, &ws);
+    let began = std::time::Instant::now();
+    let mut codes = Vec::new();
+    while began.elapsed() < WAIT && !codes.iter().any(|c: &String| c.contains("ptr_arg")) {
+        lsp.notify(
+            "rust-analyzer/runFlycheck",
+            json!({"textDocument": {"uri": format!("file://{}", file.display())}}),
+        );
+        codes = lsp.diagnostic_codes(&file, Duration::from_secs(20), "ptr_arg");
+    }
     assert!(
         codes.iter().any(|c| c.contains("ptr_arg")),
         "no clippy lint through lspServers: {codes:?}"

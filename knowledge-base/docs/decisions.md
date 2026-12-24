@@ -1678,3 +1678,96 @@ About
 
 Scope
 : rust-ide-one
+
+
+<a id="2026-12-24-a-call-by-name-asks-the-callers-repository"></a>
+### 2026-12-24-a-call-by-name-asks-the-callers-repository
+
+Date
+: 2026-12-24
+
+Brief
+: A call by name asks every Cargo workspace of the caller's repository that holds the name, at the folder of that moment, and never calls a missing answer none
+
+Decision
+: The plugin's PreToolUse hook (hooks/hooks.json, rust-ide-front --caller-folder) adds the caller's folder to references and definition; both also take `path`, a place the agent names. The front (src/by_name.rs) finds the repository, the Rust files that hold the name as a word (git grep) and their workspaces, asks at most four, the caller's and the defining ones first, and makes one answer that names what was asked, not asked, gave no answer, and is read by no server. The project last worked in is asked only from a folder with no Rust, and only while it exists; the broker ends the bridge of a deleted project. The bridge waits until rust-analyzer has read the workspace (150 s at most, then the error "not ready yet"); symbols are searched among all, not types alone.
+
+Why
+: The author's agents lost their references daily (research references-none-causes); an empty answer that is not one is worse than none, since it is believed.
+
+Rejected
+: One rust-analyzer over all workspaces (linkedProjects): it loads every tool crate of a lab for one name, and is a client option, which no client sends. Asking all workspaces: walleye has about twenty, the budget holds four servers; the text search finds the few that can matter. Keeping the last project first: the cause of the deleted worktree. The hook deciding permission (allow): it would approve calls the person did not. Making manifests for scripts: files of ours in another's repository; a later item if it costs enough. A session's folder read from /proc: it is not the shell's.
+
+About
+: agent-bridge
+
+Research
+: references-none-causes
+
+Amends
+: 2026-12-03-the-lazy-front
+
+Scope
+: every agent's references and definition
+
+Tracked by
+: references-in-fresh-worktrees
+
+
+<a id="2026-12-24-agents-servers-run-below-the-desk"></a>
+### 2026-12-24-agents-servers-run-below-the-desk
+
+Date
+: 2026-12-24
+
+Brief
+: Every language server started for an agent runs at the lowest CPU priority and idle I/O, and its cargo builds with two jobs
+
+Decision
+: The broker and rust-ide-front --run-server start a server through nice -n 40 ionice -c 3 with CARGO_BUILD_JOBS=2; all it starts inherits both.
+
+Why
+: The lab machine is also the author's desk. Loading one Rust file starts cargo check on the whole workspace with a job per core, at the -8 ananicy gives the desktop app's processes: ahead of his own programs, though no agent chose it (measured 2026-12-24 at load 66). ananicy has no rule named rust-analyzer that would raise it again.
+
+Rejected
+: The jobs in settings/rust-analyzer.toml (as proposed): that one file also sets the author's own Zed, whose checks would slow down. nice -n 19: from -8 it gives 11, level with our builds. An ananicy rule: a file of the system's, which the package would have to own and other desks do not run. A cgroup CPU weight by systemd-run: works too, but needs a unit per server and a user manager, which a container has not. check.workspace = false: hides errors in the crates that use the changed one.
+
+About
+: agent-bridge
+
+Scope
+: the broker's bridges and Claude Code's LSP tool; not the author's Zed
+
+Tracked by
+: servers-below-the-desk
+
+
+<a id="2026-12-24-agents-servers-check-only-when-asked"></a>
+### 2026-12-24-agents-servers-check-only-when-asked
+
+Date
+: 2026-12-24
+
+Brief
+: Agents' rust-analyzer runs no cargo check at load or save; the bridge's diagnostics asks for the check of the file's own crate and waits for its end
+
+Decision
+: rust-ide-compose lays settings/rust-analyzer-agents.toml (checkOnSave = false, check.workspace = false) over the one rust-analyzer.toml into config-agents/, read through the wrapper rust-ide-analyzer-agents; Zed reads rust-analyzer.toml alone. The bridge sends rust-analyzer/runFlycheck before it answers diagnostics, waits up to 120 s for the progress of that check to end, and says NOT COMPLETE when it did not. An idle bridge ends after 10 minutes, not 20.
+
+Why
+: With checkOnSave rust-analyzer checks the whole workspace once at its load (crates/rust-analyzer/src/main_loop.rs), so every worktree an agent opened compiled on the author's desk. Where the scheduler is scx_lavd in its power-save mode, nice and cgroup weights do nothing (measured by lab-machine, #360): only less work spares him. Diagnostics said none found before any check had run.
+
+Rejected
+: One server per repository, not per worktree (asked by the Top): a rust-analyzer answers from one worktree's files, and each agent's worktree differs; a shared one would answer for another's branch. check.workspace = true on demand: compiles the crates that use the file's one too, for a question about one file. The same for Zed: a person at an editor wants errors as they save. The LSP tool loses the compiler's errors after an edit and keeps rust-analyzer's own; the bridge's diagnostics gives both.
+
+About
+: agent-bridge
+
+Amends
+: 2026-12-03-every-answer-from-its-owner
+
+Scope
+: the broker's bridges and Claude Code's LSP tool; not the author's Zed
+
+Tracked by
+: servers-below-the-desk

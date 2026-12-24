@@ -89,7 +89,6 @@ impl Table {
         serde_json::from_str(TABLE).expect("settings/languages.json is a table (a test holds it)")
     }
 
-    /// The kind a file belongs to: by its name, else its extension.
     /// The server of the kind whose project is a Cargo workspace (the one a call that names no file goes to).
     pub fn cargo_server(&self) -> Option<&str> {
         self.kinds
@@ -98,6 +97,12 @@ impl Table {
             .and_then(|k| k.server.as_deref())
     }
 
+    /// Whether a server answers a call that names a symbol and no file.
+    pub fn answers_by_name(&self, server: &str) -> bool {
+        self.servers.get(server).is_some_and(|s| s.by_name)
+    }
+
+    /// The kind a file belongs to: by its name, else its extension.
     pub fn kind_of(&self, path: &Path) -> Option<&Kind> {
         let name = path.file_name()?.to_str()?;
         let lower = name.to_lowercase();

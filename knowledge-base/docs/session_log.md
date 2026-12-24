@@ -328,3 +328,21 @@ Rejected
 
 About
 : ide-agents-use
+
+---
+
+
+<a id="2026-12-24-references-answer"></a>
+### References answer in fresh worktrees
+
+Entry date
+: 2026-12-24
+
+Done
+: A new owner's first piece: counted the agents' calls by name (63 of a sample of 149 not answered), reproduced five causes, fixed them in the front, the bridge's package and the one settings file, proved by tests/by_name.rs (each failing on the released version first).
+
+Rejected
+: See decision 2026-12-24-a-call-by-name-asks-the-callers-repository.
+
+About
+: agent-bridge

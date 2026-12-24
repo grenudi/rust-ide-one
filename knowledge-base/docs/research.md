@@ -1123,3 +1123,53 @@ About
 
 Material
 : research/arch-package/2026-12-07/
+
+
+<a id="references-none-causes"></a>
+### references-none-causes
+
+Date
+: 2026-12-24
+
+Brief
+: Agents' calls by name got no answer for five causes: a kept or never re-read folder, types-only search, Type::name unmatched, no readiness, scripts unread
+
+Question
+: Why do references and definition return nothing in fresh worktrees, and once start in a deleted one?
+
+Found
+: Counted in part of the agents' own transcripts of 2026-12-14 to 12-24 (the scan was ended before the last files; forked sessions repeat some calls): of 149 calls by name 86 were answered and 63 were not - 26 refused ("No project known yet"), 16 sent to a deleted worktree ("the bridge starts: No such file or directory"), 18 told none or not found (some of them rightly, not told apart), 3 given up after 300 s. Reproduced on fixtures with rust-ide-one 0.1.2 and mcp-language-server 0.1.1-2, each cause alone:
+1. The front kept the project last worked in and asked it before the caller's folder: a deleted worktree was asked, or, while its server still ran, answered for.
+2. The caller's folder was the one the session started in, read once; and a repository with no Cargo.toml at its root (google-walleye-lab: procedures/steps, tools/*) had no project at all. Claude Code tells an MCP server only the project's folder; a PreToolUse hook gets the folder of the moment (cwd) and may change the call (updatedInput) - seen working in a real session, Claude Code 2.1.354.
+3. rust-analyzer's workspace/symbol searches types alone by default (workspace.symbol.search.kind = only_types) and falls back to all symbols only when no type matches at all, loosely: beside a type RouterTable, `route` was "not found" in any project, fresh or not. The limit of 128 cuts exact names off as well.
+4. The bridge split names on "." only, so `Phone::ready` never matched.
+5. The bridge's wait for readiness was one second of sleep: a call made while the workspace loaded said "No references found". rust-analyzer says when it is done (experimental/serverStatus, quiescent) to a client that declares it.
+Scripts with their manifest inside (rust-script's cargo block, procedures/*.rs) are read by no rust-analyzer: said plainly now, with the lines where the name stands.
+
+Sources
+: mcp-language-server
+
+About
+: agent-bridge
+
+
+<a id="worktrees-in-one-server"></a>
+### worktrees-in-one-server
+
+Date
+: 2026-12-24
+
+Brief
+: Two lab-tools worktrees in one rust-analyzer hold 2.1 GiB, one alone 1.6: a second worktree costs about 0.5 GiB and 22 s, not 1.6 GiB and 67 s
+
+Question
+: Can one rust-analyzer serve several worktrees of a repository, and what does it save?
+
+Found
+: rust-analyzer 20261221 with one or two workspace folders (builder worktrees outside-login-check and shared-parts-debian-parts of lab-tools), once each on a loaded machine (load about 50), 2026-12-24: one folder ready after 67 s holding 1658 MiB; two ready after 89 s holding 2118 MiB (RAM and swap). workspace/symbol for Repository gave one symbol in each worktree, told apart by path. Limits: build scripts and proc macros were off, so real sizes are larger and the proc-macro servers are not counted; one run each; whether references stay in one worktree, and what a manifest change in one costs the other, was not tried. rust-analyzer reads its folders at the start; adding one later goes by workspace/didChangeWorkspaceFolders (not tried).
+
+About
+: agent-bridge
+
+Material
+: research/agent-bridge/2026-12-24/

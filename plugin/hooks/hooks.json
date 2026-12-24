@@ -1,0 +1,17 @@
+{
+  "description": "A call that names a symbol and no file (references, definition) is told the folder its caller works in at that moment: a session's MCP server sees only the folder the session started in.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_rust-ide-one_rust__(references|definition)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/rust-ide-caller\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

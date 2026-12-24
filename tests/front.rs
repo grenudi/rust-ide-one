@@ -215,6 +215,15 @@ fn the_brokers_end_ends_every_bridge() {
         .expect("a bridge pid") as u32;
     let family = common::family(pid);
     assert!(family.len() > 1);
+    let nices: Vec<Option<i32>> = family
+        .iter()
+        .filter(|p| common::alive(**p))
+        .map(|p| rust_ide_one::proc::nice_of(*p))
+        .collect();
+    assert!(
+        nices.iter().all(|n| n.is_none_or(|n| n == 19)),
+        "a bridge and its servers run below everything of the machine's person: {nices:?}"
+    );
     drop(broker);
     assert!(
         wait_until(30, || family.iter().all(|p| !common::alive(*p))),

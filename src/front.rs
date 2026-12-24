@@ -5,16 +5,30 @@
 //! for the others), and a bridge started for that pair and stopped after it has been idle; a session that touches
 //! none costs a few MB. A kind with no server (Make) answers `diagnostics` with its lint program. The tools it offers
 //! are the bridge's own (tests/fixtures/bridge-tools.json, held equal to the bridge's answer by a test).
+use crate::by_name::{self, repository, Said, Scope};
 use crate::languages::{git_root, Kind, Table};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The tools list, as the bridge answers it.
 pub const TOOLS: &str = include_str!("../tests/fixtures/bridge-tools.json");
+
+/// Adds the front's own argument to the bridge's tools that take a symbol and no file.
+fn take_a_path(tools: &mut Value) {
+    for tool in tools["tools"]
+        .as_array_mut()
+        .expect("the tools list is an array")
+    {
+        let properties = &mut tool["inputSchema"]["properties"];
+        if properties.get("symbolName").is_some() && properties.get("filePath").is_none() {
+            properties["path"] = json!({"type": "string", "description": "A file or folder of the project to search (a place inside a crate: its Cargo workspace alone). Default: every Cargo workspace of the repository you work in; name it when you work in another one, such as a worktree you did not cd to."});
+        }
+    }
+}
 
 /// Marks every tool to load upfront in Claude Code, so an agent does not meet a ToolSearch step before the IDE
 /// (`_meta` key `anthropic/alwaysLoad`, code.claude.com/docs/en/mcp "Mark a tool to load upfront or stay deferred").
@@ -105,26 +119,97 @@ pub fn call_file(arguments: &Value) -> Option<PathBuf> {
     arguments["filePath"].as_str().map(PathBuf::from)
 }
 
-/// Where a call goes: its file's kind and project; a call that names no file (definition and references take a symbol
-/// name) goes to the bridge last worked with (of any kind: a kernel tree's clangd, a Rust workspace's analyzer), else
-/// to the session's own folder if that is a Cargo project. A file of no known kind, or outside any project of its kind,
-/// is refused naming it, never sent to some other project's bridge.
-pub fn route(
+/// The argument the plugin's hook adds to a call by name: the folder its caller works in at that moment.
+const CALLER_FOLDER: &str = "callerFolder";
+
+/// A `PreToolUse` hook's answer to its input: the call's own arguments with the caller's folder added. No permission is
+/// decided: the call is asked about as it was. None when the input is no tool call with a folder.
+pub fn with_caller_folder(hook_input: &Value) -> Option<Value> {
+    let folder = hook_input["cwd"].as_str()?;
+    let mut input = hook_input["tool_input"].as_object()?.clone();
+    input.insert(CALLER_FOLDER.into(), json!(folder));
+    Some(json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": input}}))
+}
+
+/// Where a call by name (definition and references take a symbol) goes.
+#[derive(PartialEq, Eq, Debug)]
+pub enum ByName {
+    /// To one bridge that answers for its whole project: a kernel tree's clangd.
+    Bridge(Key),
+    /// To the Rust workspaces of a scope that hold the name (src/by_name.rs).
+    Rust(Scope),
+}
+
+/// Where a call by name goes: the place it names (`path`), else the folder its caller works in now, else - when that
+/// folder holds no Rust - the project last worked in, if it is still there. A kept project never outranks the
+/// caller's folder: agents move from worktree to worktree, and a finished worktree is deleted.
+pub fn route_by_name(
     table: &Table,
     arguments: &Value,
     last_bridge: Option<&Key>,
     cwd: &Path,
-) -> Result<Route, String> {
-    let Some(file) = call_file(arguments) else {
-        return last_bridge
-            .cloned()
-            .map(Route::Bridge)
-            .or_else(|| {
-                let server = table.cargo_server()?;
-                rust_root(cwd, cwd).map(|root| Route::Bridge(Key { root, server: server.into() }))
-            })
-            .ok_or_else(|| "No project known yet: ask with a file path (rename_symbol, hover and diagnostics take one), and the server for that file's kind and project starts then.".to_string());
-    };
+) -> Result<ByName, String> {
+    let caller = caller_folder(arguments, cwd);
+    if let Some(named) = arguments["path"].as_str().filter(|p| !p.is_empty()) {
+        let place = caller.join(named);
+        if !place.exists() {
+            return Err(format!("`path` {} does not exist", place.display()));
+        }
+        // a file of another kind whose server answers by name (a kernel's .c)
+        if let Some(kind) = table.kind_of(&place).filter(|k| k.root != "cargo") {
+            let server = kind.server.as_ref().filter(|s| table.answers_by_name(s));
+            if let (Some(server), Some(root)) = (server, project_root(kind, &place, &caller)) {
+                return Ok(ByName::Bridge(Key {
+                    root,
+                    server: server.clone(),
+                }));
+            }
+        }
+        return Scope::named(&place).map(ByName::Rust).ok_or_else(|| {
+            format!(
+                "{} is in no repository and no Cargo project",
+                place.display()
+            )
+        });
+    }
+    let last = last_bridge.filter(|key| key.root.is_dir());
+    let other_kind = last.filter(|key| table.cargo_server() != Some(key.server.as_str()));
+    if let Some(key) = other_kind.filter(|key| repository(&caller).as_ref() == Some(&key.root)) {
+        return Ok(ByName::Bridge(key.clone()));
+    }
+    if let Some(scope) = Scope::around(&caller) {
+        if by_name::has_rust(&scope).map_err(|e| e.to_string())? {
+            return Ok(ByName::Rust(scope));
+        }
+    }
+    if let Some(key) = other_kind {
+        return Ok(ByName::Bridge(key.clone()));
+    }
+    if let Some(scope) = last.and_then(|key| Scope::around(&key.root)) {
+        return Ok(ByName::Rust(scope));
+    }
+    let gone = last_bridge.map_or(String::new(), |key| {
+        format!(" (the one last worked in, {}, is gone)", key.root.display())
+    });
+    Err(format!(
+        "No Rust project is known: {} holds none{gone}. Ask again with `path`, a file or folder of the project you mean.",
+        caller.display()
+    ))
+}
+
+/// The folder the caller works in: what the plugin's hook said, else where the session started.
+fn caller_folder(arguments: &Value, cwd: &Path) -> PathBuf {
+    arguments[CALLER_FOLDER]
+        .as_str()
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_dir())
+        .unwrap_or_else(|| cwd.to_path_buf())
+}
+
+/// Where a call that names a file goes: its file's kind and project. A file of no known kind, or outside any project of
+/// its kind, is refused naming it, never sent to some other project's bridge.
+pub fn route(table: &Table, file: &Path, cwd: &Path) -> Result<Route, String> {
+    let file = file.to_path_buf();
     let kind = table.kind_of(&file).ok_or_else(|| format!("{} is of no kind the composition has a server for (its table: settings/languages.json)", file.display()))?;
     let root = project_root(kind, &file, cwd)
         .ok_or_else(|| format!("{} is in no {} project", file.display(), kind.id))?;
@@ -174,6 +259,7 @@ impl Front {
         let mut tools: Value = serde_json::from_str(TOOLS)
             .expect("tests/fixtures/bridge-tools.json is JSON (a test holds it)");
         load_upfront(&mut tools);
+        take_a_path(&mut tools);
         Front {
             table: Table::declared(),
             installed,
@@ -207,29 +293,92 @@ impl Front {
     fn call(&mut self, params: &Value) -> Value {
         let name = params["name"].as_str().unwrap_or("");
         let arguments = &params["arguments"];
-        match route(&self.table, arguments, self.last_bridge.as_ref(), &self.cwd) {
+        let Some(file) = call_file(arguments) else {
+            return match route_by_name(&self.table, arguments, self.last_bridge.as_ref(), &self.cwd)
+            {
+                Err(why) => tool_error(&why),
+                Ok(ByName::Bridge(key)) => self.ask_bridge(key, name, arguments),
+                Ok(ByName::Rust(scope)) => self.ask_workspaces(&scope, name, arguments),
+            };
+        };
+        if name != "edit_file" {
+            if let Some(why) = unread_script(&file, &self.cwd) {
+                return tool_error(&why);
+            }
+        }
+        match route(&self.table, &file, &self.cwd) {
             Err(why) => tool_error(&why),
             Ok(Route::Lint { lint, file, root }) => self.lint(name, &lint, &file, &root),
-            Ok(Route::Bridge(key)) => match self.forward(&key, name, arguments) {
-                Ok(result) => {
-                    // Only a server that answers by symbol name (the table says which) is followed by a call that
-                    // names no file, and only after an answer, not a tool error.
-                    let by_name = self
-                        .table
-                        .servers
-                        .get(&key.server)
-                        .is_some_and(|s| s.by_name);
-                    if by_name && result["isError"] != true {
-                        self.last_bridge = Some(key);
-                    }
-                    result
+            Ok(Route::Bridge(key)) => self.ask_bridge(key, name, arguments),
+        }
+    }
+
+    /// One bridge's answer as it gave it, or why it gave none.
+    fn ask_bridge(&mut self, key: Key, name: &str, arguments: &Value) -> Value {
+        match self.forward(&key, name, arguments) {
+            Ok(result) => {
+                // Only a server that answers by symbol name (the table says which) is followed by a call that
+                // names no file, and only after an answer, not a tool error.
+                if self.table.answers_by_name(&key.server) && result["isError"] != true {
+                    self.last_bridge = Some(key);
                 }
-                Err(e) => tool_error(&format!(
-                    "The {} server for {} could not answer: {e:#}",
-                    key.server,
-                    key.root.display()
-                )),
-            },
+                result
+            }
+            Err(e) => tool_error(&format!(
+                "The {} server for {} could not answer: {e:#}",
+                key.server,
+                key.root.display()
+            )),
+        }
+    }
+
+    /// Asks each Rust workspace of the scope that holds the name, one after the other (each may start a server), and
+    /// makes one answer of theirs.
+    fn ask_workspaces(&mut self, scope: &Scope, name: &str, arguments: &Value) -> Value {
+        let Some(symbol) = arguments["symbolName"].as_str().filter(|s| !s.is_empty()) else {
+            return tool_error("symbolName is needed");
+        };
+        let Some(server) = self.table.cargo_server().map(str::to_string) else {
+            return tool_error("the language table has no server for Cargo projects");
+        };
+        let caller = caller_folder(arguments, &self.cwd);
+        let places = match by_name::places(scope, symbol, &caller) {
+            Ok(places) => places,
+            Err(e) => return tool_error(&format!("{e:#}")),
+        };
+        // a name no Rust source holds may be the C tree's last worked in (a lab beside its kernel)
+        let c_tree = self
+            .last_bridge
+            .clone()
+            .filter(|key| key.server != server && key.root.is_dir() && scope.only.is_none());
+        if let Some(key) = c_tree.filter(|_| places.workspaces.is_empty()) {
+            return self.ask_bridge(key, name, arguments);
+        }
+        let began = Instant::now();
+        let mut said: Vec<(PathBuf, Said)> = Vec::new();
+        for root in places.workspaces.iter().take(by_name::MOST_ASKED) {
+            if began.elapsed() > by_name::LONGEST {
+                break;
+            }
+            let key = Key {
+                root: root.clone(),
+                server: server.clone(),
+            };
+            let answer = match self.forward(&key, name, &json!({"symbolName": symbol})) {
+                Ok(result) => Said::read(
+                    result["isError"] == true,
+                    result["content"][0]["text"].as_str().unwrap_or_default(),
+                ),
+                Err(e) => Said::NoAnswer(format!("{e:#}")),
+            };
+            said.push((root.clone(), answer));
+        }
+        let not_asked = &places.workspaces[said.len()..];
+        let (error, text) = by_name::compose(scope, symbol, &said, not_asked, &places);
+        if error {
+            tool_error(&text)
+        } else {
+            json!({"content": [{"type": "text", "text": text}]})
         }
     }
 
@@ -286,6 +435,21 @@ impl Front {
             Err(e) => tool_error(&format!("{lint} could not run: {e}")),
         }
     }
+}
+
+/// Why a Rust file that is a script with its manifest inside gets no answer: the server would call it clean unread.
+fn unread_script(file: &Path, cwd: &Path) -> Option<String> {
+    let path = cwd.join(file);
+    if path.extension().is_none_or(|e| e != "rs") {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&std::fs::read(&path).ok()?).into_owned();
+    by_name::is_script(&text).then(|| {
+        format!(
+            "{} is a script with its manifest inside: the language server does not read those, so it has no answer for it. Its errors come from running it with its own runner (rust-script, cargo).",
+            path.display()
+        )
+    })
 }
 
 fn tool_error(text: &str) -> Value {
@@ -494,25 +658,22 @@ mod tests {
     fn a_call_goes_to_its_files_kind_and_project() {
         let t = tree("route");
         let table = Table::declared();
-        let rust = json!({"filePath": t.join("lone/src/lib.rs")});
+        let elsewhere = t.join("plain");
         assert_eq!(
-            route(&table, &rust, None, &t.join("plain")),
+            route(&table, &t.join("lone/src/lib.rs"), &elsewhere),
             Ok(Route::Bridge(key(&t.join("lone"), "rust-analyzer")))
         );
-        let toml = json!({"filePath": t.join("repo/docs/part.toml")});
         assert_eq!(
-            route(&table, &toml, None, &t.join("plain")),
+            route(&table, &t.join("repo/docs/part.toml"), &elsewhere),
             Ok(Route::Bridge(key(&t.join("repo"), "tombi"))),
             "a TOML file is served from its repository, not a Cargo project"
         );
-        let nix = json!({"filePath": t.join("repo/flake.nix")});
         assert_eq!(
-            route(&table, &nix, None, &t),
+            route(&table, &t.join("repo/flake.nix"), &t),
             Ok(Route::Bridge(key(&t.join("repo"), "nil")))
         );
-        let make = json!({"filePath": t.join("repo/Makefile")});
         assert_eq!(
-            route(&table, &make, None, &t),
+            route(&table, &t.join("repo/Makefile"), &t),
             Ok(Route::Lint {
                 lint: "checkmake".into(),
                 file: t.join("repo/Makefile"),
@@ -527,52 +688,121 @@ mod tests {
         let table = Table::declared();
         std::fs::write(t.join("plain/Makefile"), "all:\n")
             .expect("a makefile outside the repository");
-        let outside = json!({"filePath": t.join("plain/Makefile")});
         assert!(
-            route(&table, &outside, None, &t).is_ok(),
+            route(&table, &t.join("plain/Makefile"), &t).is_ok(),
             "a Makefile of its own folder is its own project"
         );
-        let missing = json!({"filePath": t.join("repo/docs/Makefile")});
-        assert!(route(&table, &missing, None, &t).is_err(), "no such file");
-        let option_like = json!({"filePath": "--config=x.mk"});
-        let refused = route(&table, &option_like, None, &t.join("repo")).expect_err("not a file");
+        assert!(
+            route(&table, &t.join("repo/docs/Makefile"), &t).is_err(),
+            "no such file"
+        );
+        let refused =
+            route(&table, Path::new("--config=x.mk"), &t.join("repo")).expect_err("not a file");
         assert!(refused.contains("--config=x.mk"), "{refused}");
     }
 
+    fn around(folder: &Path) -> Scope {
+        Scope {
+            folder: folder.to_path_buf(),
+            only: None,
+        }
+    }
+
     #[test]
-    fn a_call_by_name_goes_to_the_last_bridge_else_the_sessions_cargo_project() {
+    fn a_call_by_name_goes_to_the_callers_folder_now_not_to_the_project_last_worked_in() {
         let t = tree("byname");
+        std::fs::write(t.join("ws/member/src/lib.rs"), "pub fn x() {}\n").expect("source");
+        std::fs::write(t.join("lone/src/lib.rs"), "pub fn x() {}\n").expect("source");
+        let table = Table::declared();
+        let last = key(&t.join("lone"), "rust-analyzer");
+        let by_name = json!({"symbolName": "x", "callerFolder": t.join("ws/member")});
+        assert_eq!(
+            route_by_name(&table, &by_name, Some(&last), &t.join("plain")),
+            Ok(ByName::Rust(around(&t.join("ws"))))
+        );
+        assert_eq!(
+            route_by_name(&table, &json!({"symbolName": "x"}), None, &t.join("lone")),
+            Ok(ByName::Rust(around(&t.join("lone")))),
+            "with no hook, the folder the session started in"
+        );
+        let named =
+            json!({"symbolName": "x", "path": "../lone/src/lib.rs", "callerFolder": t.join("ws")});
+        assert_eq!(
+            route_by_name(&table, &named, None, &t.join("plain")),
+            Ok(ByName::Rust(Scope {
+                folder: t.join("lone"),
+                only: Some(t.join("lone"))
+            })),
+            "a named place outranks the caller's folder, and is read from it"
+        );
+    }
+
+    #[test]
+    fn the_project_last_worked_in_is_asked_only_from_a_folder_with_no_rust_and_only_while_it_is_there(
+    ) {
+        let t = tree("last");
         let table = Table::declared();
         let by_name = json!({"symbolName": "x"});
-        let last = key(&t.join("repo"), "nil");
+        let last = key(&t.join("lone"), "rust-analyzer");
         assert_eq!(
-            route(&table, &by_name, Some(&last), &t.join("plain")),
-            Ok(Route::Bridge(last))
+            route_by_name(&table, &by_name, Some(&last), &t.join("plain")),
+            Ok(ByName::Rust(around(&t.join("lone"))))
         );
+        std::fs::remove_dir_all(t.join("lone")).expect("the worktree is removed");
+        let why = route_by_name(&table, &by_name, Some(&last), &t.join("plain"))
+            .expect_err("a deleted project answers nothing");
+        assert!(why.contains("is gone") && why.contains("`path`"), "{why}");
+        let kernel = key(&t.join("repo"), "clangd");
+        for folder in ["repo/docs", "plain"] {
+            assert_eq!(
+                route_by_name(&table, &by_name, Some(&kernel), &t.join(folder)),
+                Ok(ByName::Bridge(kernel.clone())),
+                "a C tree's server keeps its calls by name"
+            );
+        }
+        let source = json!({"symbolName": "x", "path": t.join("repo/main.c")});
+        std::fs::write(t.join("repo/main.c"), "").expect("a C file");
         assert_eq!(
-            route(&table, &by_name, None, &t.join("lone")),
-            Ok(Route::Bridge(key(&t.join("lone"), "rust-analyzer")))
+            route_by_name(&table, &source, None, &t),
+            Ok(ByName::Bridge(kernel))
         );
-        assert!(route(&table, &by_name, None, &t.join("plain")).is_err());
+        let missing = json!({"symbolName": "x", "path": t.join("nowhere")});
+        assert!(route_by_name(&table, &missing, None, &t).is_err());
+    }
+
+    #[test]
+    fn the_hook_adds_the_callers_folder_and_keeps_the_calls_own_arguments() {
+        let asked = json!({"cwd": "/w/tree", "tool_name": "mcp__plugin_rust-ide-one_rust__references", "tool_input": {"symbolName": "x", "path": "src"}});
+        assert_eq!(
+            with_caller_folder(&asked),
+            Some(
+                json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {"symbolName": "x", "path": "src", "callerFolder": "/w/tree"}}})
+            )
+        );
+        assert_eq!(with_caller_folder(&json!({"cwd": "/w"})), None);
+    }
+
+    #[test]
+    fn a_script_with_its_manifest_inside_is_said_to_be_unread() {
+        let t = tree("script");
+        let script = t.join("lone/run.rs");
+        std::fs::write(&script, "#!/usr/bin/env rust-script\nfn main() {}\n").expect("script");
+        assert!(unread_script(&script, &t)
+            .expect("said")
+            .contains("does not read"));
+        assert_eq!(unread_script(&t.join("lone/src/lib.rs"), &t), None);
     }
 
     #[test]
     fn a_file_of_no_kind_or_outside_its_project_is_refused_naming_it() {
         let t = tree("refuse");
         let table = Table::declared();
-        let picture = json!({"filePath": t.join("repo/photo.png")});
-        assert!(route(&table, &picture, None, &t)
+        assert!(route(&table, &t.join("repo/photo.png"), &t)
             .expect_err("no kind")
             .contains("photo.png"));
-        let stranger = json!({"filePath": t.join("plain/notes.rs")});
-        assert!(route(
-            &table,
-            &stranger,
-            Some(&key(&t.join("ws"), "rust-analyzer")),
-            &t.join("lone")
-        )
-        .expect_err("no project")
-        .contains("notes.rs"));
+        assert!(route(&table, &t.join("plain/notes.rs"), &t.join("lone"))
+            .expect_err("no project")
+            .contains("notes.rs"));
     }
 
     fn installed() -> Installed {

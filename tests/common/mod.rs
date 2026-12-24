@@ -282,7 +282,7 @@ impl Mcp {
         (mcp, took)
     }
 
-    /// Asks and waits up to a minute for the answer.
+    /// Asks and waits up to three minutes for the answer.
     pub fn ask(&mut self, method: &str, params: Value) -> Value {
         let id = self.next;
         self.next += 1;
@@ -290,11 +290,12 @@ impl Mcp {
         writeln!(self.input.as_mut().expect("open"), "{asked}").expect("the bridge reads");
         let began = Instant::now();
         loop {
-            let left = Duration::from_secs(60).saturating_sub(began.elapsed());
+            // the bridge itself waits up to 150 s for its server to have read the workspace
+            let left = Duration::from_secs(180).saturating_sub(began.elapsed());
             let answer = self
                 .incoming
                 .recv_timeout(left)
-                .expect("the bridge answers within a minute");
+                .expect("the bridge answers within three minutes");
             if answer["id"] == id {
                 return answer;
             }

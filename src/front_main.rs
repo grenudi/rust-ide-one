@@ -4,7 +4,9 @@
 use anyhow::{anyhow, Result};
 use argenv_resolve::*;
 use rust_ide_one::broker::default_socket;
-use rust_ide_one::front::{target_dir, use_and_prune, Front, Installed, TARGET_LIFETIME};
+use rust_ide_one::front::{
+    target_dir, use_and_prune, with_caller_folder, Front, Installed, TARGET_LIFETIME,
+};
 use rust_ide_one::languages::Table;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
@@ -60,6 +62,14 @@ contract! {
         summary: "Run the named server of the language table (its installed wrapper) in place of this program, with the working folder's own cargo build folder in the build home: what the plugin's .lsp.json starts for Claude Code's LSP tool",
         ..Input::EMPTY
     };
+    CALLER_FOLDER: bool = Input {
+        key: "caller_folder",
+        ty: Type::Bool,
+        default: Some(false),
+        arg: Some(Arg::long("caller-folder")),
+        summary: "Read a PreToolUse hook's input and print the tool call with the folder its caller works in added (callerFolder): what the plugin's hooks.json runs before references and definition",
+        ..Input::EMPTY
+    };
     PRINT_LSP_JSON: bool = Input {
         key: "print_lsp_json",
         ty: Type::Bool,
@@ -98,6 +108,12 @@ fn run() -> Result<()> {
             "{}",
             serde_json::to_string_pretty(&Table::declared().lsp_json())?
         );
+        return Ok(());
+    }
+    if Contract::CALLER_FOLDER.get_from_or_default(&asked) == Some(true) {
+        if let Some(answer) = with_caller_folder(&serde_json::from_reader(std::io::stdin())?) {
+            println!("{answer}");
+        }
         return Ok(());
     }
     let socket = default_socket(
@@ -149,7 +165,7 @@ fn run_server(asked: &Resolution, name: &str) -> Result<()> {
     if let Err(error) = use_and_prune(&build, &target, TARGET_LIFETIME) {
         eprintln!("rust-ide-front: build folders not pruned: {error}");
     }
-    Err(anyhow!(std::process::Command::new(wrapper)
+    Err(anyhow!(rust_ide_one::proc::below_the_desk(wrapper)
         .env("CARGO_TARGET_DIR", target)
         .exec()))
 }

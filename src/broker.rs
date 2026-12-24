@@ -223,6 +223,12 @@ impl Broker {
     /// died is replaced). The one place that decides who holds what.
     fn route(&self, key: &Key) -> Result<Arc<Slot>, String> {
         let mut pool = lock(&self.pool);
+        if !key.root.is_dir() {
+            if let Some(slot) = pool.remove(key) {
+                self.stop_slot(key, &slot, "project gone");
+            }
+            return Err(format!("the project {} is gone", key.root.display()));
+        }
         if let Some(slot) = pool.get(key).cloned() {
             if slot.pid().is_none_or(proc::alive) {
                 slot.take();
@@ -306,7 +312,7 @@ impl Broker {
             .servers
             .get(&key.server)
             .ok_or_else(|| anyhow::anyhow!("the server {} is not installed", key.server))?;
-        let mut command = Command::new(&self.installed.mcp_language_server);
+        let mut command = proc::below_the_desk(&self.installed.mcp_language_server);
         command
             .arg("--workspace")
             .arg(&key.root)
@@ -343,14 +349,15 @@ impl Broker {
         self.stop_slot(key, slot, why);
     }
 
-    /// Housekeeping: record a young bridge's memory once, end the idle ones, write the status file.
+    /// Housekeeping: record a young bridge's memory once, end the idle ones and those whose project was deleted, write the status file.
     pub fn tick(&self) {
         let (ended, kept): (Vec<_>, Vec<_>) = {
             let mut pool = lock(&self.pool);
             let idle: Vec<Key> = pool
                 .iter()
-                .filter(|(_, s)| {
-                    !s.is_in_use() && lock(&s.last_used).elapsed() > self.settings.idle
+                .filter(|(k, s)| {
+                    !s.is_in_use()
+                        && (lock(&s.last_used).elapsed() > self.settings.idle || !k.root.is_dir())
                 })
                 .map(|(k, _)| k.clone())
                 .collect();
@@ -362,7 +369,12 @@ impl Broker {
             (ended, kept)
         };
         for (key, slot) in &ended {
-            self.stop_slot(key, slot, "stopped idle");
+            let why = if key.root.is_dir() {
+                "stopped idle"
+            } else {
+                "project gone"
+            };
+            self.stop_slot(key, slot, why);
         }
         for (key, slot) in &kept {
             if let Some(pid) = slot.pid() {
@@ -438,6 +450,12 @@ impl Broker {
         lock(&self.pool).is_empty()
             && self.connections.load(Ordering::SeqCst) == 0
             && lock(&self.last_asked).elapsed() > self.settings.linger
+    }
+
+    /// Whether no request is open and no bridge answers one.
+    fn is_unused(&self) -> bool {
+        self.connections.load(Ordering::SeqCst) == 0
+            && lock(&self.pool).values().all(|slot| !slot.is_in_use())
     }
 
     /// A connection was accepted: the broker is asked, and does not end while it is open.
@@ -538,6 +556,13 @@ fn private_folder(socket: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Whether an upgrade replaced this program since it started: a broker outlives the package it came from, and would go on
+/// starting bridges the old way. It ends at its first unused moment, and the next call starts the new one.
+fn was_replaced() -> bool {
+    std::fs::read_link("/proc/self/exe")
+        .is_ok_and(|exe| exe.to_string_lossy().ends_with(" (deleted)"))
+}
+
 /// Serves the socket until the broker has lingered with nothing to hold or is told to end. The socket's owner is the one
 /// that holds the lock beside it: a second broker finds the lock held and ends at once, and only the owner removes the
 /// socket.
@@ -560,7 +585,10 @@ pub fn serve(broker: Arc<Broker>, socket: &Path) -> anyhow::Result<()> {
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(5));
             broker.tick();
-            if done.load(Ordering::SeqCst) || broker.has_lingered() {
+            if done.load(Ordering::SeqCst)
+                || broker.has_lingered()
+                || (was_replaced() && broker.is_unused())
+            {
                 done.store(true, Ordering::SeqCst);
                 return;
             }

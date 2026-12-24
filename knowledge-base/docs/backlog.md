@@ -100,7 +100,7 @@ Status
 : open
 
 Note
-: Upstream is unmaintained since 2025-06 (research rust-ide-design-after-ways); each carried patch is an upstream item with --carried-in. Carried 2026-12-07: PRs 140 and 141, ours one-initialized, and ours ask-again-a-request-the-server-answered (ContentModified asked again; mcp-language-server 0.1.1-2).
+: Upstream is unmaintained since 2025-06 (research rust-ide-design-after-ways); each carried patch is an upstream item with --carried-in. Carried: PRs 140 and 141, ours one-initialized, ask-again-a-request-the-server-answered, and since 0.1.1-3 know-the-workspace (readiness, Type::method). Open: every file opened, no settings #41.
 
 About
 : agent-bridge
@@ -1677,3 +1677,128 @@ Needs
 
 Proof
 : src/front.rs an_unused_build_folder_is_removed_and_a_used_one_kept
+
+
+<a id="references-in-fresh-worktrees"></a>
+### The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
+
+Status
+: in-progress
+
+Note
+: Five causes fixed 2026-12-24 (research references-none-causes; mcp-language-server 0.1.1-3, rust-ide-one 0.1.3-1), then the programmer's ten review findings, on branch builder/references-in-fresh-worktrees, not landed. Next: rebuild the private root, run every proof, land, release both packages, take them in grenudi/arch-repository, install (the author's password), update the plugin, try live from a fresh worktree.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: build
+
+Proof
+: references-in-fresh-worktrees
+
+Rank
+: 1
+
+
+<a id="servers-below-the-desk"></a>
+### Agents' language servers run below every program of the machine's person, with two cargo jobs each
+
+Status
+: in-progress
+
+Note
+: Raised by linux-phone-oco's orchestration from surya's coordinator's measurement (2026-12-24 02:59, load 66): about half the busy CPU ran at nice -8, the broker, one rust-analyzer per worktree and its cargo check --workspace with a job per core; ananicy gives the desktop app's -8 to all it starts. Done in 0.1.3-1: proc::below_the_desk (nice -n 40, ionice -c 3, CARGO_BUILD_JOBS=2) starts the broker's bridges and the LSP tool's servers. nice does nothing on the lab while its scheduler is scx_lavd in power-save mode (lab-machine #360), so the cure there is less work: no cargo check unless diagnostics asks (decision 2026-12-24-agents-servers-check-only-when-asked), idle bridges ended after 10 minutes. Left: Claude Code's LSP tool starts a rust-analyzer of its own per session beside the broker's. The broker counted what a bridge holds in RAM only: idle servers, all in swap (1.7 GB each), were nothing to its 8 GiB budget; swap is counted since 0.1.3-1, and the bridge of a deleted worktree ends within seconds. Next: released, installed, measured on the lab.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: build
+
+Proof
+: servers-below-the-desk
+
+Rank
+: 2
+
+
+<a id="lsp-tool-shares-bridges"></a>
+### Claude Code's LSP tool uses the broker's rust-analyzer instead of starting one per session
+
+Status
+: open
+
+Note
+: Seen 2026-12-24 on the lab: seven rust-analyzers of the LSP tool, up to 5 hours old, beside the broker's; they are outside its budget and its idle end. Look first at lspmux and at the broker speaking LSP; else an idle end for rust-ide-front --run-server.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: research
+
+Proof
+: not written: two sessions' LSP tools on one project hold one rust-analyzer
+
+Rank
+: 3
+
+
+<a id="one-server-per-repository"></a>
+### Whether one rust-analyzer can serve all worktrees of a repository, each answered from its own files
+
+Status
+: open
+
+Note
+: Asked by the Top 2026-12-24: 21 GB of swap was mostly rust-analyzers, one per worktree. Measured (research worktrees-in-one-server): a second worktree costs 0.5 GiB in one server, 1.6 GiB in its own. Next: with build scripts and proc macros on, references kept to one worktree, a folder added and removed while it runs, and a manifest changed in one; then the broker keys a bridge by repository and the bridge filters by the caller's worktree.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: research
+
+Proof
+: not written: two worktrees of one repository answered by one server, each with its own file's text
+
+Rank
+: 3
+
+
+<a id="outside-files-name-schemas"></a>
+### plugin/hooks/hooks.json and the rust-analyzer settings name the schema of the program that reads them
+
+Status
+: open
+
+Note
+: land's schema guard refused both on 2026-12-24 (ideal-agent decision 2026-12-08-a-refused-schema-escalates-to-its-producer); landed with LAND_SCHEMA_OK=1, naming this item. Producers: hooks.json - anthropics/claude-code; rust-analyzer.toml and rust-analyzer-agents.toml - rust-lang/rust-analyzer, which prints its settings' schema (rust-analyzer --print-config-schema) and publishes none at a tag. ideal-agent's owner was asked to record both as producers. Next: a test here that holds both TOML files to the installed rust-analyzer's printed schema, which needs nobody's release; for hooks.json, what ideal-agent's owner finds for its own.
+
+About
+: agent-bridge
+
+Opened
+: 2026-12-24
+
+Needs
+: build
+
+Proof
+: not written: every key of settings/rust-analyzer*.toml is in rust-analyzer --print-config-schema, and a misspelt one fails
+
+Rank
+: 5

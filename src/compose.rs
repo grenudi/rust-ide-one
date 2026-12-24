@@ -31,6 +31,29 @@ pub fn built_for(file: &str) -> Option<PathBuf> {
 /// The table's binary that is ours, the wrapper of rust-analyzer composed into `root/bin`, not a program of the system.
 const ANALYZER_WRAPPER: &str = "rust-ide-analyzer";
 
+/// The wrapper agents' servers run instead: the same settings with rust-analyzer-agents.toml laid over them.
+const AGENTS_ANALYZER_WRAPPER: &str = "rust-ide-analyzer-agents";
+
+/// One settings text laid over another: a table merges, any other value of `over` replaces.
+fn overlaid(base: &str, over: &str) -> Result<String> {
+    fn lay(base: &mut toml::Table, over: toml::Table) {
+        for (key, value) in over {
+            match (base.get_mut(&key), value) {
+                (Some(toml::Value::Table(inner)), toml::Value::Table(more)) => lay(inner, more),
+                (_, value) => {
+                    base.insert(key, value);
+                }
+            }
+        }
+    }
+    let mut merged: toml::Table = base.parse().context("rust-analyzer.toml")?;
+    lay(
+        &mut merged,
+        over.parse().context("rust-analyzer-agents.toml")?,
+    );
+    Ok(toml::to_string(&merged)?)
+}
+
 /// The fonts the try-out knows (FEATURES.md) -> the family Zed is given; the packages are the PKGBUILD's depends.
 const FONTS: [(&str, &str); 4] = [
     ("lilex", "Lilex"),
@@ -58,6 +81,7 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
     let desktop: Value = serde_json::from_str(&read("desktop.json")?).context("desktop.json")?;
     let root = &places.root;
     let analyzer = root.join("bin").join(ANALYZER_WRAPPER);
+    let agents_analyzer = root.join("bin").join(AGENTS_ANALYZER_WRAPPER);
     let bridge_program = places.bin.join("mcp-language-server");
 
     let mut files = vec![
@@ -76,12 +100,29 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
                 path_word(&places.bin.join("rust-analyzer"))?
             ),
         ),
+        // the same, with what differs for agents laid over it
+        File {
+            path: "config-agents/rust-analyzer/rust-analyzer.toml".into(),
+            text: overlaid(
+                &read("rust-analyzer.toml")?,
+                &read("rust-analyzer-agents.toml")?,
+            )?,
+            program: false,
+        },
+        program(
+            AGENTS_ANALYZER_WRAPPER,
+            &format!(
+                "XDG_CONFIG_HOME={} exec {} \"$@\"",
+                path_word(&root.join("config-agents"))?,
+                path_word(&places.bin.join("rust-analyzer"))?
+            ),
+        ),
         program(
             "rust-ide-bridge",
             &format!(
                 "exec {} --lsp {} \"$@\"",
                 path_word(&bridge_program)?,
-                path_word(&analyzer)?
+                path_word(&agents_analyzer)?
             ),
         ),
     ];
@@ -89,7 +130,8 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
     let mut wrappers = BTreeMap::new();
     for (name, server) in &table.servers {
         let target = if server.binary == ANALYZER_WRAPPER {
-            analyzer.clone()
+            // these wrappers are the front's and the broker's: agents'
+            agents_analyzer.clone()
         } else {
             places.bin.join(&server.binary)
         };
@@ -258,9 +300,25 @@ mod tests {
         // the rust-analyzer server is our wrapper, which runs the system's rust-analyzer
         assert_eq!(
             text(&files, "bin/rust-ide-ls-rust-analyzer"),
-            "#!/bin/sh\nexec '/usr/lib/rust-ide-one/bin/rust-ide-analyzer' \"$@\"\n"
+            "#!/bin/sh\nexec '/usr/lib/rust-ide-one/bin/rust-ide-analyzer-agents' \"$@\"\n"
         );
-        assert!(text(&files, "bin/rust-ide-analyzer").contains("exec '/usr/bin/rust-analyzer'"));
+        for wrapper in ["bin/rust-ide-analyzer", "bin/rust-ide-analyzer-agents"] {
+            assert!(text(&files, wrapper).contains("exec '/usr/bin/rust-analyzer'"));
+        }
+    }
+
+    #[test]
+    fn agents_servers_read_the_one_settings_file_with_no_check_of_their_own() {
+        let files = composed();
+        let settings = |path: &str| -> toml::Table { text(&files, path).parse().expect("TOML") };
+        let zed = settings("config/rust-analyzer/rust-analyzer.toml");
+        let mut agents = settings("config-agents/rust-analyzer/rust-analyzer.toml");
+        assert!(text(&files, "bin/rust-ide-analyzer-agents").contains("config-agents"));
+        assert_eq!(zed.get("checkOnSave"), None, "Zed checks on save");
+        assert_eq!(agents.remove("checkOnSave"), Some(false.into()));
+        let check = agents["check"].as_table_mut().expect("check");
+        assert_eq!(check.remove("workspace"), Some(false.into()));
+        assert_eq!(agents, zed, "all else is the one file's");
     }
 
     #[test]
