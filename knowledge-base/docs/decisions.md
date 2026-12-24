@@ -1836,3 +1836,38 @@ Scope
 
 Tracked by
 : one-server-per-repository
+
+
+<a id="2026-12-24-lsp-from-rust-analyzers-own-crates"></a>
+### 2026-12-24-lsp-from-rust-analyzers-own-crates
+
+Date
+: 2026-12-24
+
+Brief
+: The broker's LSP client is built on lsp-server (framing) and gen-lsp-types (types), rust-analyzer's own crates; ours is only the sharing: joining worktrees and keeping callers apart
+
+Decision
+: Ours to write: which worktrees a server holds, when one joins and leaves, readiness after a join, whose answer is whose, and the six tools. Not ours: messages, framing, types.
+Proofs added at the Top's word: when the server crashes or hangs, every agent waiting on it is told "not ready" and none "none", and the next call starts a new one; a worktree whose manifest or sources are broken changes no answer in another. mcp-language-server's way stays reachable by one setting (RUST_IDE_BROKER_SHARED=false) until the new one has served a day of work.
+
+Why
+: The Top asked whether others had been looked at; the earlier decision set lspmux aside unread. Read now, its reason holds, and the crates take the protocol off our hands.
+
+Rejected
+: lspmux: one root per server, by its key; and EUPL-1.2 code cannot go into a 0BSD work. mcpls: roots fixed at the start (its issue 986); giving it joining and per-caller answers is a change through 180,000 lines and its security model, yet it is the one to offer our findings to, and to look at again when 986 is closed. agent-lsp: joins folders, but for one session, in Go, and says nothing of whose worktree an answer is from. async-lsp: an older types crate and an async runtime for one child process. lsp-types: dormant.
+
+About
+: agent-bridge
+
+Research
+: lsp-clients-surveyed
+
+Amends
+: 2026-12-24-the-broker-speaks-lsp-itself
+
+Scope
+: the broker
+
+Tracked by
+: one-server-per-repository
