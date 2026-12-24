@@ -167,6 +167,10 @@ fn a_call_follows_its_caller_out_of_a_deleted_worktree() {
         !error && text.contains("nothing in this workspace refers to it"),
         "{text}"
     );
+    assert!(
+        !text.contains("did not load this workspace whole"),
+        "our own settings are no fault of the workspace: {text}"
+    );
     let (error, text) = call(
         &mut front,
         "references",
@@ -176,6 +180,16 @@ fn a_call_follows_its_caller_out_of_a_deleted_worktree() {
     assert!(
         text.contains(&lab.join("tools/dtb/src/main.rs").display().to_string()),
         "{text}"
+    );
+    let built: Vec<_> = std::fs::read_dir(base.join("bridge-build"))
+        .expect("the build home")
+        .flatten()
+        .filter(|d| d.path().join("debug").exists())
+        .map(|d| d.file_name())
+        .collect();
+    assert!(
+        built.len() <= 1,
+        "the lab and its worktree build in one folder: {built:?}"
     );
 }
 

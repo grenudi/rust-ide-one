@@ -1173,3 +1173,22 @@ About
 
 Material
 : research/agent-bridge/2026-12-24/
+
+
+<a id="first-answer-measured"></a>
+### first-answer-measured
+
+Date
+: 2026-12-24
+
+Brief
+: First references in a fresh worktree, load 40 to 48: 102 s (walleye) and 109 s (lab-tools) with an empty build folder, 16 s and 18 s with the repository's shared one
+
+Question
+: How long does an agent wait for its first answer in a fresh worktree, and why?
+
+Found
+: google-walleye-lab, procedures/steps, on the lab at load about 40, 2026-12-24, one run each. rust-ide-one 0.1.3 as released: 39 s; another run none within 85 s. The change, first worktree with an empty cache: 102 s. A second worktree never opened before, same cache: 16 s. The next call in an open workspace: 1 s. While waiting cargo compiled proc macros (serde_derive, binrw_derive): each worktree had an empty build folder of its own. Asked meanwhile, the bridge waits and past 150 s says not ready yet, never none. Also seen: rust-analyzer 2026-12-21 calls every workspace-level key of the user's rust-analyzer.toml an 'unexpected field' and applies it (config.rs, GlobalWorkspaceLocalConfigInput::FIELDS lists the global and local levels only). lab-tools (its whole workspace), load 45 to 48: 109 s with an empty cache, 18 s for a second fresh worktree.
+
+About
+: agent-bridge

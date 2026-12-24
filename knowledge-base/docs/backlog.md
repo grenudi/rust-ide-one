@@ -750,10 +750,10 @@ Proof
 ### The bridges' build folders have an owner (the broker) and no end yet
 
 Status
-: open
+: done
 
 Note
-: The broker keeps each bridge's cargo build folder (rust-analyzer's check output) under ~/.cache/rust-ide-one/bridges, one per project, and nothing ends them: they grow with every project worked in (a run's AGENT_BUILD ends with its run; this is the broker's now). Decide an end (by age of last use, or a size budget like the memory one) and give it an owner.
+: Done in 0.1.4-1 (decision 2026-12-24-one-build-folder-per-repository): one folder per repository, removed when unused for 14 days. A repository in daily use keeps its folder, which grows with the crates of its past worktrees; look at its size when it is felt.
 
 About
 : agent-bridge
@@ -1686,7 +1686,7 @@ Status
 : in-progress
 
 Note
-: Five causes fixed 2026-12-24 (research references-none-causes; mcp-language-server 0.1.1-3, rust-ide-one 0.1.3-1), then the programmer's ten review findings, on branch builder/references-in-fresh-worktrees, not landed. Next: rebuild the private root, run every proof, land, release both packages, take them in grenudi/arch-repository, install (the author's password), update the plugin, try live from a fresh worktree.
+: 0.1.3-1 released 2026-12-24 (#82, #83), held back from installing: the first answer took up to 102 s and our settings read as a fault of the workspace. 0.1.4-1 with mcp-language-server 0.1.1-4 cures both (research first-answer-measured). Next: the author installs it, the plugin updated, tried live, and the agents' answers counted again after some days.
 
 About
 : agent-bridge

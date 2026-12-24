@@ -60,6 +60,19 @@ pub fn repository(place: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
+/// What all worktrees of a repository have in common: its git folder; the place itself outside any repository.
+pub fn common_to_worktrees(place: &Path) -> PathBuf {
+    Command::new("git")
+        .arg("-C")
+        .arg(place)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
+        .unwrap_or_else(|| place.to_path_buf())
+}
+
 /// Where a name stands in the Rust sources of a scope.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Places {
@@ -569,6 +582,18 @@ mod tests {
         git(&other, &["add", "."]);
         git(&other, &["commit", "-qm", "v"]);
         let from = other.display().to_string();
+        let tree = lab.with_extension("tree");
+        let _ = std::fs::remove_dir_all(&tree);
+        git(
+            &other,
+            &["worktree", "add", "-q", &tree.display().to_string()],
+        );
+        assert_eq!(
+            common_to_worktrees(&tree.join("src")),
+            common_to_worktrees(&other),
+            "a fresh worktree builds where its repository's others have"
+        );
+        assert_ne!(common_to_worktrees(&lab), common_to_worktrees(&other));
         git(&lab, &["submodule", "--quiet", "add", &from, "vendor"]);
         assert_eq!(find("vendored", &lab), [lab.join("vendor")]);
 
