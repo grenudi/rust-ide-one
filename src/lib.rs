@@ -16,4 +16,5 @@ pub mod owners;
 pub mod proc;
 pub mod scale;
 pub mod shared;
+pub mod tools;
 pub mod topics;

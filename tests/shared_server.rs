@@ -168,3 +168,171 @@ fn a_worktree_that_is_gone_leaves_and_the_last_one_ends_the_server() {
     shared.leave_unused(Duration::ZERO);
     assert_eq!(shared.holds(), (None, vec![]), "nobody asks: no server");
 }
+
+fn tool(shared: &Shared, root: &Path, name: &str, arguments: Value) -> Result<String, Trouble> {
+    rust_ide_one::tools::call(shared, root, name, &arguments)
+}
+
+const PHONE: &str = "pub struct Phone;\n\nimpl Phone {\n    pub fn ready(&self) -> bool {\n        true\n    }\n}\n\n/// é 𝄞\npub fn ask(p: &Phone) -> bool { /* é 𝄞 */ p.ready() }\n";
+
+#[test]
+fn the_tools_answer_each_agent_from_its_own_worktree() {
+    let (shared, [a, b, _]) = worktrees("tools");
+    write(&a, PHONE);
+    write(
+        &b,
+        &format!("{PHONE}\npub fn again(p: &Phone) {{\n    p.ready();\n}}\n"),
+    );
+    for root in [&a, &b] {
+        // each a repository of its own, as a worktree has its .git
+        std::fs::write(root.join(".git"), "").expect("a worktree's mark");
+    }
+    let (in_a, in_b) = (a.display().to_string(), b.display().to_string());
+    let ready = json!({"symbolName": "Phone::ready"});
+    // a column counts UTF-16 units (LSP 3.17), from 1
+    let before = PHONE.lines().nth(9).and_then(|l| l.split("ready").next());
+    let column = before.expect("the use").encode_utf16().count() + 1;
+
+    let text = tool(&shared, &a, "references", ready.clone()).expect("answered");
+    assert!(
+        text.contains(&format!("References in File: 1\nAt: L10:C{column}\n")),
+        "{text}"
+    );
+    let text = tool(&shared, &b, "references", ready.clone()).expect("answered");
+    assert!(
+        text.contains("References in File: 2") && text.contains(&in_b),
+        "{text}"
+    );
+    assert!(!text.contains(&in_a), "a's file in b's answer: {text}");
+    let text = tool(&shared, &a, "references", ready.clone()).expect("answered");
+    assert!(!text.contains(&in_b), "b's file in a's answer: {text}");
+
+    let text = tool(&shared, &a, "definition", ready).expect("answered");
+    let shown =
+        "Container Name: Phone\nRange: L4:C1 - L6:C6\n\n4|    pub fn ready(&self) -> bool {\n";
+    assert!(text.contains(shown) && !text.contains(&in_b), "{text}");
+    let text = tool(&shared, &a, "references", json!({"symbolName": "ask"})).expect("answered");
+    assert!(
+        text.contains("nothing in this workspace refers to it"),
+        "{text}"
+    );
+    let text = tool(&shared, &a, "references", json!({"symbolName": "again"})).expect("answered");
+    assert!(
+        text.starts_with("No symbol named again"),
+        "it is b's: {text}"
+    );
+
+    let lib = a.join("src/lib.rs");
+    let at = |line, column| json!({"filePath": lib, "line": line, "column": column});
+    let text = tool(&shared, &a, "hover", at(4, 12)).expect("answered");
+    assert!(text.contains("pub fn ready(&self) -> bool"), "{text}");
+    let text = tool(&shared, &a, "hover", at(2, 1)).expect("answered");
+    assert!(text.starts_with("No hover information"), "{text}");
+
+    let mut asked = at(4, 12);
+    asked["newName"] = json!("is_up");
+    let text = tool(&shared, &a, "rename_symbol", asked).expect("renamed");
+    assert!(
+        text.starts_with(
+            "Successfully renamed symbol to 'is_up'.\nUpdated 2 occurrences across 1 files:"
+        ),
+        "{text}"
+    );
+    let source = std::fs::read_to_string(&lib).expect("a's source");
+    assert_eq!(source, PHONE.replace("ready", "is_up"));
+    let of_b = std::fs::read_to_string(b.join("src/lib.rs")).expect("b's source");
+    assert!(of_b.contains("p.ready()"), "b's file is as it was");
+    let text = tool(&shared, &a, "references", json!({"symbolName": "is_up"})).expect("answered");
+    assert!(
+        text.contains("References in File: 1"),
+        "the rename is known at once: {text}"
+    );
+}
+
+#[test]
+fn diagnostics_hold_the_servers_and_the_compilers_findings_and_hold_up_nobody() {
+    let (shared, [a, b, _]) = worktrees("findings");
+    write(&a, "pub fn moved() -> usize {\n    let v = vec![1];\n    drop(v);\n    v.len()\n}\n\npub fn wrong() -> u32 {\n    missing()\n}\n");
+    assert_eq!(uses(&shared, &b), Ok((vec![4], 0)));
+    let checking = {
+        let (shared, a) = (shared.clone(), a.clone());
+        std::thread::spawn(move || {
+            tool(
+                &shared,
+                &a,
+                "diagnostics",
+                json!({"filePath": a.join("src/lib.rs")}),
+            )
+        })
+    };
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(uses(&shared, &b), Ok((vec![4], 0)));
+    assert!(
+        !checking.is_finished(),
+        "b was answered while a's check ran"
+    );
+    let text = checking.join().expect("asked").expect("answered");
+    assert!(
+        text.contains("E0425") && !text.contains("NOT COMPLETE"),
+        "{text}"
+    );
+    write(
+        &a,
+        "pub fn moved() -> usize {\n    let v = vec![1];\n    drop(v);\n    v.len()\n}\n",
+    );
+    let text = tool(
+        &shared,
+        &a,
+        "diagnostics",
+        json!({"filePath": a.join("src/lib.rs")}),
+    )
+    .expect("answered");
+    assert!(
+        text.contains("E0382") && !text.contains("E0425"),
+        "what was mended is gone: {text}"
+    );
+    write(&a, "pub fn fine() {}\n");
+    let text = tool(
+        &shared,
+        &a,
+        "diagnostics",
+        json!({"filePath": a.join("src/lib.rs")}),
+    )
+    .expect("answered");
+    assert!(text.starts_with("No diagnostics found for"), "{text}");
+}
+
+#[test]
+fn renaming_a_module_moves_its_file() {
+    let (shared, [a, _, _]) = worktrees("module");
+    write(
+        &a,
+        "mod phone;\n\npub fn ask() -> bool {\n    phone::ready()\n}\n",
+    );
+    std::fs::write(
+        a.join("src/phone.rs"),
+        "pub fn ready() -> bool {\n    true\n}\n",
+    )
+    .expect("module");
+    let asked =
+        json!({"filePath": a.join("src/lib.rs"), "line": 1, "column": 5, "newName": "device"});
+    let text = tool(&shared, &a, "rename_symbol", asked).expect("renamed");
+    assert!(
+        text.contains("Updated 2 occurrences") && text.contains("moved "),
+        "{text}"
+    );
+    let lib = std::fs::read_to_string(a.join("src/lib.rs")).expect("source");
+    assert_eq!(
+        lib,
+        "mod device;\n\npub fn ask() -> bool {\n    device::ready()\n}\n"
+    );
+    assert!(a.join("src/device.rs").exists() && !a.join("src/phone.rs").exists());
+    let text = tool(
+        &shared,
+        &a,
+        "references",
+        json!({"symbolName": "device::ready"}),
+    )
+    .expect("answered");
+    assert!(text.contains("References in File: 1\nAt: L4:C13"), "{text}");
+}
