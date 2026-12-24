@@ -1,4 +1,4 @@
-From 8b13952fee96917453af01ce1bd7f98b76cce108 Mon Sep 17 00:00:00 2001
+From c55dfed66d3cbfbd7790f9235d159edca4473c7d Mon Sep 17 00:00:00 2001
 From: "builder--rust-ide-one--owner.4e4536"
  <idunerg+builder--rust-ide-one--owner.4e4536@gmail.com>
 Date: Thu, 24 Dec 2026 03:02:57 +0100
@@ -20,8 +20,8 @@ nothing refers to, which is given with where it is defined.
  internal/lsp/check.go          | 101 +++++++++++++++++++++++++++++
  internal/lsp/check_test.go     |  61 +++++++++++++++++
  internal/lsp/client.go         |  22 ++++++-
- internal/lsp/readiness.go      |  94 +++++++++++++++++++++++++++
- internal/lsp/readiness_test.go |  94 +++++++++++++++++++++++++++
+ internal/lsp/readiness.go      | 105 ++++++++++++++++++++++++++++++
+ internal/lsp/readiness_test.go | 107 ++++++++++++++++++++++++++++++
  internal/lsp/transport.go      |   4 +-
  internal/tools/definition.go   |  40 ++----------
  internal/tools/diagnostics.go  |  12 +++-
@@ -29,7 +29,7 @@ nothing refers to, which is given with where it is defined.
  internal/tools/symbols.go      | 115 +++++++++++++++++++++++++++++++++
  internal/tools/symbols_test.go |  59 +++++++++++++++++
  tools.go                       |  19 ++++++
- 12 files changed, 597 insertions(+), 66 deletions(-)
+ 12 files changed, 621 insertions(+), 66 deletions(-)
  create mode 100644 internal/lsp/check.go
  create mode 100644 internal/lsp/check_test.go
  create mode 100644 internal/lsp/readiness.go
@@ -271,16 +271,18 @@ index eeb580b..662d2df 100644
  	c.RegisterServerRequestHandler("workspace/applyEdit", HandleApplyEdit)
 diff --git a/internal/lsp/readiness.go b/internal/lsp/readiness.go
 new file mode 100644
-index 0000000..e453b57
+index 0000000..be87ce2
 --- /dev/null
 +++ b/internal/lsp/readiness.go
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,105 @@
 +package lsp
 +
 +import (
 +	"context"
 +	"encoding/json"
 +	"fmt"
++	"regexp"
++	"strings"
 +	"sync"
 +	"time"
 +)
@@ -367,14 +369,23 @@ index 0000000..e453b57
 +	if c.ready.health != "warning" {
 +		return ""
 +	}
-+	return c.ready.message
++	return withoutKnownSettings(c.ready.message)
++}
++
++// knownSettings is what rust-analyzer says of every workspace-level setting in its user file, though it applies them: its
++// list of that file's fields leaves the workspace level out (config.rs, GlobalWorkspaceLocalConfigInput::FIELDS, seen in
++// 2026-12-21). It says nothing of the workspace.
++var knownSettings = regexp.MustCompile(`invalid config values?:\n[^\n]*: unexpected field(\n;(\n[^\n]*: unexpected field)?)*\n?`)
++
++func withoutKnownSettings(message string) string {
++	return strings.TrimSpace(knownSettings.ReplaceAllString(message, ""))
 +}
 diff --git a/internal/lsp/readiness_test.go b/internal/lsp/readiness_test.go
 new file mode 100644
-index 0000000..69667e4
+index 0000000..39291b3
 --- /dev/null
 +++ b/internal/lsp/readiness_test.go
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,107 @@
 +package lsp
 +
 +import (
@@ -468,6 +479,19 @@ index 0000000..69667e4
 +	go c.handleMessages()
 +	t.Cleanup(func() { fromServer.Close() })
 +	return c, fromServer
++}
++
++func TestSettingsTheServerAppliesAreNoWarning(t *testing.T) {
++	// as rust-analyzer 2026-12-21 said it of our settings file, on the lab, 2026-12-24
++	said := "invalid config values:\ncheck/command: unexpected field\n;\ncheck/workspace: unexpected field\n;\ncheckOnSave: unexpected field\n;"
++	c := statusClient()
++	for after, want := range map[string]string{"": "", "\nFailed to read Cargo metadata.\n": "Failed to read Cargo metadata."} {
++		status, _ := json.Marshal(map[string]any{"health": "warning", "quiescent": true, "message": said + after})
++		c.ready.handle(status)
++		if got := c.Warning(); got != want {
++			t.Fatalf("got %q, want %q", got, want)
++		}
++	}
 +}
 diff --git a/internal/lsp/transport.go b/internal/lsp/transport.go
 index 007c9b2..d15455c 100644
