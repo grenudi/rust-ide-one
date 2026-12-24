@@ -1,0 +1,921 @@
+From 8b13952fee96917453af01ce1bd7f98b76cce108 Mon Sep 17 00:00:00 2001
+From: "builder--rust-ide-one--owner.4e4536"
+ <idunerg+builder--rust-ide-one--owner.4e4536@gmail.com>
+Date: Thu, 24 Dec 2026 03:02:57 +0100
+Subject: [PATCH] fix: wait until the server has read the workspace, and find a
+ symbol by the name it is written by
+
+WaitForServerReady slept one second. A query sent while the server still loads the workspace got an empty
+answer, which the tools gave as "No references found": wrong, and not told from a true one. The client now
+declares rust-analyzer's experimental/serverStatus, and definition, references, hover, diagnostics and
+rename_symbol wait (up to 150 s) until the server says it is quiescent; past that the answer is the error "not
+ready yet", and a workspace that failed to load is an error with the server's words. A server that never reports
+its status is not waited for.
+
+`Type::method` and `module::function` never matched: only "." was split, and rust-analyzer names a symbol without
+its container. The query is now the name alone and the container chooses among its answers; when none is in that
+container every symbol of the name is given, and the answer says so. "No symbol named X" is told from a symbol
+nothing refers to, which is given with where it is defined.
+---
+ internal/lsp/check.go          | 101 +++++++++++++++++++++++++++++
+ internal/lsp/check_test.go     |  61 +++++++++++++++++
+ internal/lsp/client.go         |  22 ++++++-
+ internal/lsp/readiness.go      |  94 +++++++++++++++++++++++++++
+ internal/lsp/readiness_test.go |  94 +++++++++++++++++++++++++++
+ internal/lsp/transport.go      |   4 +-
+ internal/tools/definition.go   |  40 ++----------
+ internal/tools/diagnostics.go  |  12 +++-
+ internal/tools/references.go   |  42 +++++-------
+ internal/tools/symbols.go      | 115 +++++++++++++++++++++++++++++++++
+ internal/tools/symbols_test.go |  59 +++++++++++++++++
+ tools.go                       |  19 ++++++
+ 12 files changed, 597 insertions(+), 66 deletions(-)
+ create mode 100644 internal/lsp/check.go
+ create mode 100644 internal/lsp/check_test.go
+ create mode 100644 internal/lsp/readiness.go
+ create mode 100644 internal/lsp/readiness_test.go
+ create mode 100644 internal/tools/symbols.go
+ create mode 100644 internal/tools/symbols_test.go
+
+diff --git a/internal/lsp/check.go b/internal/lsp/check.go
+new file mode 100644
+index 0000000..9533045
+--- /dev/null
++++ b/internal/lsp/check.go
+@@ -0,0 +1,101 @@
++package lsp
++
++import (
++	"context"
++	"encoding/json"
++	"fmt"
++	"strings"
++	"sync"
++	"time"
++
++	"github.com/isaacphi/mcp-language-server/internal/protocol"
++)
++
++// checkToken begins the token of the progress rust-analyzer reports for a run of its check command (cargo check,
++// clippy): crates/rust-analyzer/src/main_loop.rs, "rust-analyzer/flycheck/{id}".
++const checkToken = "rust-analyzer/flycheck/"
++
++// checks counts the runs of the check command, from $/progress.
++type checks struct {
++	mu      sync.Mutex
++	begun   int
++	running map[string]bool
++	changed chan struct{}
++}
++
++func newChecks() *checks {
++	return &checks{running: make(map[string]bool), changed: make(chan struct{})}
++}
++
++func (k *checks) handle(params json.RawMessage) {
++	var progress struct {
++		Token any `json:"token"`
++		Value struct {
++			Kind string `json:"kind"`
++		} `json:"value"`
++	}
++	if err := json.Unmarshal(params, &progress); err != nil {
++		return
++	}
++	token := fmt.Sprint(progress.Token)
++	if !strings.HasPrefix(token, checkToken) {
++		return
++	}
++	k.mu.Lock()
++	defer k.mu.Unlock()
++	switch progress.Value.Kind {
++	case "begin":
++		k.begun++
++		k.running[token] = true
++	case "end":
++		delete(k.running, token)
++	default:
++		return
++	}
++	close(k.changed)
++	k.changed = make(chan struct{})
++}
++
++// CheckFile asks rust-analyzer to run its check command for a file's crate and waits for the end. The composition's
++// servers for agents run no check by themselves (it would build at every load and save); asking for diagnostics is
++// what runs one. It returns "" when the check ended, or what the reader must know: that none began within `begin`,
++// or that it did not end within `wait`. A server that is not rust-analyzer checks on its own: "".
++func (c *Client) CheckFile(ctx context.Context, uri protocol.DocumentUri, begin, wait time.Duration) string {
++	if !c.isRustAnalyzer {
++		return ""
++	}
++	k := c.checks
++	k.mu.Lock()
++	before := k.begun
++	k.mu.Unlock()
++	params := map[string]any{"textDocument": map[string]any{"uri": uri}}
++	if err := c.Notify(ctx, "rust-analyzer/runFlycheck", params); err != nil {
++		return fmt.Sprintf("the compiler's check could not be asked for: %v", err)
++	}
++	began, ended := time.NewTimer(begin), time.NewTimer(wait)
++	defer began.Stop()
++	defer ended.Stop()
++	for {
++		k.mu.Lock()
++		started, running, changed := k.begun > before, len(k.running) > 0, k.changed
++		k.mu.Unlock()
++		if started && !running {
++			return ""
++		}
++		var notBegun <-chan time.Time
++		if !started {
++			notBegun = began.C
++		}
++		select {
++		case <-changed:
++		case <-notBegun:
++			return "the compiler's check did not run for this file (is it in a crate of the workspace?), so errors only the compiler finds are not here"
++		case <-ended.C:
++			return fmt.Sprintf("the compiler's check has not ended after %s, so errors only the compiler finds may be missing - ask again", wait)
++		case <-c.closed:
++			return "the language server ended during the compiler's check"
++		case <-ctx.Done():
++			return ctx.Err().Error()
++		}
++	}
++}
+diff --git a/internal/lsp/check_test.go b/internal/lsp/check_test.go
+new file mode 100644
+index 0000000..2db6c47
+--- /dev/null
++++ b/internal/lsp/check_test.go
+@@ -0,0 +1,61 @@
++package lsp
++
++import (
++	"bufio"
++	"context"
++	"encoding/json"
++	"io"
++	"strings"
++	"testing"
++	"time"
++)
++
++// checkingServer answers a runFlycheck notification with the given progress kinds.
++func checkingServer(t *testing.T, kinds ...string) *Client {
++	t.Helper()
++	toServer, stdin := io.Pipe()
++	c := &Client{stdin: stdin, closed: make(chan struct{}), checks: newChecks(), isRustAnalyzer: true}
++	go func() {
++		in := bufio.NewReader(toServer)
++		for {
++			msg, err := ReadMessage(in)
++			if err != nil {
++				return
++			}
++			if msg.Method != "rust-analyzer/runFlycheck" {
++				continue
++			}
++			for _, kind := range kinds {
++				time.Sleep(20 * time.Millisecond)
++				c.checks.handle(json.RawMessage(`{"token":"rust-analyzer/flycheck/0","value":{"kind":"` + kind + `"}}`))
++			}
++		}
++	}()
++	t.Cleanup(func() { stdin.Close() })
++	return c
++}
++
++func TestDiagnosticsWaitForTheCheckTheyAskedFor(t *testing.T) {
++	for _, c := range []struct {
++		kinds []string
++		says  string
++	}{
++		{[]string{"begin", "report", "end"}, ""},
++		{[]string{"begin"}, "has not ended"},
++		{nil, "did not run"},
++	} {
++		client := checkingServer(t, c.kinds...)
++		client.checks.handle(json.RawMessage(`{"token":"rustAnalyzer/Indexing","value":{"kind":"begin"}}`))
++		got := client.CheckFile(context.Background(), "file:///w/l.rs", 300*time.Millisecond, 600*time.Millisecond)
++		if got != c.says && (c.says == "" || !strings.Contains(got, c.says)) {
++			t.Fatalf("%v: got %q, want %q", c.kinds, got, c.says)
++		}
++	}
++}
++
++func TestAnotherServerIsNotAskedToCheck(t *testing.T) {
++	c := &Client{checks: newChecks()}
++	if got := c.CheckFile(context.Background(), "file:///w/a.go", time.Hour, time.Hour); got != "" {
++		t.Fatal(got)
++	}
++}
+diff --git a/internal/lsp/client.go b/internal/lsp/client.go
+index eeb580b..662d2df 100644
+--- a/internal/lsp/client.go
++++ b/internal/lsp/client.go
+@@ -68,6 +68,13 @@ type Client struct {
+ 	closeOnce  sync.Once
+ 	closedOnce sync.Once
+ 	closed     chan struct{}
++
++	// What the server last said of its own readiness (readiness.go)
++	ready *readiness
++
++	// The runs of rust-analyzer's check command (check.go)
++	isRustAnalyzer bool
++	checks         *checks
+ }
+ 
+ // signalClosed marks the transport as going away, unblocking any in-flight Call.
+@@ -109,6 +116,8 @@ func NewClient(command string, args ...string) (*Client, error) {
+ 		diagnostics:           make(map[protocol.DocumentUri][]protocol.Diagnostic),
+ 		openFiles:             make(map[string]*OpenFileInfo),
+ 		closed:                make(chan struct{}),
++		ready:                 newReadiness(),
++		checks:                newChecks(),
+ 	}
+ 
+ 	// Start the LSP server process
+@@ -208,7 +217,9 @@ func (c *Client) InitializeLSPClient(ctx context.Context, workspaceDir string) (
+ 						Formats:        []protocol.TokenFormat{},
+ 					},
+ 				},
+-				Window: protocol.WindowClientCapabilities{},
++				Window: protocol.WindowClientCapabilities{WorkDoneProgress: true},
++				// rust-analyzer then says when it has read the workspace (experimental/serverStatus)
++				Experimental: map[string]any{"serverStatusNotification": true},
+ 			},
+ 			InitializationOptions: map[string]any{
+ 				"codelenses": map[string]bool{
+@@ -224,10 +235,19 @@ func (c *Client) InitializeLSPClient(ctx context.Context, workspaceDir string) (
+ 		},
+ 	}
+ 
++	// registered before the server is asked anything, so that no word of it is missed
++	c.RegisterNotificationHandler("experimental/serverStatus", c.ready.handle)
++	c.RegisterNotificationHandler("$/progress", c.checks.handle)
++	c.RegisterServerRequestHandler("window/workDoneProgress/create", func(json.RawMessage) (any, error) { return nil, nil })
++
+ 	var result protocol.InitializeResult
+ 	if err := c.Call(ctx, "initialize", initParams, &result); err != nil {
+ 		return nil, fmt.Errorf("initialize failed: %w", err)
+ 	}
++	if result.ServerInfo != nil && result.ServerInfo.Name == "rust-analyzer" {
++		c.ready.expect()
++		c.isRustAnalyzer = true
++	}
+ 
+ 	// Register handlers
+ 	c.RegisterServerRequestHandler("workspace/applyEdit", HandleApplyEdit)
+diff --git a/internal/lsp/readiness.go b/internal/lsp/readiness.go
+new file mode 100644
+index 0000000..e453b57
+--- /dev/null
++++ b/internal/lsp/readiness.go
+@@ -0,0 +1,94 @@
++package lsp
++
++import (
++	"context"
++	"encoding/json"
++	"fmt"
++	"sync"
++	"time"
++)
++
++// readiness is what the server last said about itself with experimental/serverStatus, rust-analyzer's extension
++// (docs/book/src/contributing/lsp-extensions.md, "Server Status"): until it has said it is quiescent, an answer may
++// miss what it has not read yet, and an empty one means nothing. A server that does not send it is taken at its word.
++type readiness struct {
++	mu        sync.Mutex
++	reports   bool
++	quiescent bool
++	health    string
++	message   string
++	changed   chan struct{}
++}
++
++type serverStatusParams struct {
++	Health    string `json:"health"`
++	Quiescent bool   `json:"quiescent"`
++	Message   string `json:"message"`
++}
++
++func newReadiness() *readiness {
++	return &readiness{changed: make(chan struct{})}
++}
++
++// expect marks a server that reports its status: it is not ready before it has said so.
++func (r *readiness) expect() {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	r.reports = true
++}
++
++func (r *readiness) handle(params json.RawMessage) {
++	var status serverStatusParams
++	if err := json.Unmarshal(params, &status); err != nil {
++		lspLogger.Error("Error unmarshaling server status: %v", err)
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	r.reports = true
++	r.quiescent, r.health, r.message = status.Quiescent, status.Health, status.Message
++	close(r.changed)
++	r.changed = make(chan struct{})
++}
++
++// WaitUntilReady waits until the server has read its whole workspace, at most `wait`. The error says "not ready yet",
++// never that there is nothing; or that the server could not load the workspace, with its own words.
++func (c *Client) WaitUntilReady(ctx context.Context, wait time.Duration) error {
++	timer := time.NewTimer(wait)
++	defer timer.Stop()
++	r := c.ready
++	for {
++		r.mu.Lock()
++		reports, quiescent, health, message, changed := r.reports, r.quiescent, r.health, r.message, r.changed
++		r.mu.Unlock()
++		if !reports {
++			return nil
++		}
++		if quiescent {
++			if health == "error" {
++				return fmt.Errorf("the language server could not load this workspace, so it has no answer: %s", message)
++			}
++			return nil
++		}
++		select {
++		case <-changed:
++		case <-timer.C:
++			return fmt.Errorf("not ready yet: the language server is still reading the workspace after %s, so this is no answer - ask again", wait)
++		case <-c.closed:
++			return fmt.Errorf("the language server ended before it was ready")
++		case <-ctx.Done():
++			return ctx.Err()
++		}
++	}
++}
++
++// Warning is what the server says is wrong with a workspace it did load, "" when nothing is: an answer that found nothing
++// there may miss what the warning names.
++func (c *Client) Warning() string {
++	c.ready.mu.Lock()
++	defer c.ready.mu.Unlock()
++	if c.ready.health != "warning" {
++		return ""
++	}
++	return c.ready.message
++}
+diff --git a/internal/lsp/readiness_test.go b/internal/lsp/readiness_test.go
+new file mode 100644
+index 0000000..69667e4
+--- /dev/null
++++ b/internal/lsp/readiness_test.go
+@@ -0,0 +1,94 @@
++package lsp
++
++import (
++	"bufio"
++	"context"
++	"encoding/json"
++	"io"
++	"strings"
++	"testing"
++	"time"
++)
++
++func statusClient() *Client {
++	return &Client{ready: newReadiness(), closed: make(chan struct{})}
++}
++
++func TestAServerThatReportsIsNotReadyBeforeItSaysSo(t *testing.T) {
++	c := statusClient()
++	c.ready.expect()
++	err := c.WaitUntilReady(context.Background(), 20*time.Millisecond)
++	if err == nil || !strings.Contains(err.Error(), "not ready yet") {
++		t.Fatalf("got %v, want not ready yet", err)
++	}
++	c.ready.handle(json.RawMessage(`{"health":"ok","quiescent":false}`))
++	go func() {
++		time.Sleep(20 * time.Millisecond)
++		c.ready.handle(json.RawMessage(`{"health":"warning","quiescent":true,"message":"a warning"}`))
++	}()
++	if err := c.WaitUntilReady(context.Background(), 5*time.Second); err != nil {
++		t.Fatalf("ready with a warning is ready: %v", err)
++	}
++	c.ready.handle(json.RawMessage(`{"health":"ok","quiescent":false}`))
++	if c.WaitUntilReady(context.Background(), 20*time.Millisecond) == nil {
++		t.Fatal("a server that reads its workspace again is not ready")
++	}
++}
++
++func TestAWorkspaceThatDidNotLoadIsSaidWithTheServersWords(t *testing.T) {
++	c := statusClient()
++	c.ready.handle(json.RawMessage(`{"health":"error","quiescent":true,"message":"Failed to load workspaces."}`))
++	err := c.WaitUntilReady(context.Background(), time.Second)
++	if err == nil || !strings.Contains(err.Error(), "Failed to load workspaces.") {
++		t.Fatalf("got %v, want the server's words", err)
++	}
++}
++
++func TestAServerThatNeverReportsIsNotWaitedFor(t *testing.T) {
++	if err := statusClient().WaitUntilReady(context.Background(), time.Hour); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestTheServersWordsAreTakenInTheOrderItSaidThem(t *testing.T) {
++	c, fromServer := notifiedClient(t)
++	for i := 0; i < 500; i++ {
++		for _, quiescent := range []string{"false", "true"} {
++			message := &Message{JSONRPC: "2.0", Method: "experimental/serverStatus", Params: json.RawMessage(`{"health":"warning","message":"m","quiescent":` + quiescent + `}`)}
++			if err := WriteMessage(fromServer, message); err != nil {
++				t.Fatal(err)
++			}
++		}
++		// a notification handled after both: the status before it is the last one said
++		done := make(chan struct{})
++		c.RegisterNotificationHandler("done", func(json.RawMessage) { close(done) })
++		if err := WriteMessage(fromServer, &Message{JSONRPC: "2.0", Method: "done"}); err != nil {
++			t.Fatal(err)
++		}
++		<-done
++		if err := c.WaitUntilReady(context.Background(), 0); err != nil {
++			t.Fatalf("round %d: the last word was ready: %v", i, err)
++		}
++	}
++	if c.Warning() != "m" {
++		t.Fatal("a warning is kept for an answer that finds nothing")
++	}
++}
++
++// notifiedClient reads what the test writes as its server.
++func notifiedClient(t *testing.T) (*Client, io.Writer) {
++	t.Helper()
++	stdout, fromServer := io.Pipe()
++	c := &Client{
++		stdout:                bufio.NewReader(stdout),
++		handlers:              make(map[string]chan *Message),
++		notificationHandlers:  make(map[string]NotificationHandler),
++		serverRequestHandlers: make(map[string]ServerRequestHandler),
++		closed:                make(chan struct{}),
++		ready:                 newReadiness(),
++	}
++	c.RegisterNotificationHandler("experimental/serverStatus", c.ready.handle)
++	go c.handleMessages()
++	t.Cleanup(func() { fromServer.Close() })
++	return c, fromServer
++}
+diff --git a/internal/lsp/transport.go b/internal/lsp/transport.go
+index 007c9b2..d15455c 100644
+--- a/internal/lsp/transport.go
++++ b/internal/lsp/transport.go
+@@ -181,7 +181,9 @@ func (c *Client) handleMessages() {
+ 
+ 			if ok {
+ 				lspLogger.Debug("Handling notification: %s", msg.Method)
+-				go handler(msg.Params)
++				// In the order the server sent them: a status, a check's end or a file's diagnostics handled out of
++				// order leaves the older one standing. No handler waits for anything but a mutex.
++				handler(msg.Params)
+ 			} else {
+ 				lspLogger.Debug("No handler for notification: %s", msg.Method)
+ 			}
+diff --git a/internal/tools/definition.go b/internal/tools/definition.go
+index 0ddd3fe..dae3c2c 100644
+--- a/internal/tools/definition.go
++++ b/internal/tools/definition.go
+@@ -10,16 +10,9 @@ import (
+ )
+ 
+ func ReadDefinition(ctx context.Context, client *lsp.Client, symbolName string) (string, error) {
+-	symbolResult, err := client.Symbol(ctx, protocol.WorkspaceSymbolParams{
+-		Query: symbolName,
+-	})
++	results, note, err := findSymbols(ctx, client, symbolName)
+ 	if err != nil {
+-		return "", fmt.Errorf("failed to fetch symbol: %v", err)
+-	}
+-
+-	results, err := symbolResult.Results()
+-	if err != nil {
+-		return "", fmt.Errorf("failed to parse results: %v", err)
++		return "", err
+ 	}
+ 
+ 	var definitions []string
+@@ -27,8 +20,6 @@ func ReadDefinition(ctx context.Context, client *lsp.Client, symbolName string)
+ 		kind := ""
+ 		container := ""
+ 
+-		// Skip symbols that we are not looking for. workspace/symbol may return
+-		// a large number of fuzzy matches.
+ 		switch v := symbol.(type) {
+ 		case *protocol.SymbolInformation:
+ 			// SymbolInformation results have richer data.
+@@ -36,29 +27,6 @@ func ReadDefinition(ctx context.Context, client *lsp.Client, symbolName string)
+ 			if v.ContainerName != "" {
+ 				container = fmt.Sprintf("Container Name: %s\n", v.ContainerName)
+ 			}
+-
+-			// Handle different matching strategies based on the search term
+-			if strings.Contains(symbolName, ".") {
+-				// For qualified names like "Type.Method", require exact match
+-				if symbol.GetName() != symbolName {
+-					continue
+-				}
+-			} else {
+-				// For unqualified names like "Method"
+-				if v.Kind == protocol.Method {
+-					// For methods, only match if the method name matches exactly Type.symbolName or Type::symbolName or symbolName
+-					if !strings.HasSuffix(symbol.GetName(), "::"+symbolName) && !strings.HasSuffix(symbol.GetName(), "."+symbolName) && symbol.GetName() != symbolName {
+-						continue
+-					}
+-				} else if symbol.GetName() != symbolName {
+-					// For non-methods, exact match only
+-					continue
+-				}
+-			}
+-		default:
+-			if symbol.GetName() != symbolName {
+-				continue
+-			}
+ 		}
+ 
+ 		toolsLogger.Debug("Found symbol: %s", symbol.GetName())
+@@ -97,8 +65,8 @@ func ReadDefinition(ctx context.Context, client *lsp.Client, symbolName string)
+ 	}
+ 
+ 	if len(definitions) == 0 {
+-		return fmt.Sprintf("%s not found", symbolName), nil
++		return noSymbol(client, symbolName), nil
+ 	}
+ 
+-	return strings.Join(definitions, ""), nil
++	return note + strings.Join(definitions, ""), nil
+ }
+diff --git a/internal/tools/diagnostics.go b/internal/tools/diagnostics.go
+index 5b96b40..68b316a 100644
+--- a/internal/tools/diagnostics.go
++++ b/internal/tools/diagnostics.go
+@@ -33,6 +33,14 @@ func GetDiagnosticsForFile(ctx context.Context, client *lsp.Client, filePath str
+ 	// Convert the file path to URI format
+ 	uri := protocol.DocumentUri("file://" + filePath)
+ 
++	unchecked := client.CheckFile(ctx, uri, 15*time.Second, 120*time.Second)
++	if unchecked != "" {
++		unchecked = "\nNOT COMPLETE: " + unchecked
++	} else {
++		// what the check found is published just after its end
++		time.Sleep(time.Second)
++	}
++
+ 	// Request fresh diagnostics
+ 	diagParams := protocol.DocumentDiagnosticParams{
+ 		TextDocument: protocol.TextDocumentIdentifier{URI: uri},
+@@ -46,7 +54,7 @@ func GetDiagnosticsForFile(ctx context.Context, client *lsp.Client, filePath str
+ 	diagnostics := client.GetFileDiagnostics(uri)
+ 
+ 	if len(diagnostics) == 0 {
+-		return "No diagnostics found for " + filePath, nil
++		return "No diagnostics found for " + filePath + unchecked, nil
+ 	}
+ 
+ 	// Format file header
+@@ -132,7 +140,7 @@ func GetDiagnosticsForFile(ctx context.Context, client *lsp.Client, filePath str
+ 		result += "\n" + FormatLinesWithRanges(lines, lineRanges)
+ 	}
+ 
+-	return result, nil
++	return result + unchecked, nil
+ }
+ 
+ func getSeverityString(severity protocol.DiagnosticSeverity) string {
+diff --git a/internal/tools/references.go b/internal/tools/references.go
+index cb424e5..ed5590c 100644
+--- a/internal/tools/references.go
++++ b/internal/tools/references.go
+@@ -21,36 +21,16 @@ func FindReferences(ctx context.Context, client *lsp.Client, symbolName string)
+ 		}
+ 	}
+ 
+-	// First get the symbol location like ReadDefinition does
+-	symbolResult, err := client.Symbol(ctx, protocol.WorkspaceSymbolParams{
+-		Query: symbolName,
+-	})
++	results, note, err := findSymbols(ctx, client, symbolName)
+ 	if err != nil {
+-		return "", fmt.Errorf("failed to fetch symbol: %v", err)
++		return "", err
+ 	}
+-
+-	results, err := symbolResult.Results()
+-	if err != nil {
+-		return "", fmt.Errorf("failed to parse results: %v", err)
++	if len(results) == 0 {
++		return noSymbol(client, symbolName), nil
+ 	}
+ 
+ 	var allReferences []string
+ 	for _, symbol := range results {
+-		// Handle different matching strategies based on the search term
+-		if strings.Contains(symbolName, ".") {
+-			// For qualified names like "Type.Method", check for various matches
+-			parts := strings.Split(symbolName, ".")
+-			methodName := parts[len(parts)-1]
+-
+-			// Try matching the unqualified method name for languages that don't use qualified names in symbols
+-			if symbol.GetName() != symbolName && symbol.GetName() != methodName {
+-				continue
+-			}
+-		} else if symbol.GetName() != symbolName {
+-			// For unqualified names, exact match only
+-			continue
+-		}
+-
+ 		// Get the location of the symbol
+ 		loc := symbol.GetLocation()
+ 
+@@ -144,8 +124,18 @@ func FindReferences(ctx context.Context, client *lsp.Client, symbolName string)
+ 	}
+ 
+ 	if len(allReferences) == 0 {
+-		return fmt.Sprintf("No references found for symbol: %s", symbolName), nil
++		return note + nothingRefersTo(symbolName, results) + warned(client), nil
+ 	}
+ 
+-	return strings.Join(allReferences, "\n"), nil
++	return note + strings.Join(allReferences, "\n"), nil
++}
++
++// nothingRefersTo says that the symbol is there and unused, which is another answer than a name nobody knows.
++func nothingRefersTo(symbolName string, symbols []protocol.WorkspaceSymbolResult) string {
++	var places []string
++	for _, symbol := range symbols {
++		loc := symbol.GetLocation()
++		places = append(places, fmt.Sprintf("%s:%d", loc.URI.Path(), loc.Range.Start.Line+1))
++	}
++	return fmt.Sprintf("No references found for symbol: %s (defined at %s; nothing in this workspace refers to it)", symbolName, strings.Join(places, ", "))
+ }
+diff --git a/internal/tools/symbols.go b/internal/tools/symbols.go
+new file mode 100644
+index 0000000..3144c77
+--- /dev/null
++++ b/internal/tools/symbols.go
+@@ -0,0 +1,115 @@
++package tools
++
++import (
++	"context"
++	"fmt"
++	"strings"
++
++	"github.com/isaacphi/mcp-language-server/internal/lsp"
++	"github.com/isaacphi/mcp-language-server/internal/protocol"
++)
++
++// splitName takes a name as it is written, `Type::method`, `module::function` or `Type.method`, apart: the symbol's own
++// name, which is what a server names it by, and what it is written inside of ("" when unqualified).
++func splitName(symbolName string) (container string, name string) {
++	symbolName = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(symbolName), "()"), "!")
++	path := strings.Split(strings.ReplaceAll(symbolName, "::", "."), ".")
++	name = path[len(path)-1]
++	if len(path) > 1 {
++		container = path[len(path)-2]
++		if container == "crate" || container == "self" || container == "super" {
++			// these say where the reader stands, not what the symbol is in
++			container = ""
++		}
++	}
++	return container, name
++}
++
++// ownName is a symbol's name without the qualification some servers put before it ("Type.Method", "ns::f").
++func ownName(name string) string {
++	_, own := splitName(name)
++	return own
++}
++
++func containerOf(symbol protocol.WorkspaceSymbolResult) string {
++	switch v := symbol.(type) {
++	case *protocol.SymbolInformation:
++		return v.ContainerName
++	case *protocol.WorkspaceSymbol:
++		return v.ContainerName
++	}
++	return ""
++}
++
++// isInside tells whether a symbol is written inside `container`: by the server's own container name (rust-analyzer gives
++// an impl's or a module's), a qualified name, the file or folder of that module, or the folder of that crate.
++func isInside(symbol protocol.WorkspaceSymbolResult, container string) bool {
++	for _, word := range strings.FieldsFunc(containerOf(symbol), notInName) {
++		if word == container {
++			return true
++		}
++	}
++	if within, _ := splitName(symbol.GetName()); within == container {
++		return true
++	}
++	path := symbol.GetLocation().URI.Path()
++	return strings.HasSuffix(path, "/"+container+".rs") ||
++		strings.HasSuffix(path, "/"+container+"/mod.rs") ||
++		strings.Contains(strings.ReplaceAll(path, "-", "_"), "/"+container+"/src/")
++}
++
++func notInName(r rune) bool {
++	return !(r == '_' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r > 127)
++}
++
++// chooseSymbols keeps the symbols a name means. A qualified name whose container no symbol is known to be in keeps every
++// symbol of that name, and the note says so: a wider answer that says it is wider, never "none".
++func chooseSymbols(results []protocol.WorkspaceSymbolResult, symbolName string) (chosen []protocol.WorkspaceSymbolResult, note string) {
++	container, name := splitName(symbolName)
++	var named []protocol.WorkspaceSymbolResult
++	for _, symbol := range results {
++		if symbol.GetName() == symbolName || ownName(symbol.GetName()) == name {
++			named = append(named, symbol)
++		}
++	}
++	if container == "" {
++		return named, ""
++	}
++	for _, symbol := range named {
++		if isInside(symbol, container) {
++			chosen = append(chosen, symbol)
++		}
++	}
++	if len(chosen) == 0 && len(named) > 0 {
++		return named, fmt.Sprintf("The server knows no `%s` inside `%s`; this is every symbol named `%s`.\n\n", name, container, name)
++	}
++	return chosen, ""
++}
++
++// findSymbols asks the server for the symbols a name means. The query is the name alone: servers match it, not a path.
++func findSymbols(ctx context.Context, client *lsp.Client, symbolName string) ([]protocol.WorkspaceSymbolResult, string, error) {
++	_, name := splitName(symbolName)
++	symbolResult, err := client.Symbol(ctx, protocol.WorkspaceSymbolParams{Query: name})
++	if err != nil {
++		return nil, "", fmt.Errorf("failed to fetch symbol: %v", err)
++	}
++	results, err := symbolResult.Results()
++	if err != nil {
++		return nil, "", fmt.Errorf("failed to parse results: %v", err)
++	}
++	chosen, note := chooseSymbols(results, symbolName)
++	return chosen, note, nil
++}
++
++// noSymbol says that the server's index holds no such item, which is less than that there is none.
++func noSymbol(client *lsp.Client, symbolName string) string {
++	return fmt.Sprintf("No symbol named %s is indexed in this workspace (struct fields, local names and names a macro makes are not)%s", symbolName, warned(client))
++}
++
++// warned is the server's warning about its workspace, for an answer that found nothing.
++func warned(client *lsp.Client) string {
++	if warning := client.Warning(); warning != "" {
++		return "\nThe server did not load this workspace whole: " + warning
++	}
++	return ""
++}
+diff --git a/internal/tools/symbols_test.go b/internal/tools/symbols_test.go
+new file mode 100644
+index 0000000..08538d5
+--- /dev/null
++++ b/internal/tools/symbols_test.go
+@@ -0,0 +1,59 @@
++package tools
++
++import (
++	"testing"
++
++	"github.com/isaacphi/mcp-language-server/internal/protocol"
++)
++
++func symbol(name, container, file string) protocol.WorkspaceSymbolResult {
++	return &protocol.SymbolInformation{Name: name, ContainerName: container, Location: protocol.Location{URI: protocol.DocumentUri("file://" + file)}}
++}
++
++func TestAQualifiedNameMeansTheSymbolInsideItsContainer(t *testing.T) {
++	all := []protocol.WorkspaceSymbolResult{
++		symbol("find", "impl Store for DuckDb", "/w/src/db.rs"),
++		symbol("find", "Files", "/w/src/files.rs"),
++		symbol("check", "", "/w/src/install_tables.rs"),
++		symbol("check", "", "/w/src/other.rs"),
++		symbol("find_all", "DuckDb", "/w/src/db.rs"),
++		symbol("Server.Start", "", "/w/a.go"),
++		symbol("boot", "", "/w/my-steps/src/lib.rs"),
++		symbol("boot", "", "/w/other/src/lib.rs"),
++		symbol("mk", "", "/w/src/m.rs"),
++	}
++	for _, c := range []struct {
++		asked string
++		files []string
++		noted bool
++	}{
++		{"find", []string{"/w/src/db.rs", "/w/src/files.rs"}, false},
++		{"DuckDb::find", []string{"/w/src/db.rs"}, false},
++		{"crate::DuckDb::find", []string{"/w/src/db.rs"}, false},
++		{"DuckDb.find", []string{"/w/src/db.rs"}, false},
++		{"install_tables::check", []string{"/w/src/install_tables.rs"}, false},
++		{"Nowhere::check", []string{"/w/src/install_tables.rs", "/w/src/other.rs"}, true},
++		{"Server.Start", []string{"/w/a.go"}, false},
++		{"Start", []string{"/w/a.go"}, false},
++		{"absent", nil, false},
++		{"my_steps::boot", []string{"/w/my-steps/src/lib.rs"}, false},
++		{"crate::boot", []string{"/w/my-steps/src/lib.rs", "/w/other/src/lib.rs"}, false},
++		{"mk!", []string{"/w/src/m.rs"}, false},
++		{"my_steps::boot()", []string{"/w/my-steps/src/lib.rs"}, false},
++		{"DuckDb::absent", nil, false},
++	} {
++		got, note := chooseSymbols(all, c.asked)
++		var files []string
++		for _, s := range got {
++			files = append(files, s.GetLocation().URI.Path())
++		}
++		if len(files) != len(c.files) || (note != "") != c.noted {
++			t.Fatalf("%s: got %v (note %q), want %v (note %v)", c.asked, files, note, c.files, c.noted)
++		}
++		for i := range files {
++			if files[i] != c.files[i] {
++				t.Fatalf("%s: got %v, want %v", c.asked, files, c.files)
++			}
++		}
++	}
++}
+diff --git a/tools.go b/tools.go
+index 55898ca..9842b47 100644
+--- a/tools.go
++++ b/tools.go
+@@ -3,11 +3,15 @@ package main
+ import (
+ 	"context"
+ 	"fmt"
++	"time"
+ 
+ 	"github.com/isaacphi/mcp-language-server/internal/tools"
+ 	"github.com/mark3labs/mcp-go/mcp"
+ )
+ 
++// How long a call waits for the server to have read the workspace, before it is answered "not ready yet".
++const readyWait = 150 * time.Second
++
+ func (s *mcpServer) registerTools() error {
+ 	coreLogger.Debug("Registering MCP tools")
+ 
+@@ -111,6 +115,9 @@ func (s *mcpServer) registerTools() error {
+ 		}
+ 
+ 		coreLogger.Debug("Executing definition for symbol: %s", symbolName)
++		if err := s.lspClient.WaitUntilReady(s.ctx, readyWait); err != nil {
++			return mcp.NewToolResultError(err.Error()), nil
++		}
+ 		text, err := tools.ReadDefinition(s.ctx, s.lspClient, symbolName)
+ 		if err != nil {
+ 			coreLogger.Error("Failed to get definition: %v", err)
+@@ -135,6 +142,9 @@ func (s *mcpServer) registerTools() error {
+ 		}
+ 
+ 		coreLogger.Debug("Executing references for symbol: %s", symbolName)
++		if err := s.lspClient.WaitUntilReady(s.ctx, readyWait); err != nil {
++			return mcp.NewToolResultError(err.Error()), nil
++		}
+ 		text, err := tools.FindReferences(s.ctx, s.lspClient, symbolName)
+ 		if err != nil {
+ 			coreLogger.Error("Failed to find references: %v", err)
+@@ -177,6 +187,9 @@ func (s *mcpServer) registerTools() error {
+ 		}
+ 
+ 		coreLogger.Debug("Executing diagnostics for file: %s", filePath)
++		if err := s.lspClient.WaitUntilReady(s.ctx, readyWait); err != nil {
++			return mcp.NewToolResultError(err.Error()), nil
++		}
+ 		text, err := tools.GetDiagnosticsForFile(s.ctx, s.lspClient, filePath, contextLines, showLineNumbers)
+ 		if err != nil {
+ 			coreLogger.Error("Failed to get diagnostics: %v", err)
+@@ -294,6 +307,9 @@ func (s *mcpServer) registerTools() error {
+ 		}
+ 
+ 		coreLogger.Debug("Executing hover for file: %s line: %d column: %d", filePath, line, column)
++		if err := s.lspClient.WaitUntilReady(s.ctx, readyWait); err != nil {
++			return mcp.NewToolResultError(err.Error()), nil
++		}
+ 		text, err := tools.GetHoverInfo(s.ctx, s.lspClient, filePath, line, column)
+ 		if err != nil {
+ 			coreLogger.Error("Failed to get hover information: %v", err)
+@@ -355,6 +371,9 @@ func (s *mcpServer) registerTools() error {
+ 		}
+ 
+ 		coreLogger.Debug("Executing rename_symbol for file: %s line: %d column: %d newName: %s", filePath, line, column, newName)
++		if err := s.lspClient.WaitUntilReady(s.ctx, readyWait); err != nil {
++			return mcp.NewToolResultError(err.Error()), nil
++		}
+ 		text, err := tools.RenameSymbol(s.ctx, s.lspClient, filePath, line, column, newName)
+ 		if err != nil {
+ 			coreLogger.Error("Failed to rename symbol: %v", err)
+-- 
+2.56.1
+
