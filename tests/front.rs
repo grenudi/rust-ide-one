@@ -30,12 +30,13 @@ fn names_of(listed: &serde_json::Value) -> Vec<String> {
 /// Hovers on the project's lib.rs until the server answers (a bridge starts and loads on the first call).
 fn hover_until_answered(front: &mut common::Mcp, project: &Path) {
     let began = Instant::now();
-    while front
-        .ask("tools/call", json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}}))["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap_or_default()
-        .is_empty()
-    {
+    let asked = json!({"name": "hover", "arguments": {"filePath": project.join("src/lib.rs"), "line": 1, "column": 8}});
+    loop {
+        let answer = front.ask("tools/call", asked.clone());
+        let text = answer["result"]["content"][0]["text"].as_str();
+        if answer["result"]["isError"] != true && text.is_some_and(|t| !t.is_empty()) {
+            return;
+        }
         assert!(began.elapsed() < Duration::from_secs(300), "never answered");
         std::thread::sleep(Duration::from_secs(2));
     }
@@ -397,5 +398,33 @@ fn bridges_do_not_outlive_a_broker_that_was_killed() {
             .iter()
             .filter(|p| common::alive(**p))
             .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn one_command_goes_back_to_a_bridge_per_workspace_and_forth() {
+    let (session, project) = session_and_project("front-back-and-forth");
+    let broker = BrokerEnv::new(&project);
+    let say = |word: &str| {
+        let mut command =
+            std::process::Command::new(common::installed().join("bin/rust-ide-broker"));
+        broker.apply_to(&mut command);
+        // the mark decides, not a setting this run of the proofs was given
+        command.env_remove("RUST_IDE_BROKER_SHARED");
+        command.args(["--share", word]).status().expect("said")
+    };
+    let mut started = broker.front();
+    started.env_remove("RUST_IDE_BROKER_SHARED");
+    let (mut front, _) = common::Mcp::start(started, &session);
+    for (word, shared) in [("off", false), ("on", true)] {
+        assert!(say(word).success());
+        hover_until_answered(&mut front, &project);
+        let status = broker.status();
+        assert_eq!(status["shared"], shared, "after --share {word}: {status}");
+        assert_eq!(status["bridges"][0]["worktrees"].is_array(), shared);
+    }
+    assert!(
+        !say("maybe").success(),
+        "a word it does not know is refused"
     );
 }

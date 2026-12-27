@@ -256,3 +256,35 @@ fn a_macro_that_reads_what_its_build_script_made_is_built_anew() {
         "nothing of it was tied to the sibling's folder: {said}"
     );
 }
+
+#[test]
+fn a_new_folder_begins_from_the_sibling_that_has_built_most_not_the_one_used_last() {
+    let (base, checked, other) = worktrees("fullest", "");
+    let home = base.join("home");
+    // a worktree that was only looked at has a folder with nothing checked, and is the last one used
+    let looked_at = base.join("looked-at");
+    run(Command::new("git")
+        .arg("-C")
+        .arg(&checked)
+        .args(["worktree", "add", "-q", "--detach"])
+        .arg(&looked_at));
+    folder_for(&home, &looked_at).expect("a folder");
+    assert!(check(&home, &checked).0);
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    folder_for(&home, &looked_at).expect("used again");
+    let (passed, said) = check(&home, &other);
+    assert!(!passed && said.contains("E0308"), "its own error: {said}");
+    assert!(
+        !said.contains("Checking third"),
+        "third-party work was done again: {said}"
+    );
+    // and what is full is kept to begin from, even when its worktree is gone
+    run(Command::new("git")
+        .arg("-C")
+        .arg(&other)
+        .args(["worktree", "remove", "--force"])
+        .arg(&looked_at));
+    let kept = folder_for(&home, &checked).expect("its folder");
+    rust_ide_one::builds::prune(&home, &other);
+    assert!(kept.exists());
+}

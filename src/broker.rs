@@ -16,6 +16,7 @@ use crate::front::{Installed, Key};
 use crate::languages::Table;
 use crate::mcp::{Client, Failure};
 use crate::proc;
+use crate::shared::Shared;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -35,6 +36,8 @@ pub struct Settings {
     pub linger: Duration,
     pub log: PathBuf,
     pub status_file: PathBuf,
+    /// One rust-analyzer per repository, shared by its worktrees, in place of a bridge per workspace.
+    pub shared: bool,
     /// Where the bridges' cargo build folders go (one per project, kept by the broker, not by any session's run).
     pub build_home: PathBuf,
 }
@@ -65,6 +68,10 @@ impl std::fmt::Display for Unreachable {
 
 impl std::error::Error for Unreachable {}
 
+fn gone(root: &Path) -> String {
+    format!("the project {} is gone", root.display())
+}
+
 /// A lock that a panic elsewhere has not made useless: what it guards is only counts and times.
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -74,6 +81,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// is ended by its pid, never through the client, so that nothing waits behind a request to stop a bridge.
 struct Slot {
     client: Mutex<Option<Client>>,
+    /// A repository's one rust-analyzer in place of a bridge: it takes many requests at once, and starts itself.
+    shared: Option<Shared>,
     pid: AtomicU32,
     started: Instant,
     last_used: Mutex<Instant>,
@@ -83,9 +92,10 @@ struct Slot {
 }
 
 impl Slot {
-    fn new() -> Slot {
+    fn new(shared: Option<Shared>) -> Slot {
         Slot {
             client: Mutex::new(None),
+            shared,
             pid: AtomicU32::new(0),
             started: Instant::now(),
             last_used: Mutex::new(Instant::now()),
@@ -96,6 +106,9 @@ impl Slot {
     }
 
     fn pid(&self) -> Option<u32> {
+        if let Some(shared) = &self.shared {
+            return shared.holds().0;
+        }
         Some(self.pid.load(Ordering::SeqCst)).filter(|p| *p != 0)
     }
 
@@ -175,6 +188,9 @@ impl Broker {
     /// A tool call for the bridge of a (project, server): started if none runs, shared if one does.
     pub fn call(&self, key: &Key, name: &str, arguments: &Value) -> Result<Value, Failure> {
         *lock(&self.last_asked) = Instant::now();
+        if self.settings.shared && self.table.cargo_server() == Some(key.server.as_str()) {
+            return self.call_shared(key, name, arguments);
+        }
         let slot = self
             .route(key)
             .map_err(|e| Failure::Broken(anyhow::anyhow!(e)))?;
@@ -186,6 +202,55 @@ impl Broker {
             self.end(key, &slot, "broken");
         }
         answer
+    }
+
+    /// A tool call answered by the one rust-analyzer of the project's repository. That there is no answer yet is a tool's
+    /// error with its reason, never a broken bridge: a server that ended is started anew by its next caller.
+    fn call_shared(&self, key: &Key, name: &str, arguments: &Value) -> Result<Value, Failure> {
+        if name == "edit_file" {
+            // a front from before 0.2.0 still sends it here; it asks no server
+            let file = arguments["filePath"].as_str().unwrap_or_default();
+            let said = crate::tools::edit_file(Path::new(file), arguments);
+            let (error, text) = said.map_or_else(|why| (true, why), |text| (false, text));
+            return Ok(json!({"isError": error, "content": [{"type": "text", "text": text}]}));
+        }
+        let broken = |why: String| Failure::Broken(anyhow::anyhow!(why));
+        if !key.root.is_dir() {
+            return Err(broken(gone(&key.root)));
+        }
+        let repository = Key {
+            root: crate::by_name::common_to_worktrees(&key.root),
+            server: key.server.clone(),
+        };
+        let slot = self.route(&repository).map_err(broken)?;
+        let _in_use = InUse(&slot);
+        let Some(shared) = &slot.shared else {
+            return Err(broken("the repository's server is a bridge".into()));
+        };
+        let (error, text) = match crate::tools::call(shared, &key.root, name, arguments) {
+            Ok(text) => (false, text),
+            Err(trouble) => (true, trouble.to_string()),
+        };
+        Ok(json!({"isError": error, "content": [{"type": "text", "text": text}]}))
+    }
+
+    /// The shared server of a repository, not started yet: its command, and the home of the build folders, in which its
+    /// cargo (src/cargo_main.rs) builds each workspace in a folder of its own.
+    fn shared_server(&self, key: &Key) -> Option<Shared> {
+        if !self.settings.shared || self.table.cargo_server() != Some(key.server.as_str()) {
+            return None;
+        }
+        let wrapper = self.installed.servers.get(&key.server)?.clone();
+        let home = self.settings.build_home.clone();
+        self.tidy_build_folders(&key.root);
+        Some(
+            Shared::new(move || {
+                let mut command = proc::below_the_desk(&wrapper);
+                command.env("RUST_IDE_BUILDS", &home);
+                command
+            })
+            .building_in(self.settings.build_home.clone()),
+        )
     }
 
     /// The first request on a new slot starts its bridge; the others wait behind it, outside the pool's lock.
@@ -227,10 +292,11 @@ impl Broker {
             if let Some(slot) = pool.remove(key) {
                 self.stop_slot(key, &slot, "project gone");
             }
-            return Err(format!("the project {} is gone", key.root.display()));
+            return Err(gone(&key.root));
         }
         if let Some(slot) = pool.get(key).cloned() {
-            if slot.pid().is_none_or(proc::alive) {
+            // a shared server that died is started anew by the slot itself
+            if slot.shared.is_some() || slot.pid().is_none_or(proc::alive) {
                 slot.take();
                 return Ok(slot);
             }
@@ -267,7 +333,7 @@ impl Broker {
                 self.stop_slot(&k, &slot, "ended for the budget");
             }
         }
-        let slot = Arc::new(Slot::new());
+        let slot = Arc::new(Slot::new(self.shared_server(key)));
         slot.take();
         pool.insert(key.clone(), slot.clone());
         Ok(slot)
@@ -329,21 +395,26 @@ impl Broker {
     }
 
     /// Where a workspace's cargo builds: a folder of its own that begins with what its repository's others have built of
-    /// third-party crates (builds.rs). What is no longer used is removed beside the start and not before it: the folders of
-    /// workspaces that are gone, and a whole repository's after TARGET_LIFETIME.
+    /// third-party crates (builds.rs).
     fn build_folder(&self, root: &Path) -> std::io::Result<PathBuf> {
+        let own = crate::builds::folder_for(&self.settings.build_home, root)?;
+        self.tidy_build_folders(root);
+        Ok(own)
+    }
+
+    /// Removes the build folders nobody uses, beside a start and not before it: those of workspaces that are gone in the
+    /// repository of `root`, and a whole repository's after TARGET_LIFETIME.
+    fn tidy_build_folders(&self, root: &Path) {
         let (home, root) = (self.settings.build_home.clone(), root.to_path_buf());
-        let own = crate::builds::folder_for(&home, &root)?;
-        let repository = own.parent().unwrap_or(&own).to_path_buf();
         std::thread::spawn(move || {
             crate::builds::prune(&home, &root);
+            let repository = crate::builds::of_repository(&home, &root);
             let pruned =
                 crate::front::use_and_prune(&home, &repository, crate::front::TARGET_LIFETIME);
             if let Err(error) = pruned {
                 eprintln!("rust-ide-broker: build folders not pruned: {error}");
             }
         });
-        Ok(own)
     }
 
     /// Ends a bridge by its process group, once: the answer waiting on it gets the end of its output.
@@ -353,7 +424,13 @@ impl Broker {
         }
         if let Some(pid) = slot.pid() {
             record(&self.settings.log, key, pid, why);
-            proc::kill_group(pid);
+            if slot.shared.is_none() {
+                proc::kill_group(pid);
+            }
+        }
+        if let Some(shared) = &slot.shared {
+            // says that it is over before it ends the process: nobody waiting to join starts another
+            shared.end();
         }
     }
 
@@ -395,6 +472,11 @@ impl Broker {
             self.stop_slot(key, slot, why);
         }
         for (key, slot) in &kept {
+            if let Some(shared) = slot.shared.as_ref().filter(|_| !slot.is_in_use()) {
+                shared.leave_unused(self.settings.idle, |pid| {
+                    record(&self.settings.log, key, pid, "stopped idle");
+                });
+            }
             if let Some(pid) = slot.pid() {
                 if slot.started.elapsed() > Duration::from_secs(20)
                     && !slot.measured.swap(true, Ordering::SeqCst)
@@ -446,12 +528,13 @@ impl Broker {
                     (peak, pss, processes)
                 });
                 used += self.counted(key, slot, pss / 1024);
-                json!({"root": key.root, "server": key.server, "pid": slot.pid(), "in_use": slot.is_in_use(),
+                let worktrees = slot.shared.as_ref().map(|s| s.holds().1);
+                json!({"root": key.root, "worktrees": worktrees, "server": key.server, "pid": slot.pid(), "in_use": slot.is_in_use(),
                        "idle_seconds": lock(&slot.last_used).elapsed().as_secs(), "age_seconds": slot.started.elapsed().as_secs(),
                        "peak_resident_mib": peak / 1024, "proportional_mib": pss / 1024, "processes": processes})
             })
             .collect();
-        json!({"running": true, "broker_pid": std::process::id(), "budget_mib": self.settings.budget_mib, "used_mib": used, "bridges": list})
+        json!({"running": true, "shared": self.settings.shared, "broker_pid": std::process::id(), "budget_mib": self.settings.budget_mib, "used_mib": used, "bridges": list})
     }
 
     /// Ends every bridge (with the memory of each recorded) and says in the status file that none is held.
@@ -572,6 +655,12 @@ fn private_folder(socket: &Path) -> anyhow::Result<()> {
             .create(parent)?;
     }
     Ok(())
+}
+
+/// Whether a broker runs on this socket: it holds the lock beside it until its process has ended.
+pub fn owned(socket: &Path) -> bool {
+    std::fs::File::open(socket.with_extension("lock"))
+        .is_ok_and(|lock| matches!(lock.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
 }
 
 /// Whether an upgrade replaced this program since it started: a broker outlives the package it came from, and would go on
@@ -750,6 +839,8 @@ pub fn ensure(socket: &Path, broker: &Path) -> anyhow::Result<()> {
         .append(true)
         .open(&log_path)?;
     let mut child = Command::new(broker)
+        // it outlives the worktree of whoever was first to ask
+        .current_dir("/")
         .process_group(0)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

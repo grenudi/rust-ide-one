@@ -35,7 +35,7 @@ const ANALYZER_WRAPPER: &str = "rust-ide-analyzer";
 const AGENTS_ANALYZER_WRAPPER: &str = "rust-ide-analyzer-agents";
 
 /// One settings text laid over another: a table merges, any other value of `over` replaces.
-fn overlaid(base: &str, over: &str) -> Result<String> {
+pub fn overlaid(base: &str, over: &str) -> Result<String> {
     fn lay(base: &mut toml::Table, over: toml::Table) {
         for (key, value) in over {
             match (base.get_mut(&key), value) {
@@ -112,7 +112,8 @@ pub fn compose(settings: &Path, places: &Places) -> Result<Vec<File>> {
         program(
             AGENTS_ANALYZER_WRAPPER,
             &format!(
-                "XDG_CONFIG_HOME={} exec {} \"$@\"",
+                "CARGO={} XDG_CONFIG_HOME={} exec {} \"$@\"",
+                path_word(&root.join("bin/rust-ide-cargo"))?,
                 path_word(&root.join("config-agents"))?,
                 path_word(&places.bin.join("rust-analyzer"))?
             ),
