@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicI32, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 /// Why there is no answer.
@@ -44,7 +45,12 @@ pub struct Status {
 
 /// LSP 3.17: the document changed while the server computed; the same request is right a moment later.
 const CONTENT_MODIFIED: i32 = -32801;
+/// LSP 3.17: the server gave the request up by itself; asking again is right too.
+const SERVER_CANCELLED: i32 = -32802;
 const ASKED_AGAIN: u32 = 5;
+
+/// How long a question waits for the server to be settled.
+const SETTLES: Duration = Duration::from_secs(150);
 
 /// How rust-analyzer begins the progress token of a run of its check command (main_loop.rs, `rust-analyzer/flycheck/{id}`).
 const CHECK_TOKEN: &str = "rust-analyzer/flycheck/";
@@ -54,6 +60,8 @@ struct State {
     /// The requests under way; the answer once it came.
     asked: HashMap<RequestId, Option<Result<Value, ResponseError>>>,
     status: Status,
+    /// How often the server began to read its workspaces anew.
+    unsettled: u64,
     /// Why nobody will be answered any more.
     over: Option<String>,
     checks_begun: u64,
@@ -63,9 +71,14 @@ struct State {
 
 /// A running language server, shared by whoever holds it.
 pub struct Server {
-    input: Mutex<Box<dyn Write + Send>>,
+    /// What goes to the server, written by a thread of its own: a server that stops reading holds up its writer alone, and
+    /// whoever asked is told in time.
+    input: Sender<Message>,
     state: Mutex<State>,
     changed: Condvar,
+    /// Held while a check runs: the server's word that one began or ended does not say whose.
+    /// Held by the one whose check runs; true when a check asked for before did not begin in time and may still come.
+    checking: Mutex<bool>,
     next: AtomicI32,
 }
 
@@ -77,14 +90,27 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Server {
     /// Speaks to a server over its input and output, reading it on a thread of its own until it ends.
     pub fn over(
-        input: impl Write + Send + 'static,
+        mut input: impl Write + Send + 'static,
         mut output: impl BufRead + Send + 'static,
     ) -> Arc<Server> {
+        let (to_write, written) = channel::<Message>();
         let server = Arc::new(Server {
-            input: Mutex::new(Box::new(input)),
+            input: to_write,
             state: Mutex::default(),
             changed: Condvar::new(),
             next: AtomicI32::new(1),
+            checking: Mutex::new(false),
+        });
+        let writing = Arc::downgrade(&server);
+        std::thread::spawn(move || {
+            for message in written {
+                if let Err(e) = message.write(&mut input) {
+                    if let Some(server) = writing.upgrade() {
+                        server.give_up(format!("the language server cannot be written to: {e}"));
+                    }
+                    return;
+                }
+            }
         });
         let reading = server.clone();
         std::thread::spawn(move || {
@@ -111,6 +137,12 @@ impl Server {
         lock(&self.state).over.is_some()
     }
 
+    /// How often it began to read its workspaces anew: when that moved between a question and its answer, the answer may be
+    /// from in between.
+    pub fn unsettled(&self) -> u64 {
+        lock(&self.state).unsettled
+    }
+
     pub fn status(&self) -> Status {
         lock(&self.state).status.clone()
     }
@@ -130,7 +162,7 @@ impl Server {
             }
             Message::Request(request) => {
                 let answer = answer_to_server(&request);
-                let _ = self.send(&Response::new_ok(request.id, answer).into());
+                let _ = self.send(Response::new_ok(request.id, answer).into());
             }
             Message::Notification(told) => self.note(told),
         }
@@ -141,7 +173,10 @@ impl Server {
         let mut state = lock(&self.state);
         match told.method.as_str() {
             "experimental/serverStatus" => {
-                if let Ok(status) = serde_json::from_value(told.params) {
+                if let Ok(status) = serde_json::from_value::<Status>(told.params) {
+                    if state.status.quiescent && !status.quiescent {
+                        state.unsettled += 1;
+                    }
                     state.status = status;
                 }
             }
@@ -170,17 +205,18 @@ impl Server {
         }
     }
 
-    fn send(&self, message: &Message) -> Result<(), Trouble> {
-        let sent = message.write(&mut *lock(&self.input));
-        sent.map_err(|e| {
-            let why = format!("the language server cannot be written to: {e}");
-            self.give_up(why.clone());
-            Trouble::NotReady(why)
-        })
+    fn send(&self, message: Message) -> Result<(), Trouble> {
+        if let Some(why) = &lock(&self.state).over {
+            return Err(Trouble::NotReady(why.clone()));
+        }
+        let gone = "the language server cannot be written to".to_string();
+        self.input
+            .send(message)
+            .map_err(|_| Trouble::NotReady(gone))
     }
 
     pub fn notify(&self, method: &str, params: Value) -> Result<(), Trouble> {
-        self.send(&Notification::new(method.to_string(), params).into())
+        self.send(Notification::new(method.to_string(), params).into())
     }
 
     /// Asks and waits for the answer to this very request, whoever else asks meanwhile. One that is not answered in time
@@ -190,14 +226,40 @@ impl Server {
         loop {
             match self.ask_once(method, params.clone(), wait)? {
                 Ok(answer) => return Ok(answer),
-                Err(e) if e.code == CONTENT_MODIFIED && again < ASKED_AGAIN => {
+                Err(e) if is_stale(&e) && again < ASKED_AGAIN => {
                     again += 1;
                     std::thread::sleep(Duration::from_millis(100) * again);
                 }
-                Err(e) if e.code == CONTENT_MODIFIED => {
+                Err(e) if is_stale(&e) => {
                     return Err(Trouble::NotReady("its files keep changing".into()))
                 }
                 Err(e) => return Err(Trouble::Refused(e.message)),
+            }
+        }
+    }
+
+    /// Asks about code: an answer counts only when the server was settled from the question to the answer. While it reads its
+    /// workspaces anew, another agent's worktree joining, it answers with nothing where there is something; that answer is
+    /// dropped and the question asked again once it is ready.
+    pub fn ask_settled(
+        &self,
+        method: &str,
+        params: Value,
+        wait: Duration,
+    ) -> Result<Value, Trouble> {
+        let began = Instant::now();
+        loop {
+            self.wait_ready(SETTLES)?;
+            let before = lock(&self.state).unsettled;
+            let answer = self.ask(method, params.clone(), wait)?;
+            let state = lock(&self.state);
+            if state.status.quiescent && state.unsettled == before {
+                return Ok(answer);
+            }
+            if began.elapsed() > SETTLES {
+                return Err(Trouble::NotReady(
+                    "its workspaces keep being read anew".into(),
+                ));
             }
         }
     }
@@ -210,7 +272,7 @@ impl Server {
     ) -> Result<Result<Value, ResponseError>, Trouble> {
         let id = RequestId::from(self.next.fetch_add(1, Ordering::SeqCst));
         lock(&self.state).asked.insert(id.clone(), None);
-        let sent = self.send(&Request::new(id.clone(), method.to_string(), params).into());
+        let sent = self.send(Request::new(id.clone(), method.to_string(), params).into());
         let answered = sent.and_then(|()| {
             self.wait_until(wait, |state| {
                 state.asked.get_mut(&id).and_then(Option::take)
@@ -283,6 +345,32 @@ impl Server {
         begin: Duration,
         wait: Duration,
     ) -> Result<Option<String>, Trouble> {
+        let asked = Instant::now();
+        let mut one_may_come = loop {
+            match self.checking.try_lock() {
+                Ok(held) => break held,
+                Err(TryLockError::Poisoned(e)) => break e.into_inner(),
+                Err(TryLockError::WouldBlock) if asked.elapsed() > wait => {
+                    return Ok(Some(format!("other agents' checks kept the compiler's check waiting for {wait:?}, so errors only the compiler finds are not here - ask again")));
+                }
+                Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(50)),
+            }
+        };
+        let first = self.check_now(uri, begin, wait, &mut one_may_come)?;
+        if first.is_none() && std::mem::take(&mut *one_may_come) {
+            // what ended may have been the check of who asked before and gave up
+            return self.check_now(uri, begin, wait, &mut one_may_come);
+        }
+        Ok(first)
+    }
+
+    fn check_now(
+        &self,
+        uri: &str,
+        begin: Duration,
+        wait: Duration,
+        may_come: &mut bool,
+    ) -> Result<Option<String>, Trouble> {
         let before = lock(&self.state).checks_begun;
         self.notify(
             "rust-analyzer/runFlycheck",
@@ -292,6 +380,7 @@ impl Server {
             .wait_until(begin, |s| (s.checks_begun > before).then_some(()))?
             .is_none()
         {
+            *may_come = true;
             return Ok(Some("the compiler's check did not run for this file (is it in a crate of the workspace?), so errors only the compiler finds are not here".into()));
         }
         let ended = self.wait_until(wait, |s| s.checks_running.is_empty().then_some(()))?;
@@ -306,6 +395,10 @@ impl Server {
             .cloned()
             .unwrap_or_default()
     }
+}
+
+fn is_stale(error: &ResponseError) -> bool {
+    [CONTENT_MODIFIED, SERVER_CANCELLED].contains(&error.code)
 }
 
 /// The answer to the server's own request: each of its settings as it has it (they are in its file, no client sends
@@ -436,6 +529,65 @@ mod tests {
     }
 
     #[test]
+    fn a_server_that_stops_reading_holds_up_nobody_past_their_time() {
+        let (server, _hears_nothing, _says) = scripted();
+        let much = "x".repeat(1 << 20);
+        let began = Instant::now();
+        let short = Duration::from_millis(300);
+        let first = asker(&server, "first");
+        let told = server.ask("second", json!({"much": much}), short);
+        assert!(matches!(told, Err(Trouble::NotReady(_))), "{told:?}");
+        assert!(matches!(
+            first.join().expect("asked"),
+            Err(Trouble::NotReady(_))
+        ));
+        assert!(began.elapsed() < SOON, "{:?}", began.elapsed());
+    }
+
+    #[test]
+    fn an_answer_from_while_it_read_anew_is_dropped_and_asked_for_again() {
+        let (server, mut hears, mut says) = scripted();
+        let status = |quiescent| json!({"quiescent": quiescent, "health": "ok"});
+        say(&mut says, "experimental/serverStatus", status(true));
+        let asked = {
+            let server = server.clone();
+            std::thread::spawn(move || server.ask_settled("references", json!({}), SOON))
+        };
+        let answer = |r: Request, with: Value, says: &mut PipeWriter| {
+            Message::from(Response::new_ok(r.id, with))
+                .write(says)
+                .expect("answered")
+        };
+        // another worktree joins between the question and its answer: nothing is found, and that is no answer
+        let first = heard(&mut hears);
+        say(&mut says, "experimental/serverStatus", status(false));
+        say(&mut says, "experimental/serverStatus", status(true));
+        answer(first, json!([]), &mut says);
+        // still reading when it answers
+        let second = heard(&mut hears);
+        say(&mut says, "experimental/serverStatus", status(false));
+        answer(second, json!([]), &mut says);
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(
+            !asked.is_finished(),
+            "an empty answer of an unsettled server is no answer"
+        );
+        say(&mut says, "experimental/serverStatus", status(true));
+        // given up by the server itself: asked again too
+        let third = heard(&mut hears);
+        Message::from(Response::new_err(
+            third.id,
+            SERVER_CANCELLED,
+            "cancelled".into(),
+        ))
+        .write(&mut says)
+        .expect("answered");
+        let fourth = heard(&mut hears);
+        answer(fourth, json!(["found"]), &mut says);
+        assert_eq!(asked.join().expect("asked"), Ok(json!(["found"])));
+    }
+
+    #[test]
     fn a_check_is_waited_for_and_one_that_is_not_whole_is_said() {
         let (server, mut hears, mut says) = scripted();
         let told = std::thread::spawn(move || {
@@ -461,5 +613,38 @@ mod tests {
         assert!(none.is_some_and(|w| w.contains("did not run")));
         drop(server);
         drop(told);
+    }
+
+    #[test]
+    fn a_check_that_begins_after_its_asker_gave_up_is_not_the_next_ones() {
+        let (server, mut hears, mut says) = scripted();
+        let step = |says: &mut PipeWriter, file: &str, kind: &str| {
+            say(
+                says,
+                "$/progress",
+                json!({"token": format!("rust-analyzer/flycheck/{file}"), "value": {"kind": kind}}),
+            );
+        };
+        let asked = |hears: &mut BufReader<PipeReader>| match Message::read(hears) {
+            Ok(Some(Message::Notification(n))) => n.params["textDocument"]["uri"].clone(),
+            other => panic!("{other:?}"),
+        };
+        let short = Duration::from_millis(100);
+        let none = server.check("file:///w/a.rs", short, SOON).expect("alive");
+        assert!(none.is_some_and(|w| w.contains("did not run")));
+        assert_eq!(asked(&mut hears), "file:///w/a.rs");
+        let next = {
+            let server = server.clone();
+            std::thread::spawn(move || server.check("file:///w/b.rs", SOON, SOON))
+        };
+        assert_eq!(asked(&mut hears), "file:///w/b.rs");
+        step(&mut says, "0", "begin");
+        step(&mut says, "0", "end");
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!next.is_finished(), "that was the first one's check");
+        assert_eq!(asked(&mut hears), "file:///w/b.rs");
+        step(&mut says, "0", "begin");
+        step(&mut says, "0", "end");
+        assert_eq!(next.join().expect("asked"), Ok(None));
     }
 }

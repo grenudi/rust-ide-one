@@ -2,7 +2,7 @@
 # composition's proofs (tests/).
 [package]
 name = "rust-ide-one"
-version = "0.1.5"
+version = "0.2.0"
 edition = "2021"
 publish = false
 license = "0BSD"
@@ -20,6 +20,8 @@ anyhow = "1"
 jsonc-parser = { version = "0.34", features = ["cst", "serde", "serde_json"] }
 lsp-server = "0.10"
 gen-lsp-types = "0.11"
+# a lock with a time limit and fair turns, which std's has not
+parking_lot = "0.12"
 
 
 [[bin]]
@@ -33,6 +35,10 @@ path = "src/broker_main.rs"
 [[bin]]
 name = "rust-ide-compdb"
 path = "src/compdb_main.rs"
+
+[[bin]]
+name = "rust-ide-cargo"
+path = "src/cargo_main.rs"
 
 [[bin]]
 name = "rust-ide-compose"

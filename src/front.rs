@@ -301,15 +301,35 @@ impl Front {
                 Ok(ByName::Rust(scope)) => self.ask_workspaces(&scope, name, arguments),
             };
         };
-        if name != "edit_file" {
-            if let Some(why) = unread_script(&file, &self.cwd) {
-                return tool_error(&why);
-            }
+        if file.is_relative() {
+            // the session started in one folder and may work in another by now: a guess would read or change the wrong file
+            return tool_error(&format!(
+                "filePath must be a whole path, beginning with /: {} could be in more than one worktree. Nothing was read or changed.",
+                file.display()
+            ));
+        }
+        if name == "edit_file" {
+            // a file is changed where it is, whatever its kind: no server is asked, and none is started for it
+            return match crate::tools::edit_file(&file, arguments) {
+                Ok(said) => json!({"content": [{"type": "text", "text": said}]}),
+                Err(why) => tool_error(&why),
+            };
+        }
+        if let Some(why) = unread_script(&file, &self.cwd) {
+            return tool_error(&why);
         }
         match route(&self.table, &file, &self.cwd) {
             Err(why) => tool_error(&why),
             Ok(Route::Lint { lint, file, root }) => self.lint(name, &lint, &file, &root),
-            Ok(Route::Bridge(key)) => self.ask_bridge(key, name, arguments),
+            Ok(Route::Bridge(key)) => {
+                let mut answer = self.ask_bridge(key, name, arguments);
+                if let Some(said) = answer["content"][0]["text"].as_str() {
+                    if let Some(plain) = unfinished_first(said, &file) {
+                        answer["content"][0]["text"] = json!(plain);
+                    }
+                }
+                answer
+            }
         }
     }
 
@@ -435,6 +455,41 @@ impl Front {
             Err(e) => tool_error(&format!("{lint} could not run: {e}")),
         }
     }
+}
+
+/// How the servers' answer says that the compiler's check did not end; the reason follows.
+const NOT_COMPLETE: &str = "\nNOT COMPLETE: ";
+
+/// An answer whose check did not end, told as what it is: first that it is no finding, then what to do next, then what is
+/// known so far. "No diagnostics found" standing first was read as "clean". None when the check ended.
+fn unfinished_first(said: &str, file: &Path) -> Option<String> {
+    let (found, why) = said.split_once(NOT_COMPLETE)?;
+    let by_hand = match package_of(file) {
+        Some((name, folder)) => format!("run `cargo clippy -p {name}` in {}", folder.display()),
+        None => "run `cargo clippy` there".to_string(),
+    };
+    let so_far = match found.starts_with("No diagnostics found") {
+        true => "Nothing so far, from rust-analyzer alone; it does not know the compiler's errors.",
+        false => found.trim_end(),
+    };
+    let next = match why.contains(crate::tools::CHECK_FAILED) {
+        true => format!("mend what cargo says there; asking again before that gives the same. To see it whole, {by_hand}"),
+        false => format!("ask `diagnostics` for this file again now (what is compiled already stays, so each time gets further), or {by_hand}"),
+    };
+    Some(format!(
+        "NOT CHECKED YET - do not take this for clean. {}\nNext: {next}.\n\n{so_far}",
+        why.trim_end()
+    ))
+}
+
+/// The name of the package a file is in, and its folder: the nearest manifest with a `[package]`.
+fn package_of(file: &Path) -> Option<(String, PathBuf)> {
+    file.ancestors().skip(1).find_map(|folder| {
+        let text = std::fs::read_to_string(folder.join("Cargo.toml")).ok()?;
+        let manifest: toml::Table = text.parse().ok()?;
+        let name = manifest.get("package")?.get("name")?.as_str()?;
+        Some((name.to_string(), folder.to_path_buf()))
+    })
 }
 
 /// Why a Rust file that is a script with its manifest inside gets no answer: the server would call it clean unread.
@@ -780,6 +835,42 @@ mod tests {
             )
         );
         assert_eq!(with_caller_folder(&json!({"cwd": "/w"})), None);
+    }
+
+    #[test]
+    fn an_unfinished_check_is_said_first_with_what_to_do_next() {
+        let t = tree("unfinished");
+        let file = t.join("ws/member/src/lib.rs");
+        let why = "the compiler's check has not ended after 2m0s";
+        let nothing = format!(
+            "No diagnostics found for {}\nNOT COMPLETE: {why}",
+            file.display()
+        );
+        let told = unfinished_first(&nothing, &file).expect("it did not end");
+        assert!(told.starts_with("NOT CHECKED YET"), "{told}");
+        assert!(!told.contains("No diagnostics found"), "{told}");
+        assert!(told.contains(why) && told.contains("again now"), "{told}");
+        let by_hand = format!(
+            "`cargo clippy -p member` in {}",
+            t.join("ws/member").display()
+        );
+        assert!(told.contains(&by_hand), "{told}");
+        let failed = "No diagnostics found for x\nNOT COMPLETE: the check failed, and not in this file: error: no such tool";
+        let told = unfinished_first(failed, &file).expect("not whole");
+        assert!(
+            !told.contains("again now") && told.contains("no such tool"),
+            "{told}"
+        );
+        let some = format!(
+            "{}\nDiagnostics in File: 1\nERROR at L1:C1: x\n\nNOT COMPLETE: {why}",
+            file.display()
+        );
+        let told = unfinished_first(&some, &file).expect("it did not end");
+        assert!(
+            told.starts_with("NOT CHECKED YET") && told.contains("ERROR at L1:C1: x"),
+            "{told}"
+        );
+        assert_eq!(unfinished_first("No diagnostics found for x", &file), None);
     }
 
     #[test]

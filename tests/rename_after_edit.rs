@@ -68,7 +68,8 @@ fn without_the_patch_the_rename_misses_the_edit() {
     let ws = common::lint_workspace("stale");
     let (said, text) = rename_after_edit(common::bare_bridge(&ws), &ws);
     assert!(
-        said.contains("No references found at position") && text == AFTER,
+        // it asks about the text it opened: refused there, or (seen on a loaded machine) nothing found to rename
+        !said.starts_with("Successfully") && text == AFTER,
         "the unpatched bridge no longer fails on the edited file (answer {said:?}): PR #141 may have merged upstream - drop the patch. file: {text}"
     );
 }

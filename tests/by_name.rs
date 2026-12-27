@@ -127,7 +127,7 @@ fn the_first_references_in_a_fresh_worktree_come_from_every_workspace_and_name_t
         json!({"filePath": fresh.join("procedures/steps/src/lib.rs")}),
     );
     assert!(
-        !error && text.contains("E0382") && !text.contains("NOT COMPLETE"),
+        !error && text.contains("E0382") && !text.contains("NOT CHECKED YET"),
         "the first diagnostics hold the compiler's own finding: {text}"
     );
 }
@@ -168,7 +168,7 @@ fn a_call_follows_its_caller_out_of_a_deleted_worktree() {
         "{text}"
     );
     assert!(
-        !text.contains("did not load this workspace whole"),
+        !text.contains("did not load"),
         "our own settings are no fault of the workspace: {text}"
     );
     let (error, text) = call(
@@ -278,7 +278,7 @@ fn a_sound_and_a_broken_worktree_are_each_told_their_own_truth_in_every_order() 
                         let asked = json!({"filePath": steps(tree)});
                         let (error, text) = call(&mut front, "diagnostics", asked);
                         let at = format!("{when}, written first: sound {sound_written_first}, asked first: sound {sound_asked_first}");
-                        assert!(!error && !text.contains("NOT COMPLETE"), "{at}: {text}");
+                        assert!(!error && !text.contains("NOT CHECKED YET"), "{at}: {text}");
                         assert_eq!(text.contains("E0382"), !is_sound, "{at}: {text}");
                         assert_eq!(text.starts_with("No diagnostics found"), is_sound, "{at}: {text}");
                     }
@@ -326,4 +326,122 @@ fn what_a_worktrees_own_build_script_makes_is_in_no_other_worktree() {
         text.contains("from_the_fresh") && !text.contains("from_the_lab"),
         "{text}"
     );
+}
+
+#[test]
+fn with_the_shared_server_two_worktrees_and_two_sessions_have_one_rust_analyzer() {
+    let (base, fresh) = fresh_worktree("by-name-shared");
+    let lab = base.join("lab");
+    let steps = |tree: &Path| tree.join("procedures/steps/src/lib.rs");
+    write(
+        &steps(&fresh),
+        "pub fn boot_image() -> u32 {\n    1\n}\n\npub fn only_fresh() -> u32 {\n    boot_image()\n}\n",
+    );
+    let broker = BrokerEnv::new(&base).with("RUST_IDE_BROKER_SHARED", "true");
+    let (mut one, _) = common::Mcp::start(broker.front(), &lab);
+    let (mut two, _) = common::Mcp::start(broker.front(), &fresh);
+    let asked = json!({"symbolName": "boot_image"});
+    let ask = |front: &mut common::Mcp, own: &Path, other: &Path| {
+        let (error, text) = call(front, "references", asked.clone());
+        assert!(!error, "{text}");
+        let place = |tree: &Path| format!("{}/", tree.display());
+        assert!(text.contains(&place(own)), "{text}");
+        assert!(
+            !text.contains(&place(other)),
+            "another agent's worktree: {text}"
+        );
+        text
+    };
+    let text = ask(&mut one, &lab, &fresh);
+    assert!(
+        text.contains("References in File: 2"),
+        "twice() uses it twice: {text}"
+    );
+    let text = ask(&mut two, &fresh, &lab);
+    assert!(
+        text.contains("At: L6:C5") && text.contains("tools/dtb/src/main.rs"),
+        "{text}"
+    );
+    let status = broker.status();
+    let bridges = status["bridges"].as_array().expect("bridges");
+    assert_eq!(bridges.len(), 1, "one server for the repository: {status}");
+    let held = bridges[0]["worktrees"].as_array().map(Vec::len);
+    assert_eq!(held, Some(4), "two workspaces of each worktree: {status}");
+
+    let pid = bridges[0]["pid"].as_u64().expect("its pid");
+    let killed = Command::new("kill")
+        .args(["-KILL", "--", &format!("-{pid}")])
+        .status()
+        .expect("kill");
+    assert!(killed.success());
+    let (error, text) = call(&mut two, "references", asked.clone());
+    assert!(
+        !error || text.contains("not ready yet"),
+        "never none: {text}"
+    );
+    ask(&mut one, &lab, &fresh);
+}
+
+#[test]
+fn a_shared_broker_outlives_the_worktree_it_began_in_and_guesses_at_no_path() {
+    let (base, fresh) = fresh_worktree("broker-place");
+    let lab = base.join("lab");
+    write(
+        &fresh.join("procedures/steps/src/lib.rs"),
+        "/// Of the fresh one.\npub fn boot_image() -> u32 {\n    2\n}\n",
+    );
+    let broker = BrokerEnv::new(&base).with("RUST_IDE_BROKER_SHARED", "true");
+    // the first to ask starts the broker, from a worktree that is then removed
+    let (mut first, _) = common::Mcp::start(broker.front(), &fresh.join("procedures/steps"));
+    let at = |file: PathBuf| json!({"filePath": file, "line": 2, "column": 8});
+    let (error, text) = call(
+        &mut first,
+        "hover",
+        at(fresh.join("procedures/steps/src/lib.rs")),
+    );
+    assert!(!error && text.contains("Of the fresh one"), "{text}");
+    // a relative path could be in any worktree
+    let (error, text) = call(&mut first, "hover", at("src/lib.rs".into()));
+    assert!(error && text.contains("must be a whole path"), "{text}");
+    let edits = json!({"filePath": "src/lib.rs", "edits": [{"startLine": 1, "endLine": 1, "newText": "x"}]});
+    let (error, text) = call(&mut first, "edit_file", edits);
+    assert!(
+        error && text.contains("Nothing was read or changed"),
+        "{text}"
+    );
+    let (mut second, _) = common::Mcp::start(broker.front(), &lab.join("tools/dtb"));
+    let main = json!({"filePath": lab.join("tools/dtb/src/main.rs"), "line": 1, "column": 4});
+    let (error, text) = call(&mut second, "hover", main);
+    assert!(!error && text.contains("fn main"), "{text}");
+    git(&lab, &["worktree", "remove", "--force", "../fresh"]);
+    git(&lab, &["worktree", "add", "-q", "--detach", "../later"]);
+    let steps = base.join("later/procedures/steps");
+    let (mut third, _) = common::Mcp::start(broker.front(), &steps);
+    let (error, text) = call(
+        &mut third,
+        "references",
+        json!({"symbolName": "boot_image"}),
+    );
+    assert!(
+        !error && text.contains("References in File: 2"),
+        "a new worktree joins: {text}"
+    );
+
+    // a front from before 0.2.0 sends edit_file to the broker
+    let file = steps.join("src/lib.rs");
+    let request = json!({"op": "call", "key": {"root": steps, "server": "rust-analyzer"}, "name": "edit_file",
+        "arguments": {"filePath": file, "edits": [{"startLine": 1, "endLine": 1, "newText": "// edited"}]}});
+    use std::io::{BufRead, Write};
+    let mut socket = std::os::unix::net::UnixStream::connect(&broker.socket).expect("the broker");
+    writeln!(socket, "{request}").expect("asked");
+    let mut answer = String::new();
+    std::io::BufReader::new(socket)
+        .read_line(&mut answer)
+        .expect("answered");
+    assert!(
+        answer.contains("Successfully applied text edits. 1 lines removed, 1 lines added."),
+        "{answer}"
+    );
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.starts_with("// edited\n"), "{text}");
 }

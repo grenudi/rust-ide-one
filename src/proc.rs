@@ -122,6 +122,17 @@ pub fn kill_group(pid: u32) {
         .status();
 }
 
+/// Ends the group `pid` leads and those of everything it started: rust-analyzer runs its check in a session of its own.
+/// Of these too only the living are named, so none of the numbers is another's by now but by the chance of a moment.
+pub fn kill_family(pid: u32) {
+    let groups = family(pid).into_iter().map(|p| format!("-{p}"));
+    let _ = std::process::Command::new("kill")
+        .args(["-KILL", "--"])
+        .args(groups)
+        .stderr(std::process::Stdio::null())
+        .status();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

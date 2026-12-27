@@ -2,28 +2,52 @@
 //! rename_symbol, in the words mcp-language-server answered with, which src/by_name.rs reads and agents know. What a
 //! server shared by worktrees asks for on top: a place in another agent's worktree is never in an answer, and a rename
 //! writes to no file outside the caller's own. `edit_file` asks no server: it changes the file.
-use crate::by_name::{own_name, repository, NO_REFERENCES, NO_SYMBOL, WIDER};
+use crate::by_name::{common_to_worktrees, own_name, repository, NO_REFERENCES, NO_SYMBOL, WIDER};
 use crate::lsp::{Server, Trouble};
-use crate::shared::{path_of, uri, Shared};
+use crate::shared::{path_of, uri, Ready, Shared};
 use gen_lsp_types::{Location, Position, Range, SymbolInformation, TextEdit};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime};
 
 /// How long a question about code may take before the server is taken as hung.
-const ANSWER: Duration = Duration::from_secs(60);
+const ANSWER: Duration = Duration::from_secs(120);
+
+/// settings/rust-analyzer.toml, workspace.symbol.search.limit.
+const MOST_SYMBOLS: usize = 10_000;
+
+/// How it is said that cargo ended the check with an error: asking again does not help before that is mended.
+pub const CHECK_FAILED: &str = "the check failed";
+
+/// How long the compiler's check of a crate is waited for.
+const CHECK: Duration = Duration::from_secs(120);
 
 /// The lines shown on each side of a place.
 const AROUND: u32 = 5;
 
 /// One caller's view of the shared server: ready for its workspace, and its worktree's bounds.
 struct Asked<'a> {
-    server: &'a Server,
+    shared: &'a Shared,
+    root: &'a Path,
+    /// Held while the server is asked, so that no workspace joins or leaves meanwhile; not during a compiler's check.
+    ready: Option<Ready<'a>>,
+    server: Arc<Server>,
     /// The caller's worktree; the workspace itself outside any repository.
     tree: PathBuf,
-    /// The other worktrees the server holds.
+    /// The other worktrees the server knows.
     others: Vec<PathBuf>,
+    /// The folders outside its worktree that are the caller's too, of crates it builds with, each with the repository it is in.
+    crates: BTreeSet<(PathBuf, Option<PathBuf>)>,
+    /// The folders of the crates the others build with; none when it is not known what all of the caller's own are, since one
+    /// of them left out of an answer is worse than one of another's in it.
+    others_crates: BTreeSet<PathBuf>,
+    /// Whose each repository met in an answer is, once found out.
+    anothers: RefCell<HashMap<PathBuf, bool>>,
+    /// Where the caller's workspace is built, when it is known.
+    build: Option<PathBuf>,
 }
 
 /// Answers one tool call for the workspace at `root`; the text of an answer, or why there is none.
@@ -33,13 +57,35 @@ pub fn call(
     tool: &str,
     arguments: &Value,
 ) -> Result<String, Trouble> {
-    let server = shared.ready_for(root)?;
+    let ready = shared.ready_for(root)?;
     let tree_of = |root: &Path| repository(root).unwrap_or_else(|| root.to_path_buf());
     let tree = tree_of(root);
-    let others: BTreeSet<PathBuf> = shared.holds().1.iter().map(|r| tree_of(r)).collect();
-    let asked = Asked {
-        server: &server,
-        others: others.into_iter().filter(|t| *t != tree).collect(),
+    let (own, others): (Vec<_>, Vec<_>) = ready
+        .known()
+        .map(|(root, beside)| (tree_of(root), beside.clone()))
+        .partition(|(of, _)| *of == tree);
+    let real = |folder: &PathBuf| folder.canonicalize().ok();
+    let others_crates = others
+        .iter()
+        .filter(|_| own.iter().all(|(_, beside)| beside.whole))
+        .flat_map(|(_, beside)| beside.folders.iter().filter_map(real))
+        .collect();
+    let crates = own
+        .iter()
+        .flat_map(|(_, beside)| beside.folders.iter().filter_map(real))
+        .map(|folder| (folder.clone(), repository(&folder)))
+        .collect();
+    let others: BTreeSet<PathBuf> = others.into_iter().map(|(of, _)| of).collect();
+    let mut asked = Asked {
+        shared,
+        root,
+        server: ready.server(),
+        ready: Some(ready),
+        others: others.into_iter().collect(),
+        crates,
+        others_crates,
+        anothers: RefCell::default(),
+        build: shared.build_folder(root),
         tree,
     };
     match tool {
@@ -109,11 +155,40 @@ fn at(p: &Position) -> String {
 }
 
 impl Asked<'_> {
-    /// Whether a place may be in this caller's answer: it is in no other agent's worktree, and it is there (a file
-    /// deleted a moment ago may still be known to the server).
+    /// Whether a place may be in this caller's answer: it is in no other agent's worktree nor in a crate only that builds
+    /// with, and it is there (a file deleted a moment ago may still be known to the server).
     fn ours(&self, path: &Path) -> bool {
-        (path.starts_with(&self.tree) || !self.others.iter().any(|t| path.starts_with(t)))
-            && path.is_file()
+        let Some(path) = path.canonicalize().ok().filter(|path| path.is_file()) else {
+            return false;
+        };
+        let owner = path.parent().and_then(repository);
+        // a worktree or repository inside a crate's folder is no part of the crate
+        let mut crates = self.crates.iter();
+        if crates.any(|(folder, of)| path.starts_with(folder) && *of == owner) {
+            return true;
+        }
+        let mut others = self.others_crates.iter();
+        if !path.starts_with(&self.tree) && others.any(|folder| path.starts_with(folder)) {
+            return false;
+        }
+        owner.is_none_or(|owner| !self.is_anothers(&owner))
+    }
+
+    /// Whether a repository or worktree is another agent's: one the server knows from somebody else, or any other worktree of
+    /// the caller's repository, one inside the caller's own folder too. A submodule of the caller's is its own.
+    fn is_anothers(&self, owner: &Path) -> bool {
+        if owner == self.tree {
+            return false;
+        }
+        if let Some(known) = self.anothers.borrow().get(owner) {
+            return *known;
+        }
+        let anothers = self.others.iter().any(|t| t == owner)
+            || common_to_worktrees(owner) == common_to_worktrees(&self.tree);
+        self.anothers
+            .borrow_mut()
+            .insert(owner.to_path_buf(), anothers);
+        anothers
     }
 
     /// The symbols a name means, and a note when they are wider than the name says.
@@ -121,8 +196,12 @@ impl Asked<'_> {
         let name = own_name(asked);
         let answer = self
             .server
-            .ask("workspace/symbol", json!({"query": name}), ANSWER)?;
-        let named: Vec<SymbolInformation> = list::<SymbolInformation>(answer)?
+            .ask_settled("workspace/symbol", json!({"query": name}), ANSWER)?;
+        let all: Vec<SymbolInformation> = list(answer)?;
+        if all.len() >= MOST_SYMBOLS {
+            return Err(Trouble::Refused(format!("{MOST_SYMBOLS} symbols or more are like `{name}` in the worktrees of this repository, and the list was cut: ask for a longer name, or with rename_symbol, hover or a text search")));
+        }
+        let named: Vec<SymbolInformation> = all
             .into_iter()
             .filter(|s| s.base_symbol_information.name == name && self.ours(&place(&s.location)))
             .collect();
@@ -144,14 +223,19 @@ impl Asked<'_> {
         format!("{NO_SYMBOL}{asked} is indexed in this workspace (struct fields, local names and names a macro makes are not){}", self.warned())
     }
 
-    /// The server's warning about its workspaces, for an answer that found nothing.
+    /// That a workspace is not loaded whole, for an answer that found nothing. The server's own words are of all it holds, so
+    /// they are not passed on: they name other agents' worktrees.
     fn warned(&self) -> String {
         let status = self.server.status();
         let message = without_known_settings(status.message.as_deref().unwrap_or_default());
         if status.health != "warning" || message.is_empty() {
             return String::new();
         }
-        format!("\nThe server did not load this workspace whole: {message}")
+        let own = format!("{}/", self.root.display());
+        if message.contains(&own) {
+            return "\nThe server did not load this workspace whole, so something may be missing here: `diagnostics` on one of its files says why".into();
+        }
+        "\nThe server did not load every worktree of this repository whole; if yours is one of them something may be missing here: `diagnostics` on one of its files says so".into()
     }
 
     fn references(&self, asked: &str) -> Result<String, Trouble> {
@@ -161,7 +245,7 @@ impl Asked<'_> {
         }
         let mut by_file: BTreeMap<PathBuf, BTreeSet<(u32, u32)>> = BTreeMap::new();
         for symbol in &symbols {
-            let found = self.server.ask(
+            let found = self.server.ask_settled(
                 "textDocument/references",
                 json!({"textDocument": {"uri": symbol.location.uri}, "position": symbol.location.range.start,
                        "context": {"includeDeclaration": false}}),
@@ -245,7 +329,7 @@ impl Asked<'_> {
     }
 
     fn hover(&self, path: &Path, position: Position) -> Result<String, Trouble> {
-        let answer = self.server.ask(
+        let answer = self.server.ask_settled(
             "textDocument/hover",
             json!({"textDocument": {"uri": uri(path)}, "position": position}),
             ANSWER,
@@ -261,20 +345,16 @@ impl Asked<'_> {
     }
 
     /// The server's own findings for a file and, from a check of its crate asked for now, the compiler's.
-    fn diagnostics(&self, path: &Path, lines: bool) -> Result<String, Trouble> {
+    fn diagnostics(&mut self, path: &Path, lines: bool) -> Result<String, Trouble> {
         let uri = uri(path);
-        let own = self.server.ask(
+        let own = self.server.ask_settled(
             "textDocument/diagnostic",
             json!({"textDocument": {"uri": uri}}),
             ANSWER,
         )?;
-        let incomplete =
-            self.server
-                .check(&uri, Duration::from_secs(15), Duration::from_secs(120))?;
-        // what the check found is published just after its end
-        std::thread::sleep(Duration::from_secs(1));
+        let (published, incomplete) = self.compilers_findings(&uri)?;
         let mut found: Vec<Value> = own["items"].as_array().cloned().unwrap_or_default();
-        found.extend(self.server.diagnostics(&uri).iter().map(|d| json!(d)));
+        found.extend(published);
         let note = incomplete.map_or(String::new(), |why| format!("\nNOT COMPLETE: {why}"));
         if found.is_empty() {
             return Ok(format!("No diagnostics found for {}{note}", path.display()));
@@ -299,8 +379,70 @@ impl Asked<'_> {
         Ok(text + &note)
     }
 
+    /// What the compiler finds in a file, from a check asked for now; and why it is not the whole, when it is not. A check
+    /// takes long, so the server is not held still for it; and it forgets every workspace's findings when any workspace
+    /// joins, leaves or is read anew, so findings count only when that did not happen from the check's start until they were
+    /// read.
+    fn compilers_findings(&mut self, uri: &str) -> Result<(Vec<Value>, Option<String>), Trouble> {
+        let began = Instant::now();
+        let left = || CHECK.saturating_sub(began.elapsed());
+        loop {
+            self.server.wait_ready(CHECK)?;
+            let checked = self.server.clone();
+            let before = checked.unsettled();
+            let since = SystemTime::now();
+            self.ready = None;
+            let incomplete = checked.check(
+                uri,
+                Duration::from_secs(15),
+                left().max(Duration::from_secs(1)),
+            );
+            // what the check found is published just after its end
+            std::thread::sleep(Duration::from_secs(1));
+            let ready = self.shared.ready_for(self.root)?;
+            self.server = ready.server();
+            self.ready = Some(ready);
+            let found: Vec<Value> = self
+                .server
+                .diagnostics(uri)
+                .iter()
+                .map(|d| json!(d))
+                .collect();
+            if Arc::ptr_eq(&self.server, &checked) && checked.unsettled() == before {
+                let incomplete = incomplete?.or_else(|| self.check_failed_elsewhere(&found, since));
+                return Ok((found, incomplete));
+            }
+            if left() < Duration::from_secs(10) {
+                let why = "other worktrees joined or left the language server during the check, or it was started anew, which makes it forget what the compiler found - ask again";
+                return Ok((found, Some(why.into())));
+            }
+        }
+    }
+
+    /// Why a check that ended says nothing of this file: cargo failed, and no error is in it. The compiler may never have
+    /// come to it, for a build script that failed, a crate it needs, or an error in another file of its crate.
+    fn check_failed_elsewhere(&self, found: &[Value], since: SystemTime) -> Option<String> {
+        let Some(folder) = &self.build else {
+            return Some(
+                "how the compiler's check ended is not known (its build folder was not found)"
+                    .into(),
+            );
+        };
+        let (code, errors) = match crate::builds::last_check(folder, since) {
+            Some(ended) => ended,
+            None => return Some("the compiler's check was ended before it was done".into()),
+        };
+        if code == 0 || found.iter().any(|d| d["severity"] == 1) {
+            return None;
+        }
+        Some(format!(
+            "{CHECK_FAILED}, and not in this file, so the compiler may not have come to it: {}",
+            errors.join("; ")
+        ))
+    }
+
     fn rename(&self, path: &Path, position: Position, to: &str) -> Result<String, Trouble> {
-        let answer = self.server.ask(
+        let answer = self.server.ask_settled(
             "textDocument/rename",
             json!({"textDocument": {"uri": uri(path)}, "position": position, "newName": to}),
             ANSWER,
@@ -311,11 +453,10 @@ impl Asked<'_> {
             return Ok("Failed to rename symbol. 0 occurrences found.".into());
         }
         let ends = moves.iter().flat_map(|(from, to)| [from, to]);
-        if let Some(path) = changes
-            .keys()
-            .chain(ends)
-            .find(|p| !p.starts_with(&self.tree))
-        {
+        if let Some(path) = changes.keys().chain(ends).find(|p| {
+            let owner = p.parent().and_then(repository);
+            !p.starts_with(&self.tree) || owner.is_some_and(|o| self.is_anothers(&o))
+        }) {
             return Err(Trouble::Refused(format!(
                 "the rename would change {}, outside your worktree {}: nothing was changed",
                 path.display(),
@@ -329,11 +470,20 @@ impl Asked<'_> {
             )));
         }
         let refused = |path: &Path, e| Trouble::Refused(format!("{}: {e}", path.display()));
-        // every file is made anew before the first is written: a rename is whole or not at all
+        // every file's new text is made before the first is written: what cannot be done is refused with nothing changed
+        let asked = std::fs::read_to_string(path).map_err(|e| refused(path, e))?;
+        let old = byte_at(&asked, &position).and_then(|at| word_at(&asked, at));
         let mut written = Vec::new();
         let mut said = String::new();
         for (path, edits) in &changes {
             let source = std::fs::read_to_string(path).map_err(|e| refused(path, e))?;
+            if let Some(other) = edits.iter().find(|e| !is_at(&source, e, old.as_deref())) {
+                return Err(Trouble::NotReady(format!(
+                    "the language server's {} is not the file as it is now ({} does not hold the name): nothing was changed",
+                    path.display(),
+                    at(&other.range.start)
+                )));
+            }
             written.push((path, edited(&source, edits)?));
             let places: Vec<String> = edits.iter().map(|e| at(&e.range.start)).collect();
             said += &format!("{}: {}\n", uri(path), places.join(", "));
@@ -356,7 +506,7 @@ impl Asked<'_> {
 
     /// The ranges of a file's items (functions, types, impls, modules).
     fn items(&self, path: &Path) -> Result<Vec<Range>, Trouble> {
-        let answer = self.server.ask(
+        let answer = self.server.ask_settled(
             "textDocument/documentSymbol",
             json!({"textDocument": {"uri": uri(path)}}),
             ANSWER,
@@ -561,6 +711,40 @@ fn byte_at(source: &str, p: &Position) -> Option<usize> {
     Some(line_start + line.len())
 }
 
+/// The name that stands at a byte of a source.
+fn word_at(source: &str, at: usize) -> Option<String> {
+    let in_word = |c: char| c.is_alphanumeric() || c == '_';
+    let start = source[..at].rfind(|c| !in_word(c)).map_or(0, |i| {
+        i + source[i..].chars().next().map_or(1, char::len_utf8)
+    });
+    let word: String = source[start..]
+        .chars()
+        .take_while(|c| in_word(*c))
+        .collect();
+    Some(word).filter(|w| !w.is_empty())
+}
+
+/// Whether an edit of a rename is where the old name is: it replaces the name (or a part of the line that holds it), or puts
+/// something beside it, as the rename of a shorthand field does. A server that has an older text of the file would write
+/// elsewhere.
+fn is_at(source: &str, edit: &TextEdit, old: Option<&str>) -> bool {
+    let Some(old) = old else { return true };
+    let ends = (
+        byte_at(source, &edit.range.start),
+        byte_at(source, &edit.range.end),
+    );
+    let (Some(from), Some(to)) = ends else {
+        return false;
+    };
+    if from < to {
+        // as a whole word: a longer name that begins the same is another
+        let names = source.get(from..to).into_iter();
+        let mut places = names.flat_map(|text| text.match_indices(old));
+        return places.any(|(i, _)| word_at(source, from + i).as_deref() == Some(old));
+    }
+    word_at(source, from).as_deref() == Some(old)
+}
+
 /// A source with edits made to it, all of them or none.
 fn edited(source: &str, edits: &[TextEdit]) -> Result<String, Trouble> {
     let mut spans = Vec::new();
@@ -619,7 +803,12 @@ pub fn edit_file(path: &Path, arguments: &Value) -> Result<String, String> {
         if to < from {
             return Err(format!("endLine {to} is before startLine {from}"));
         }
-        asked.push((from, to, edit["newText"].as_str().unwrap_or_default()));
+        let new = match &edit["newText"] {
+            Value::Null => String::new(),
+            Value::String(text) => text.replace("\r\n", "\n").replace('\n', newline),
+            _ => return Err("newText must be a text: nothing was changed".into()),
+        };
+        asked.push((from, to, new));
     }
     asked.sort();
     if let Some(w) = asked.windows(2).find(|w| w[1].0 <= w[0].1) {
@@ -637,7 +826,7 @@ pub fn edit_file(path: &Path, arguments: &Value) -> Result<String, String> {
             new.matches('\n').count() + 1
         };
         if *from > count {
-            parts.push((*new).to_string());
+            parts.push(new.clone());
             continue;
         }
         let to = (*to).min(count);
@@ -646,7 +835,7 @@ pub fn edit_file(path: &Path, arguments: &Value) -> Result<String, String> {
         let replacement = match new.is_empty() {
             true => String::new(),
             false if ended => format!("{new}{newline}"),
-            false => (*new).to_string(),
+            false => new.clone(),
         };
         lines.splice(from - 1..to, [replacement]);
     }
@@ -655,7 +844,7 @@ pub fn edit_file(path: &Path, arguments: &Value) -> Result<String, String> {
         if !text.is_empty() && !text.ends_with('\n') {
             text += newline;
         }
-        text += part.strip_prefix('\n').unwrap_or(&part);
+        text += part.strip_prefix(newline).unwrap_or(&part);
         text += newline;
     }
     std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -691,6 +880,27 @@ mod tests {
         assert!(edited(source, &[edit((9, 0), (9, 1), "")]).is_err());
         let twice = [edit((0, 0), (0, 5), "a"), edit((0, 3), (0, 6), "b")];
         assert!(edited(source, &twice).is_err(), "overlapping");
+    }
+
+    #[test]
+    fn an_edit_that_is_not_at_the_name_is_known() {
+        let source = "fn first() {}\nfn value() { S { value } }\n";
+        let is = |e: &TextEdit| is_at(source, e, Some("value"));
+        assert!(is(&edit((1, 3), (1, 8), "x")));
+        assert!(
+            is(&edit((1, 17), (1, 17), "x: ")),
+            "beside a shorthand field"
+        );
+        assert!(!is(&edit((0, 3), (0, 8), "x")), "another name stands there");
+        let longer = "fn value_in_bytes() {}\n";
+        assert!(!is_at(longer, &edit((0, 3), (0, 8), "x"), Some("value")));
+        assert!(!is_at(longer, &edit((0, 8), (0, 8), "x"), Some("value")));
+        assert!(is_at("r#type", &edit((0, 0), (0, 6), "x"), Some("type")));
+        assert!(!is(&edit((0, 3), (0, 3), "x: ")));
+        assert!(!is(&edit((7, 0), (7, 5), "x")), "past the end");
+        assert_eq!(word_at("é_1 b", 0).as_deref(), Some("é_1"));
+        assert_eq!(word_at("a b", 1).as_deref(), Some("a"));
+        assert_eq!(word_at("  ", 1), None);
     }
 
     #[test]

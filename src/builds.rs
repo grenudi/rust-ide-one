@@ -4,7 +4,7 @@
 //! crates by name and place inside the workspace, and judges them by the files' times. A check that passed in one worktree
 //! said that another's broken code was clean, and a build script's output went from one to the other (tests/by_name.rs).
 //! What third-party crates build is the same for all, and is what a fresh worktree waits for, up to 109 s. So a new folder
-//! begins with a sibling's - the last used of the same repository - third-party builds, and with nothing else: only what
+//! begins with a sibling's - the fullest of the same repository - third-party builds, and with nothing else: only what
 //! cargo says is third-party, in the one layout known here, is copied. Whatever is not recognised is left out, which costs
 //! time and never truth (tests/builds.rs).
 use crate::by_name::common_to_worktrees;
@@ -30,10 +30,15 @@ pub fn env_of(folder: &Path) -> [(&'static str, PathBuf); 2] {
     ]
 }
 
+/// Where the build folders of a repository's workspaces are, beside each other.
+pub fn of_repository(home: &Path, root: &Path) -> PathBuf {
+    target_dir(home, "bridge", &common_to_worktrees(root))
+}
+
 /// The build folder of the workspace at `root`, under `home`, begun from a sibling's when it is new.
 pub fn folder_for(home: &Path, root: &Path) -> std::io::Result<PathBuf> {
     static MADE: AtomicU32 = AtomicU32::new(0);
-    let siblings = target_dir(home, "bridge", &common_to_worktrees(root));
+    let siblings = of_repository(home, root);
     let own = siblings.join(name_of(root));
     if !own.exists() {
         // made under a name of this very call, and given its own name whole
@@ -96,6 +101,30 @@ fn by_last_use(siblings: &Path) -> Vec<(PathBuf, PathBuf)> {
     found.into_iter().rev().map(|(_, f, w)| (f, w)).collect()
 }
 
+/// The build folders beside each other, the one with most built crates first, then the last used: a worktree that was only
+/// looked at has nothing checked, and is often the last one used.
+fn by_fullness(siblings: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let mut found = by_last_use(siblings);
+    found.sort_by_cached_key(|(folder, _)| std::cmp::Reverse(built(folder)));
+    found
+}
+
+/// How many crates a build folder has built or checked: the `.rmeta` files in it.
+fn built(folder: &Path) -> usize {
+    let mut inside: Vec<PathBuf> = profiles(folder).iter().map(|p| p.join("build")).collect();
+    let mut count = 0;
+    while let Some(folder) = inside.pop() {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                inside.push(entry.path());
+            } else if entry.path().extension().is_some_and(|e| e == "rmeta") {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 fn is_being_made(folder: &Path) -> bool {
     folder
         .file_name()
@@ -112,10 +141,10 @@ fn folders(inside: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Copies the third-party builds of the last used sibling that no cargo is writing to. None when there is nothing to
+/// Copies the third-party builds of the fullest sibling that no cargo is writing to. None when there is nothing to
 /// begin from, when it is not known which crates are third-party, or when the copy is not whole.
 fn begin_from_a_sibling(siblings: &Path, new: &Path, root: &Path) -> Option<()> {
-    let candidates = by_last_use(siblings);
+    let candidates = by_fullness(siblings);
     if candidates.is_empty() {
         return None;
     }
@@ -208,22 +237,28 @@ fn quiet(folder: &Path) -> Option<Vec<std::fs::File>> {
 /// A workspace's third-party crates by name, with the folders cargo has their sources in.
 type ThirdParty = HashMap<String, Vec<PathBuf>>;
 
-/// A workspace's third-party crates, as cargo resolves them for this machine: those with a source, that need no crate
-/// built from a path (one may be patched in below them), and share their name with none. A macro with a build script is
-/// left out: it may keep the path of what the script made, in the sibling's folder.
-fn third_party(root: &Path) -> Option<ThirdParty> {
-    let host = Command::new("rustc")
+/// The platform the compiler of a workspace runs on and builds for by itself.
+pub fn host(root: &Path) -> Option<String> {
+    let told = Command::new("rustc")
         .arg("-vV")
         .current_dir(root)
         .output()
         .ok()?;
-    let host = String::from_utf8_lossy(&host.stdout).into_owned();
-    let host = host.lines().find_map(|line| line.strip_prefix("host: "))?;
+    let told = String::from_utf8_lossy(&told.stdout).into_owned();
+    let host = told.lines().find_map(|line| line.strip_prefix("host: "))?;
+    Some(host.to_string())
+}
+
+/// A workspace's third-party crates, as cargo resolves them for this machine: those with a source, that need no crate
+/// built from a path (one may be patched in below them), and share their name with none. A macro with a build script is
+/// left out: it may keep the path of what the script made, in the sibling's folder.
+fn third_party(root: &Path) -> Option<ThirdParty> {
+    let host = host(root)?;
     let out = Command::new("timeout")
         .args(["30", "cargo", "metadata", "--offline"])
         .args(["--format-version", "1", "--all-features"])
         // without it, a crate only another system needs, never downloaded here, ends it
-        .args(["--filter-platform", host])
+        .args(["--filter-platform", &host])
         .current_dir(root)
         .stdin(Stdio::null())
         .output()
@@ -289,12 +324,38 @@ fn third_party_in(metadata: &serde_json::Value) -> Option<ThirdParty> {
     Some(found)
 }
 
+/// In each folder: how the last check in it ended.
+const LAST_CHECK: &str = ".last-check";
+
+/// Notes how a check in this folder ended: cargo's exit code, and its first lines of error.
+pub fn check_ended(folder: &Path, code: i32, errors: &[String]) {
+    let note = serde_json::json!({"code": code, "errors": errors}).to_string();
+    let whole = folder.join(format!("{LAST_CHECK}.new"));
+    if std::fs::write(&whole, note).is_ok() {
+        let _ = std::fs::rename(&whole, folder.join(LAST_CHECK));
+    }
+}
+
+/// How the last check that ended after `since` ended: its code and errors; None when none did.
+pub fn last_check(folder: &Path, since: SystemTime) -> Option<(i64, Vec<String>)> {
+    let note = folder.join(LAST_CHECK);
+    let ended = note.metadata().and_then(|m| m.modified()).ok()?;
+    if ended < since {
+        return None;
+    }
+    let note = std::fs::read_to_string(note).ok()?;
+    let note: serde_json::Value = serde_json::from_str(&note).ok()?;
+    let errors = note["errors"].as_array()?;
+    let errors = errors.iter().filter_map(|e| e.as_str().map(str::to_string));
+    Some((note["code"].as_i64()?, errors.collect()))
+}
+
 /// Removes the folders of workspaces that are gone, beside the one of `root`, and what a start that was killed left half
-/// made. The last used is kept even when its workspace is gone, for the next worktree to begin from; one a cargo or a copy
+/// made. The fullest is kept even when its workspace is gone, for the next worktree to begin from; one a cargo or a copy
 /// holds is left for the next time.
 pub fn prune(home: &Path, root: &Path) {
-    let siblings = target_dir(home, "bridge", &common_to_worktrees(root));
-    for (folder, workspace) in by_last_use(&siblings).into_iter().skip(1) {
+    let siblings = of_repository(home, root);
+    for (folder, workspace) in by_fullness(&siblings).into_iter().skip(1) {
         let Some(_held) = hold(&folder).filter(|_| !workspace.is_dir()) else {
             continue;
         };

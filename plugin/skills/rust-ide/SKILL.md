@@ -10,9 +10,10 @@ server answers at once and starts nothing itself: a tool call goes to the bridge
 on the machine under one memory budget. The file a call names decides the server (the one table,
 settings/languages.json, is also what Zed's settings are composed from): Rust files rust-analyzer, `.toml` tombi,
 `.nix` nil, JSON and YAML their servers, Markdown marksman, shell bash-language-server with shellcheck, a Makefile
-checkmake (diagnostics only). A bridge is shared by every session working in the same project and ends after it has
+checkmake (diagnostics only). One rust-analyzer serves all worktrees of a repository, and each agent is answered from its
+own; the other servers are shared by every session working in the same project. One ends after it has
 been idle for ten minutes; one in use is never ended for another. A session that touches none costs a few MB. No server
-runs `cargo check` by itself: `diagnostics` asks for the check of the file's crate and waits, saying NOT COMPLETE if it did not end.
+runs `cargo check` by itself: `diagnostics` asks for the check of the file's crate and waits, saying NOT CHECKED YET, and what to do next, if it did not end.
 
 `references` and `definition` take a symbol's name (`boot_image`, `Phone::ready`) and no file. They search every Cargo
 workspace of the repository you are in at that call, wherever its Cargo.toml is, and wait until each has been read. The
@@ -24,6 +25,8 @@ their manifest inside). **Working in a worktree you did not `cd` to? Give `path`
 - **Find references with the bridge or the LSP tool, and read diagnostics with the bridge's `diagnostics` tool**, before a
   text search.
 - cargo stays the build and the tests.
+- If Rust answers seem wrong, `rust-ide-broker --share off` (in /usr/lib/rust-ide-one/bin) gives every workspace a bridge of its
+  own again, as before 0.2.0, for all sessions; say so in your report. `--share on` goes back.
 - If the broker answers that the machine's budget is used by bridges in use, wait and ask again; it says so in words.
 
 ## A Zed window for your work
