@@ -1,10 +1,9 @@
-//! The lazy front: the MCP server a session loads. It answers at once and starts a server (through the bridge, with its
-//! memory - rust-analyzer about 1.6 GB on a big workspace) only for the project and file kind an agent works in: the
-//! kind a tool call's file belongs to is looked up in the one language table (settings/languages.json, the table Zed's
-//! settings are composed from too), its project found by that kind's rule (a Cargo workspace for Rust, the repository
-//! for the others), and a bridge started for that pair and stopped after it has been idle; a session that touches
-//! none costs a few MB. A kind with no server (Make) answers `diagnostics` with its lint program. The tools it offers
-//! are the bridge's own (tests/fixtures/bridge-tools.json, held equal to the bridge's answer by a test).
+//! The lazy front: the MCP server a session loads. It answers at once and starts nothing itself: it asks the broker
+//! (broker.rs), which starts a server only for the project and file kind an agent works in: the kind a tool call's file
+//! belongs to is looked up in the one language table (settings/languages.json, the table Zed's settings are composed
+//! from too), its project found by that kind's rule (a Cargo workspace for Rust, the repository for the others); a
+//! session that touches none costs a few MB. A kind with no server (Make) answers `diagnostics` with its lint program.
+//! The tools it offers are the bridge's own (tests/fixtures/bridge-tools.json, held equal to the bridge's answer by a test).
 use crate::by_name::{self, repository, Said, Scope};
 use crate::languages::{git_root, Kind, Table};
 use serde::{Deserialize, Serialize};

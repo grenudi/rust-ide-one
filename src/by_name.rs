@@ -237,8 +237,8 @@ fn holds_word(line: &str, name: &str) -> bool {
         })
 }
 
-// What our bridge (packaging/arch/mcp-language-server, know-the-workspace.patch) begins an answer with that found
-// nothing, or something other than was asked.
+// What the broker's Rust tools (src/tools.rs) begin an answer with that found nothing, or something other than was
+// asked.
 pub(crate) const NO_SYMBOL: &str = "No symbol named ";
 pub(crate) const NO_REFERENCES: &str = "No references found for symbol: ";
 pub(crate) const WIDER: &str = "The server knows no ";
@@ -257,7 +257,7 @@ pub enum Said {
 }
 
 impl Said {
-    /// A tool's answer of the bridge.
+    /// An answer of the broker's Rust tools.
     pub fn read(is_error: bool, text: &str) -> Said {
         if is_error || text.is_empty() {
             return Said::NoAnswer(text.to_string());
@@ -267,14 +267,7 @@ impl Said {
             Some((_, answer)) if wider => answer,
             _ => text,
         };
-        // a bridge before 0.1.1-3 did not wait for its server: what it says when it finds nothing is no answer
-        let old = (answer.starts_with(NO_REFERENCES) && !answer.contains("(defined at "))
-            || (answer.ends_with(" not found") && !answer.contains('\n'));
-        if old {
-            Said::NoAnswer(format!(
-                "{answer} - said by an older bridge that does not wait for its server: ask again"
-            ))
-        } else if answer.starts_with(NO_SYMBOL) || answer.starts_with(NO_REFERENCES) {
+        if answer.starts_with(NO_SYMBOL) || answer.starts_with(NO_REFERENCES) {
             Said::Nothing(text.to_string())
         } else if wider {
             Said::Wider(text.to_string())
@@ -620,12 +613,6 @@ mod tests {
             "No references found for symbol: x (defined at /w/l.rs:1; nothing in this workspace refers to it)",
         ] {
             assert_eq!(Said::read(false, nothing), Said::Nothing(nothing.into()));
-        }
-        for old in ["No references found for symbol: x", "x not found"] {
-            assert!(
-                matches!(Said::read(false, old), Said::NoAnswer(_)),
-                "a bridge before 0.1.1-3 said this of a workspace it had not read"
-            );
         }
         let quoting =
             "---\n\n/w/l.rs\nReferences in File: 1\n1|\"No references found for symbol: \"";

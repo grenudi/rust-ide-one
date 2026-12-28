@@ -1,7 +1,7 @@
 #!/bin/sh
-# The plugin's launcher: starts the installed front - the MCP server that answers at once and starts a bridge only
-# for a Rust project the session works in - building nothing. The front is the Arch package's (/usr/lib/rust-ide-one;
-# the README's "Install on Arch"); it gives each project's bridge its own cargo build folder.
+# The plugin's launcher: starts the installed front - the MCP server that answers at once and starts nothing itself: the
+# broker it asks starts a server only for a project the session works in - building nothing. The front is the Arch
+# package's (/usr/lib/rust-ide-one; the README's "Install on Arch").
 front=/usr/lib/rust-ide-one/bin/rust-ide-front
 [ -x "$front" ] || { echo "rust-ide-one is not installed: $front is missing (the README's \"Install on Arch\")" >&2; exit 1; }
 exec "$front"

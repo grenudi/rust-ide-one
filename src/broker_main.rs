@@ -41,20 +41,6 @@ contract! {
         summary: "Seconds a bridge may stand unused before it is ended",
         ..Input::EMPTY
     };
-    SHARED: bool = Input {
-        key: "shared",
-        ty: Type::Bool,
-        env: Some(Env::new("RUST_IDE_BROKER_SHARED")),
-        summary: "Whether one rust-analyzer serves all worktrees of a repository, driven by the broker itself, in place of a bridge per workspace (default: yes, unless --share off was said)",
-        ..Input::EMPTY
-    };
-    SHARE: String = Input {
-        key: "share",
-        ty: Type::String,
-        arg: Some(Arg { value_name: "on|off", ..Arg::long("share") }),
-        summary: "Say for every session from now on whether worktrees share one rust-analyzer (on), or each workspace has a bridge of its own as before 0.2.0 (off), and end the running broker: the next call starts one that does so",
-        ..Input::EMPTY
-    };
     LINGER_SECONDS: i64 = Input {
         key: "linger_seconds",
         ty: Type::Int,
@@ -81,7 +67,7 @@ contract! {
         key: "build",
         ty: Type::Path,
         env: Some(Env::new("RUST_IDE_BROKER_BUILD")),
-        summary: "Where the bridges' cargo build folders are kept, one per project (default: rust-ide-one/bridges under the cache home): the broker's, not any session's run",
+        summary: "Where the Rust servers' cargo build folders are kept, one per workspace (default: rust-ide-one/bridges under the cache home): the broker's, not any session's run",
         ..Input::EMPTY
     };
     RUNTIME_DIR: String = Input {
@@ -152,10 +138,6 @@ fn run() -> Result<()> {
     if Contract::STATUS.get_from_or_default(&asked) == Some(true) {
         return print_status(&socket);
     }
-    if let Some(word) = Contract::SHARE.get_from_or_default(&asked) {
-        share(&asked, &word)?;
-        return end(&socket);
-    }
     if Contract::SHUTDOWN.get_from_or_default(&asked) == Some(true) {
         return end(&socket);
     }
@@ -168,9 +150,6 @@ fn run() -> Result<()> {
             .ok_or_else(|| anyhow!("{name} is a whole number, at least 1"))
     };
     let settings = Settings {
-        shared: Contract::SHARED
-            .get_from_or_default(&asked)
-            .unwrap_or_else(|| !unshared(&asked).exists()),
         budget_mib: secs(&Contract::MEMORY_MIB, "RUST_IDE_BROKER_MEMORY_MIB")?,
         idle: Duration::from_secs(secs(
             &Contract::IDLE_SECONDS,
@@ -222,28 +201,6 @@ fn end(socket: &std::path::Path) -> Result<()> {
             return Err(anyhow!("the broker was told to end and still runs"));
         }
         std::thread::sleep(Duration::from_millis(50));
-    }
-    Ok(())
-}
-
-/// The mark that says `--share off`: there while each workspace is to have a bridge of its own.
-fn unshared(asked: &Resolution) -> PathBuf {
-    state_dir(asked).join("a-bridge-per-workspace")
-}
-
-fn share(asked: &Resolution, word: &str) -> Result<()> {
-    let mark = unshared(asked);
-    match word {
-        "off" => {
-            std::fs::create_dir_all(state_dir(asked))?;
-            std::fs::write(
-                &mark,
-                "rust-ide-broker --share off; --share on takes this file away\n",
-            )?;
-        }
-        "on" if mark.exists() => std::fs::remove_file(&mark)?,
-        "on" => {}
-        other => return Err(anyhow!("--share takes on or off, not {other}")),
     }
     Ok(())
 }

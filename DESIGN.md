@@ -559,6 +559,18 @@ One lock with a time limit and fair turns (parking_lot's RwLock) keeps the rule:
 
 </details>
 
+**Rust has one server per repository and no other way: the bridge per workspace and its switch (--share off) are taken out** (`2026-12-28-no-bridge-per-workspace-for-rust`)
+
+<details><summary>the decision, why, and what was rejected</summary>
+
+The broker always answers Rust itself, from one rust-analyzer per repository. The switch rust-ide-broker --share, the variable RUST_IDE_BROKER_SHARED, the mark in the state folder and the field shared of the status are gone. The bridge stays for the other languages. edit_file sent to the broker by fronts from before 0.2.0 stays answered while such sessions live.
+
+*Why.* A day of real use held (research one-server-day-of-use): quicker than the bridge, no wrong answer found, and the waits left over a minute come from first starts on a full machine and from the front's one call at a time, neither of which the old way does better. Two ways cost every proof twice.
+
+*Rejected.* Keeping the switch until the waits are gone: the old way waits longer. Taking the bridge out as a whole: TOML, Nix, JSON, YAML, Markdown and shell are answered through it.
+
+</details>
+
 ## What holds and what changes from the first draft
 
 The first draft (2026-12-03, superseded) had the right parts and most of the right choices. What the ways changed is where facts live and who answers for them: versions, places and figures written into prose became questions asked of their owners; a build that ran at a session's start moved to install; settings the draft hoped one file could hold turned out, read from source, to need one file and no client options; and every process, folder and branch it makes got an owner and an end.
@@ -999,10 +1011,10 @@ One item at a time, each landed and read back before the next; each is done when
 
 ```mermaid
 flowchart TD
-  one_server_per_repository["one-server-per-repository"]
   references_in_fresh_worktrees["references-in-fresh-worktrees"]
   first_check_is_slow["first-check-is-slow"]
   servers_below_the_desk["servers-below-the-desk"]
+  front_asks_side_by_side["front-asks-side-by-side"]
   lsp_tool_shares_bridges["lsp-tool-shares-bridges"]
   seed_survives_a_bump["seed-survives-a-bump"]
   outside_files_name_schemas["outside-files-name-schemas"]
@@ -1031,14 +1043,13 @@ flowchart TD
   rust_ide_zed_rhizcut --> rust_ide_zed_arch_package
 ```
 
-1. **one-server-per-repository** - One rust-analyzer serves all worktrees of a repository, each agent answered from its own worktree's files
-   *Proof:* one-server-per-repository
-2. **references-in-fresh-worktrees** - The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
+1. **references-in-fresh-worktrees** - The language server answers references in a fresh worktree and sees every crate of a lab, procedures/*.rs included
    *Proof:* references-in-fresh-worktrees
-3. **first-check-is-slow** - The first diagnostics in a fresh worktree come within a minute
+2. **first-check-is-slow** - The first diagnostics in a fresh worktree come within a minute
    *Proof:* build-folder-begins-from-siblings
-4. **servers-below-the-desk** - Agents' language servers run below every program of the machine's person, with two cargo jobs each
+3. **servers-below-the-desk** - Agents' language servers run below every program of the machine's person, with two cargo jobs each
    *Proof:* servers-below-the-desk
+4. **front-asks-side-by-side** - The front hands on calls side by side, so a compiler check holds up no other question of the same session
 5. **lsp-tool-shares-bridges** - Claude Code's LSP tool uses the broker's rust-analyzer instead of starting one per session
    *Proof:* not written: two sessions' LSP tools on one project hold one rust-analyzer
 6. **seed-survives-a-bump** - A sibling that once built an older version of a crate still gives its build of the version both use
@@ -1071,7 +1082,7 @@ flowchart TD
    *Proof:* a test in Zed's tree that an ACP client lists the language servers and gets rust-analyzer's definition through the extension; the assembled tag builds
 22. **rust-ide-zed-trust-upstream** - Zed has no supported way to trust a path from outside: ask for one (a flag or a settings list of trusted paths), and drop the database-row workaround when it exists
    *Proof:* an upstream item recorded; sent only on the author's word
-23. **clippy-bridge-flake** - tests/one_settings.rs clippy_shows_through_the_bridge failed once, passed on a re-run: watch for a flake
+23. **clippy-bridge-flake** - tests/one_settings.rs: clippy's lint through the bridge failed twice in CI; asked through the broker now: watch for it
    *Proof:* the test waits on clippy's own diagnostic, not a time; ten runs in a row pass
 24. **bridge-misses-edits-outside-workspace** - The bridge does not see an on-disk edit to a file outside its workspace folder
    *Proof:* a test that edits a path-dependency file outside the workspace and sees the diagnostic through the bridge
@@ -1149,5 +1160,5 @@ flowchart TD
 - [Zed docs: TOML](https://zed.dev/docs/languages/toml)
 - [Zed docs: YAML](https://zed.dev/docs/languages/yaml)
 
-*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `lsp-clients-surveyed`, `one-server-measured`, `references-none-causes`, `shared-build-folder-lies` (`tad q row --id ID`).*
+*Research rows behind this design: `rust-ide-landscape`, `rust-ide-rename-measured`, `c-kernel-dts-kconfig-servers`, `rust-ide-agent-bridge-built`, `rust-ide-bridge-memory-measured`, `rust-ide-bridge-trial-measured`, `rust-ide-design-after-ways`, `rust-ide-focus-measured`, `rust-ide-font-scope-measured`, `rust-ide-language-table-measured`, `rust-ide-lazy-front-built`, `rust-ide-memory-kill-and-broker`, `rust-ide-plugin-env-checked`, `rust-ide-repository-built`, `rust-ide-size-rule-built`, `rust-ide-window-behind-and-witness`, `rust-ide-zed-gpu-measured`, `rust-ide-zed-on-the-lab-measured`, `rust-ide-zed-trust-measured`, `zed-settings-layers`, `arch-package-how-it-stands`, `first-answer-measured`, `lsp-clients-surveyed`, `one-server-measured`, `references-none-causes`, `shared-build-folder-lies`, `one-server-day-of-use` (`tad q row --id ID`).*
 

@@ -36,9 +36,7 @@ pub struct Settings {
     pub linger: Duration,
     pub log: PathBuf,
     pub status_file: PathBuf,
-    /// One rust-analyzer per repository, shared by its worktrees, in place of a bridge per workspace.
-    pub shared: bool,
-    /// Where the bridges' cargo build folders go (one per project, kept by the broker, not by any session's run).
+    /// Where the cargo build folders of the Rust servers go (one per workspace, kept by the broker, not by any session's run).
     pub build_home: PathBuf,
 }
 
@@ -185,10 +183,11 @@ impl Broker {
         }
     }
 
-    /// A tool call for the bridge of a (project, server): started if none runs, shared if one does.
+    /// A tool call for the server of a (project, server): started if none runs, shared if one does. Rust's is asked by the
+    /// broker itself; every other through its bridge.
     pub fn call(&self, key: &Key, name: &str, arguments: &Value) -> Result<Value, Failure> {
         *lock(&self.last_asked) = Instant::now();
-        if self.settings.shared && self.table.cargo_server() == Some(key.server.as_str()) {
+        if self.table.cargo_server() == Some(key.server.as_str()) {
             return self.call_shared(key, name, arguments);
         }
         let slot = self
@@ -237,7 +236,7 @@ impl Broker {
     /// The shared server of a repository, not started yet: its command, and the home of the build folders, in which its
     /// cargo (src/cargo_main.rs) builds each workspace in a folder of its own.
     fn shared_server(&self, key: &Key) -> Option<Shared> {
-        if !self.settings.shared || self.table.cargo_server() != Some(key.server.as_str()) {
+        if self.table.cargo_server() != Some(key.server.as_str()) {
             return None;
         }
         let wrapper = self.installed.servers.get(&key.server)?.clone();
@@ -385,21 +384,9 @@ impl Broker {
             .arg("--lsp")
             .arg(wrapper)
             .current_dir(&key.root);
-        // only rust-analyzer runs a cargo: the other servers have no use for a build folder
-        if self.table.cargo_server() == Some(key.server.as_str()) {
-            command.envs(crate::builds::env_of(&self.build_folder(&key.root)?));
-        }
         Client::start(command, Duration::from_secs(120), |pid| {
             slot.pid.store(pid, Ordering::SeqCst)
         })
-    }
-
-    /// Where a workspace's cargo builds: a folder of its own that begins with what its repository's others have built of
-    /// third-party crates (builds.rs).
-    fn build_folder(&self, root: &Path) -> std::io::Result<PathBuf> {
-        let own = crate::builds::folder_for(&self.settings.build_home, root)?;
-        self.tidy_build_folders(root);
-        Ok(own)
     }
 
     /// Removes the build folders nobody uses, beside a start and not before it: those of workspaces that are gone in the
@@ -534,7 +521,7 @@ impl Broker {
                        "peak_resident_mib": peak / 1024, "proportional_mib": pss / 1024, "processes": processes})
             })
             .collect();
-        json!({"running": true, "shared": self.settings.shared, "broker_pid": std::process::id(), "budget_mib": self.settings.budget_mib, "used_mib": used, "bridges": list})
+        json!({"running": true, "broker_pid": std::process::id(), "budget_mib": self.settings.budget_mib, "used_mib": used, "bridges": list})
     }
 
     /// Ends every bridge (with the memory of each recorded) and says in the status file that none is held.

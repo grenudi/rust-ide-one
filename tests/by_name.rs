@@ -337,7 +337,7 @@ fn with_the_shared_server_two_worktrees_and_two_sessions_have_one_rust_analyzer(
         &steps(&fresh),
         "pub fn boot_image() -> u32 {\n    1\n}\n\npub fn only_fresh() -> u32 {\n    boot_image()\n}\n",
     );
-    let broker = BrokerEnv::new(&base).with("RUST_IDE_BROKER_SHARED", "true");
+    let broker = BrokerEnv::new(&base);
     let (mut one, _) = common::Mcp::start(broker.front(), &lab);
     let (mut two, _) = common::Mcp::start(broker.front(), &fresh);
     let asked = json!({"symbolName": "boot_image"});
@@ -390,7 +390,7 @@ fn a_shared_broker_outlives_the_worktree_it_began_in_and_guesses_at_no_path() {
         &fresh.join("procedures/steps/src/lib.rs"),
         "/// Of the fresh one.\npub fn boot_image() -> u32 {\n    2\n}\n",
     );
-    let broker = BrokerEnv::new(&base).with("RUST_IDE_BROKER_SHARED", "true");
+    let broker = BrokerEnv::new(&base);
     // the first to ask starts the broker, from a worktree that is then removed
     let (mut first, _) = common::Mcp::start(broker.front(), &fresh.join("procedures/steps"));
     let at = |file: PathBuf| json!({"filePath": file, "line": 2, "column": 8});
