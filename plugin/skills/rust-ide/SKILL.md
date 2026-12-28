@@ -25,8 +25,6 @@ their manifest inside). **Working in a worktree you did not `cd` to? Give `path`
 - **Find references with the bridge or the LSP tool, and read diagnostics with the bridge's `diagnostics` tool**, before a
   text search.
 - cargo stays the build and the tests.
-- If Rust answers seem wrong, `rust-ide-broker --share off` (in /usr/lib/rust-ide-one/bin) gives every workspace a bridge of its
-  own again, as before 0.2.0, for all sessions; say so in your report. `--share on` goes back.
 - If the broker answers that the machine's budget is used by bridges in use, wait and ask again; it says so in words.
 
 ## A Zed window for your work

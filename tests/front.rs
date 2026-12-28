@@ -375,6 +375,23 @@ fn a_bridge_that_is_starting_does_not_hold_up_the_status() {
     });
 }
 
+/// What an upgrade does to every session that is open: its broker ends, and the front it has asks a new one.
+#[test]
+fn a_running_front_is_answered_again_after_its_broker_ended() {
+    let (session, project) = session_and_project("front-new-broker");
+    let broker = BrokerEnv::new(&project);
+    let (mut front, _) = common::Mcp::start(broker.front(), &session);
+    hover_until_answered(&mut front, &project);
+    let first = broker.status()["broker_pid"].clone();
+    let mut end = std::process::Command::new(common::installed().join("bin/rust-ide-broker"));
+    broker.apply_to(&mut end);
+    assert!(end.arg("--shutdown").status().expect("told").success());
+    assert_eq!(broker.status()["running"], false);
+    hover_until_answered(&mut front, &project);
+    let second = broker.status()["broker_pid"].clone();
+    assert!(second.is_u64() && second != first, "{first} then {second}");
+}
+
 #[test]
 fn bridges_do_not_outlive_a_broker_that_was_killed() {
     let (session, project) = session_and_project("front-kill");
@@ -398,33 +415,5 @@ fn bridges_do_not_outlive_a_broker_that_was_killed() {
             .iter()
             .filter(|p| common::alive(**p))
             .collect::<Vec<_>>()
-    );
-}
-
-#[test]
-fn one_command_goes_back_to_a_bridge_per_workspace_and_forth() {
-    let (session, project) = session_and_project("front-back-and-forth");
-    let broker = BrokerEnv::new(&project);
-    let say = |word: &str| {
-        let mut command =
-            std::process::Command::new(common::installed().join("bin/rust-ide-broker"));
-        broker.apply_to(&mut command);
-        // the mark decides, not a setting this run of the proofs was given
-        command.env_remove("RUST_IDE_BROKER_SHARED");
-        command.args(["--share", word]).status().expect("said")
-    };
-    let mut started = broker.front();
-    started.env_remove("RUST_IDE_BROKER_SHARED");
-    let (mut front, _) = common::Mcp::start(started, &session);
-    for (word, shared) in [("off", false), ("on", true)] {
-        assert!(say(word).success());
-        hover_until_answered(&mut front, &project);
-        let status = broker.status();
-        assert_eq!(status["shared"], shared, "after --share {word}: {status}");
-        assert_eq!(status["bridges"][0]["worktrees"].is_array(), shared);
-    }
-    assert!(
-        !say("maybe").success(),
-        "a word it does not know is refused"
     );
 }

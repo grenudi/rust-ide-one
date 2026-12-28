@@ -1,6 +1,6 @@
 //! Proof `one-settings`: a setting with a visible effect (check.command = clippy, in settings/rust-analyzer.toml)
 //! shows a clippy lint through each client that starts the wrapper - Claude Code's lspServers launcher, Zed's
-//! binary.path, and the bridge. Plain `cargo check` does not report the lint, so seeing it is the file's doing.
+//! binary.path, and the broker agents ask. Plain `cargo check` does not report the lint, so seeing it is the file's doing.
 
 mod common;
 use serde_json::{json, Value};
@@ -75,13 +75,14 @@ fn clippy_shows_through_the_plugins_lsp_launcher() {
 }
 
 #[test]
-fn clippy_shows_through_the_bridge() {
-    let ws = common::lint_workspace("bridge");
-    let (mut bridge, _) = common::Mcp::start(common::bridge(&ws), &ws);
+fn clippy_shows_to_an_agent_through_the_broker() {
+    let ws = common::lint_workspace("agent");
+    let broker = common::BrokerEnv::new(&ws);
+    let (mut front, _) = common::Mcp::start(broker.front(), &ws);
     let file = ws.join("src/lib.rs");
     let began = std::time::Instant::now();
     loop {
-        let answer = bridge.ask(
+        let answer = front.ask(
             "tools/call",
             json!({"name": "diagnostics", "arguments": {"filePath": file, "contextLines": 0, "showLineNumbers": false}}),
         );
@@ -94,21 +95,7 @@ fn clippy_shows_through_the_bridge() {
         }
         assert!(
             began.elapsed() < WAIT,
-            "no clippy lint through the bridge: {said}\nthe bridge's log without its file watcher's lines, the last 150:\n{}",
-            std::fs::read_to_string(&bridge.log)
-                .unwrap_or_default()
-                .lines()
-                .filter(|l| !l.contains("[watcher]"))
-                .map(|l| l.chars().take(400).collect::<String>())
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .take(150)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .collect::<Vec<_>>()
-                .join("\n")
+            "no clippy lint through the broker: {said}"
         );
         std::thread::sleep(Duration::from_secs(3));
     }
